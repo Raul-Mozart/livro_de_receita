@@ -2,6 +2,7 @@
 const config = require('./config');
 const { SYSTEM_PROMPT, GEMINI_RESPONSE_SCHEMA } = require('./prompt');
 const { parseModelJson } = require('./contract');
+const { consumeAiQuota } = require('./security');
 
 // Provedor escolhido por AI_PROVIDER ou pela chave disponível
 function resolveProvider() {
@@ -33,7 +34,8 @@ async function fetchWithTimeout(url, options, timeoutMs = config.providerTimeout
 }
 
 // Sem resposta do modelo atual nesse tempo, dispara o próximo em paralelo
-const HEDGE_DELAY_MS = 1500;
+// (acima da latência usual de 1-2 s, para não dobrar o custo à toa)
+const HEDGE_DELAY_MS = 2500;
 
 // Resposta só vale se for JSON utilizável (senão outro modelo ainda pode vencer)
 function assertJson(text) {
@@ -60,21 +62,26 @@ function callGemini(userPrompt) {
   let settled = false;
   let lastError;
   let hedgeTimer;
+  let guardTimer;
 
   return new Promise((resolve, reject) => {
     const finish = (fn, value) => {
       if (settled) return;
       settled = true;
       clearTimeout(hedgeTimer);
+      clearTimeout(guardTimer);
       controllers.forEach((c) => c.abort());
       fn(value);
     };
 
+    // Devolve true se disparou mais um modelo
     const startNext = () => {
       clearTimeout(hedgeTimer);
-      if (settled || started >= models.length) return;
+      if (settled || started >= models.length) return false;
       const remaining = deadline - Date.now();
-      if (remaining < 500) return;
+      if (remaining < 500) return false;
+      // O 1º modelo já foi contado na rota; cada reserva disparado conta 1 na cota diária
+      if (started > 0 && !consumeAiQuota()) return false;
       const model = models[started];
       started += 1;
       const controller = new AbortController();
@@ -88,15 +95,15 @@ function callGemini(userPrompt) {
           lastError = error;
           console.warn(`[assistant] ${model} falhou (${String(error.message).slice(0, 40)})`);
           if (!error.retryable) return finish(reject, error);
-          if (failed >= started && started >= models.length) return finish(reject, lastError);
-          if (failed >= started && deadline - Date.now() < 500) return finish(reject, lastError);
-          startNext();
+          // Nada mais em andamento e nenhum reserva pôde sair (fim da fila, prazo ou cota): desiste já
+          if (!startNext() && failed >= started) finish(reject, lastError);
         });
       if (started < models.length) hedgeTimer = setTimeout(startNext, HEDGE_DELAY_MS);
+      return true;
     };
 
     // Garantia: ninguém respondeu até o prazo
-    setTimeout(() => finish(reject, lastError || new Error('gemini: tempo esgotado')), config.providerTimeoutMs + 100);
+    guardTimer = setTimeout(() => finish(reject, lastError || new Error('gemini: tempo esgotado')), config.providerTimeoutMs + 100);
     startNext();
   });
 }
@@ -142,7 +149,8 @@ async function callGeminiModel(model, userPrompt, timeoutMs, cancelSignal) {
   if (!response.ok) {
     const error = new Error(`gemini ${response.status}: ${(await response.text()).slice(0, 300)}`);
     // Sobrecarga, cota do modelo ou erro do Google: outro modelo pode responder
-    error.retryable = response.status === 429 || response.status >= 500 || response.status === 404;
+    // 400 também: um modelo pode recusar parâmetros que outro aceita; 401/403 (chave) não
+    error.retryable = response.status === 400 || response.status === 404 || response.status === 429 || response.status >= 500;
     throw error;
   }
   const data = await response.json();

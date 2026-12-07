@@ -143,14 +143,15 @@ function normalizeModelOutput(parsed, req) {
 
   return {
     action,
-    stepIndex: clampStep(parsed.stepIndex),
+    // Pergunta só de informação não muda o passo atual nem o modo (RN-005)
+    stepIndex: changesChecks ? clampStep(parsed.stepIndex) : clampStep(req.currentStepIndex),
     ingredientIndex:
       ingredientIndex !== null && ingredientIndex >= 0 && ingredientIndex < ingredientCount ? ingredientIndex : null,
     checkIngredients: marks(parsed.checkIngredients, ingredientCount),
     uncheckIngredients: marks(parsed.uncheckIngredients, ingredientCount),
     checkSteps: marks(parsed.checkSteps, stepCount),
     uncheckSteps: marks(parsed.uncheckSteps, stepCount),
-    mode: parsed.mode === 'passos' || parsed.mode === 'ingredientes' ? parsed.mode : null,
+    mode: changesChecks && (parsed.mode === 'passos' || parsed.mode === 'ingredientes') ? parsed.mode : null,
     stopAssistant: parsed.stopAssistant === true || action === 'stop_assistant',
     pendingAction: CONFIRMABLE_ACTIONS.includes(parsed.pendingAction) ? parsed.pendingAction : null,
     responseText,

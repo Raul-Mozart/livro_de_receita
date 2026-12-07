@@ -12,10 +12,24 @@ receita aberta: ingredientes, quantidades, passos, tempo, temperatura e andament
    passos, negações, perguntas de quantidade, tempo e temperatura, e usa o contexto da conversa.
    Todas as alternativas do reconhecimento de voz são consideradas.
 3. Falas bem entendidas localmente respondem na hora. Perguntas abertas (substituições, técnicas,
-   frases confusas) vão para o **backend de IA**, se estiver configurado.
+   frases confusas) e perguntas de tempo ou temperatura que a receita não informa vão para o
+   **backend de IA**, se estiver configurado (confiança local abaixo de 0,75; RN-006).
 4. Sem backend, ou com ele fora do ar, o app continua funcionando só com o interpretador local.
 
 A tela aplica o resultado: marca/desmarca ingredientes e passos, muda o passo atual e fala a resposta.
+
+## O que o assistente responde
+
+Regras completas, com exemplos, em `docs/negocio/REGRAS.md` (RN-001 a RN-006).
+
+- **Só a receita aberta** (RN-001): assunto de fora é recusado com gentileza.
+- **A receita manda** (RN-002): tempo, temperatura e quantidade informados são ditos como estão, sem IA.
+- **O que a receita não informa** (RN-003): o assistente diz que a receita não informa e, com a IA, dá a referência
+  geral da culinária como sugestão, sem atribuí-la à receita. Ex.: "A receita não informa o tempo. Em geral, o
+  macarrão seco leva de 8 a 12 minutos; confira a embalagem." Sem IA, diz só que a receita não informa.
+- **Segurança alimentar** (RN-004, pendente de confirmação): carnes, aves, ovos e peixes sempre com o sinal de
+  cozimento completo, nunca só um tempo.
+- **Pergunta não muda o preparo** (RN-005): perguntas de informação nunca marcam nem desmarcam ingredientes ou passos.
 
 ## Configuração do app
 
