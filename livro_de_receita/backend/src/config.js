@@ -16,7 +16,13 @@ module.exports = {
   aiProvider: (process.env.AI_PROVIDER || '').trim().toLowerCase(),
   geminiApiKey: process.env.GEMINI_API_KEY || '',
   openaiApiKey: process.env.OPENAI_API_KEY || '',
-  geminiModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+  // flash-lite-latest foi o mais estável em 2026-12-07 (1-3 s; os outros com 503/lentidão)
+  geminiModel: process.env.GEMINI_MODEL || 'gemini-flash-lite-latest',
+  // Reservas, em ordem, para quando o principal estiver sobrecarregado ou lento
+  geminiFallbackModels: (process.env.GEMINI_FALLBACK_MODELS || 'gemini-3.1-flash-lite,gemini-3.5-flash-lite')
+    .split(',')
+    .map((m) => m.trim())
+    .filter(Boolean),
   openaiModel: process.env.OPENAI_MODEL || 'gpt-4o-mini',
   providerTimeoutMs: number(process.env.PROVIDER_TIMEOUT_MS, 7000),
 

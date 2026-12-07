@@ -41,6 +41,18 @@ const ACTIONS = [
   'general',
 ];
 
+// Ações que só respondem: nunca mudam as marcações de ingredientes e passos
+const INFO_ONLY_ACTIONS = [
+  'recipe_info',
+  'ingredient_info',
+  'explain_step',
+  'help',
+  'smalltalk',
+  'decline',
+  'general',
+  'repeat_last',
+];
+
 const asString = (value, max = 500) => String(value ?? '').slice(0, max);
 const asStringList = (value, maxItems = 60, maxLength = 400) =>
   Array.isArray(value) ? value.slice(0, maxItems).map((item) => asString(item, maxLength)) : [];
@@ -124,16 +136,20 @@ function normalizeModelOutput(parsed, req) {
     responseText = lastSentence > maxLength / 2 ? cut.slice(0, lastSentence + 1) : cut;
   }
   const ingredientIndex = toInt(parsed.ingredientIndex);
+  // Pergunta só de informação não marca nem desmarca nada (a IA às vezes
+  // devolvia uncheckSteps junto de um recipe_info e o passo era desmarcado)
+  const changesChecks = !INFO_ONLY_ACTIONS.includes(action);
+  const marks = (value, length) => (changesChecks ? indexList(value, length) : []);
 
   return {
     action,
     stepIndex: clampStep(parsed.stepIndex),
     ingredientIndex:
       ingredientIndex !== null && ingredientIndex >= 0 && ingredientIndex < ingredientCount ? ingredientIndex : null,
-    checkIngredients: indexList(parsed.checkIngredients, ingredientCount),
-    uncheckIngredients: indexList(parsed.uncheckIngredients, ingredientCount),
-    checkSteps: indexList(parsed.checkSteps, stepCount),
-    uncheckSteps: indexList(parsed.uncheckSteps, stepCount),
+    checkIngredients: marks(parsed.checkIngredients, ingredientCount),
+    uncheckIngredients: marks(parsed.uncheckIngredients, ingredientCount),
+    checkSteps: marks(parsed.checkSteps, stepCount),
+    uncheckSteps: marks(parsed.uncheckSteps, stepCount),
     mode: parsed.mode === 'passos' || parsed.mode === 'ingredientes' ? parsed.mode : null,
     stopAssistant: parsed.stopAssistant === true || action === 'stop_assistant',
     pendingAction: CONFIRMABLE_ACTIONS.includes(parsed.pendingAction) ? parsed.pendingAction : null,

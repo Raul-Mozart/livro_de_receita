@@ -1893,7 +1893,9 @@ class LocalRecipeInterpreter {
       return _result(
         'recipe_info',
         'A receita não informa um tempo específico.$hint',
-        confidence: high,
+        // Média: a receita não responde, então a IA do backend é consultada
+        // (ex.: tempo médio de cozimento); sem IA, fica esta resposta.
+        confidence: medium,
       );
     }
 
@@ -2008,7 +2010,8 @@ class LocalRecipeInterpreter {
         onlyStep == null
             ? 'A receita não informa a temperatura.'
             : 'O passo ${onlyStep + 1} não informa a temperatura. Ele diz: ${_stepText(onlyStep)}.',
-        confidence: high,
+        // Média: a receita não responde, então a IA do backend é consultada.
+        confidence: medium,
       );
     }
     return _result('recipe_info', parts.join(' '), confidence: high);
