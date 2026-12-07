@@ -1,6 +1,7 @@
 // Chamadas aos provedores de IA (Gemini ou OpenAI)
 const config = require('./config');
 const { SYSTEM_PROMPT, GEMINI_RESPONSE_SCHEMA } = require('./prompt');
+const { parseModelJson } = require('./contract');
 
 // Provedor escolhido por AI_PROVIDER ou pela chave disponível
 function resolveProvider() {
@@ -17,48 +18,99 @@ function modelFor(provider) {
   return null;
 }
 
-async function fetchWithTimeout(url, options, timeoutMs = config.providerTimeoutMs) {
+// cancelSignal (opcional): cancela de fora, ex.: outro modelo já respondeu
+async function fetchWithTimeout(url, options, timeoutMs = config.providerTimeoutMs, cancelSignal) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const onCancel = () => controller.abort();
+  if (cancelSignal) cancelSignal.addEventListener('abort', onCancel, { once: true });
   try {
     return await fetch(url, { ...options, signal: controller.signal });
   } finally {
     clearTimeout(timer);
+    if (cancelSignal) cancelSignal.removeEventListener('abort', onCancel);
   }
 }
 
-// Tempo máximo de cada tentativa quando ainda há modelo reserva na fila
-const ATTEMPT_TIMEOUT_MS = 3000;
+// Sem resposta do modelo atual nesse tempo, dispara o próximo em paralelo
+const HEDGE_DELAY_MS = 1500;
 
-// Modelo principal sobrecarregado (503/429) ou lento: tenta os reservas,
-// sem passar de PROVIDER_TIMEOUT_MS no total (o app espera 8 s).
-async function callGemini(userPrompt) {
+// Resposta só vale se for JSON utilizável (senão outro modelo ainda pode vencer)
+function assertJson(text) {
+  try {
+    parseModelJson(text);
+  } catch (_) {
+    const error = new Error('invalid json from model');
+    error.retryable = true;
+    throw error;
+  }
+  return text;
+}
+
+// Gemini sobrecarregado (503/429) ou lento: dispara o principal e, a cada
+// HEDGE_DELAY_MS sem resposta (ou logo após uma falha), o próximo modelo
+// reserva; vale a primeira resposta válida. Tudo dentro de PROVIDER_TIMEOUT_MS
+// (o app espera 8 s). Ao vencer, as outras chamadas são canceladas.
+function callGemini(userPrompt) {
   const models = [config.geminiModel, ...config.geminiFallbackModels.filter((m) => m !== config.geminiModel)];
   const deadline = Date.now() + config.providerTimeoutMs;
+  const controllers = [];
+  let started = 0;
+  let failed = 0;
+  let settled = false;
   let lastError;
-  for (let i = 0; i < models.length; i += 1) {
-    const remaining = deadline - Date.now();
-    if (remaining < 500) break;
-    const isLast = i === models.length - 1;
-    try {
-      return await callGeminiModel(models[i], userPrompt, isLast ? remaining : Math.min(ATTEMPT_TIMEOUT_MS, remaining));
-    } catch (error) {
-      lastError = error;
-      if (!error.retryable) throw error;
-      console.warn(`[assistant] ${models[i]} indisponível (${error.message.slice(0, 40)}); tentando o próximo modelo`);
-    }
-  }
-  throw lastError || new Error('gemini: sem tempo para tentar');
+  let hedgeTimer;
+
+  return new Promise((resolve, reject) => {
+    const finish = (fn, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(hedgeTimer);
+      controllers.forEach((c) => c.abort());
+      fn(value);
+    };
+
+    const startNext = () => {
+      clearTimeout(hedgeTimer);
+      if (settled || started >= models.length) return;
+      const remaining = deadline - Date.now();
+      if (remaining < 500) return;
+      const model = models[started];
+      started += 1;
+      const controller = new AbortController();
+      controllers.push(controller);
+      callGeminiModel(model, userPrompt, remaining, controller.signal)
+        .then(assertJson)
+        .then((text) => finish(resolve, text))
+        .catch((error) => {
+          if (settled) return;
+          failed += 1;
+          lastError = error;
+          console.warn(`[assistant] ${model} falhou (${String(error.message).slice(0, 40)})`);
+          if (!error.retryable) return finish(reject, error);
+          if (failed >= started && started >= models.length) return finish(reject, lastError);
+          if (failed >= started && deadline - Date.now() < 500) return finish(reject, lastError);
+          startNext();
+        });
+      if (started < models.length) hedgeTimer = setTimeout(startNext, HEDGE_DELAY_MS);
+    };
+
+    // Garantia: ninguém respondeu até o prazo
+    setTimeout(() => finish(reject, lastError || new Error('gemini: tempo esgotado')), config.providerTimeoutMs + 100);
+    startNext();
+  });
 }
 
-async function callGeminiModel(model, userPrompt, timeoutMs) {
+async function callGeminiModel(model, userPrompt, timeoutMs, cancelSignal) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const buildBody = (withSchema) => ({
     systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
     contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
     generationConfig: {
       responseMimeType: 'application/json',
-      ...(withSchema ? { responseSchema: GEMINI_RESPONSE_SCHEMA } : {}),
+      // Raciocínio mínimo: sem ele os Gemini 3 levavam 5-15 s (medido em 2026-12-07);
+      // com ele, ~1 s. Se o modelo recusar (400), a 2ª tentativa vai sem os extras.
+      ...(withSchema ? { responseSchema: GEMINI_RESPONSE_SCHEMA, thinkingConfig: { thinkingLevel: 'minimal' } } : {}),
       maxOutputTokens: 800,
     },
   });
@@ -72,6 +124,7 @@ async function callGeminiModel(model, userPrompt, timeoutMs) {
         body: JSON.stringify(buildBody(withSchema)),
       },
       Math.max(timeoutMs - (Date.now() - startedAt), 1),
+      cancelSignal,
     );
 
   let response;
