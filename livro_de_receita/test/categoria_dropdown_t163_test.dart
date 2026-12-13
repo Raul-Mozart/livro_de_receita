@@ -132,11 +132,51 @@ void main() {
       }),
     );
     await abrir(tester, const Cadastro(), docs: dir);
+    // P10: pergunta antes de restaurar
+    expect(find.text('Continuar o rascunho?'), findsOneWidget);
+    await tester.tap(find.text('Continuar'));
+    await tester.runAsync(() async {
+      for (var i = 0; i < 20; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await tester.pump();
+      }
+    });
+    await tester.pumpAndSettle();
 
     expect(find.text('Brigadeiro'), findsOneWidget);
     expect(valorDoCampo(tester), 2);
     expect(find.text('Doces'), findsOneWidget);
     expect(find.text('Bebidas'), findsNothing);
+  });
+
+  testWidgets('P10 rascunho: "Descartar" apaga e abre o cadastro vazio', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('t163_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final arquivo = File('${dir.path}/rascunho_receita.json')
+      ..writeAsStringSync(jsonEncode({'nome': 'Pudim', 'categoriaId': 2, 'ingredientes': [], 'passos': []}));
+    await abrir(tester, const Cadastro(), docs: dir);
+
+    await tester.tap(find.text('Descartar'));
+    await tester.runAsync(() async {
+      for (var i = 0; i < 20; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await tester.pump();
+      }
+    });
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pudim'), findsNothing);
+    expect(valorDoCampo(tester), isNull);
+    expect(arquivo.existsSync(), isFalse);
+  });
+
+  testWidgets('P10 rascunho vazio não pergunta', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('t163_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    File('${dir.path}/rascunho_receita.json')
+        .writeAsStringSync(jsonEncode({'nome': ' ', 'categoriaId': 2, 'ingredientes': [], 'passos': []}));
+    await abrir(tester, const Cadastro(), docs: dir);
+    expect(find.text('Continuar o rascunho?'), findsNothing);
   });
 
   // BUG-L03 (anterior ao T-163): o DropdownButton exige exatamente um item com o valor; id fora do catálogo

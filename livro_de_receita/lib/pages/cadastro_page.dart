@@ -98,6 +98,16 @@ class _CadastroState extends State<Cadastro> {
       final file = File('${dir.path}/rascunho_receita.json');
       if (await file.exists()) {
         final dados = jsonDecode(await file.readAsString());
+        if (!_rascunhoTemConteudo(dados)) return;
+        // P10: pergunta antes de restaurar. "Descartar" apaga; fechar pelo voltar
+        // abre vazio e mantém o rascunho para a próxima vez
+        if (!mounted) return;
+        final continuar = await _perguntarContinuarRascunho();
+        if (continuar == false) {
+          await _apagarRascunho();
+          return;
+        }
+        if (continuar != true) return;
         if (mounted) {
           setState(() {
             if (dados['nome'] != null && _nomeController.text.isEmpty) _nomeController.text = dados['nome'];
@@ -119,6 +129,37 @@ class _CadastroState extends State<Cadastro> {
     } catch (_) {
       // Rascunho e unidades salvas são best-effort: falha de disco não pode travar o cadastro.
     }
+  }
+
+  bool _rascunhoTemConteudo(Object? dados) {
+    if (dados is! Map) return false;
+    final nome = dados['nome'];
+    final ingredientes = dados['ingredientes'];
+    final passos = dados['passos'];
+    return (nome is String && nome.trim().isNotEmpty) ||
+        (ingredientes is List && ingredientes.isNotEmpty) ||
+        (passos is List && passos.isNotEmpty);
+  }
+
+  Future<bool?> _perguntarContinuarRascunho() {
+    return showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: const Text('Continuar o rascunho?'),
+        content: const Text('Você começou uma receita e não salvou.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Descartar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Continuar'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _apagarRascunho() async {

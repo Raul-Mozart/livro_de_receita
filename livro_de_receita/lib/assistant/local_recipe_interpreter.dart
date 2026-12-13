@@ -394,7 +394,7 @@ class LocalRecipeInterpreter {
       if (s < _stepCount && RecipeLanguage.re(r'\b(deslig\w*|apag\w*)\b').hasMatch(RecipeLanguage.normalize(ctx.instructions[s]))) {
         return _result(
           'general',
-          'Se for o fogo: o passo ${s + 1} diz: ${_stepText(s)}. '
+          'Se for o fogo: o passo ${s + 1} diz: ${_stepText(s)}.${_cookingNote(s)} '
               'Se você quer desligar o assistente, é só dizer sim.',
           pending: 'stop_assistant',
           confidence: high,
@@ -700,7 +700,7 @@ class LocalRecipeInterpreter {
   // Lê um passo sem ir até ele (RN-005, P26)
   RecipeAssistantIntent _readStep(int index) {
     final step = _clampStep(index);
-    return _result('explain_step', 'O passo ${step + 1} é: ${_stepText(step)}.', confidence: high);
+    return _result('explain_step', 'O passo ${step + 1} é: ${_stepText(step)}.${_cookingNote(step)}', confidence: high);
   }
 
   RecipeAssistantIntent _noOtherStep(String text) => _result(
@@ -843,24 +843,24 @@ class LocalRecipeInterpreter {
     if (_gathering) {
       return _result(
         'ingredient_info',
-        'Primeiro separe os ingredientes. $name entra no passo ${steps.first + 1}: ${_stepText(steps.first)}.',
+        'Primeiro separe os ingredientes. $name entra no passo ${steps.first + 1}: ${_stepText(steps.first)}.${_cookingNote(steps.first)}',
         confidence: high,
       );
     }
     if (steps.contains(_currentStep)) {
-      return _result('ingredient_info', 'Sim, $name entra neste passo: ${_stepText(_currentStep)}.', confidence: high);
+      return _result('ingredient_info', 'Sim, $name entra neste passo: ${_stepText(_currentStep)}.${_cookingNote(_currentStep)}', confidence: high);
     }
     final later = steps.where((s) => s > _currentStep).toList();
     if (later.isNotEmpty) {
       return _result(
         'ingredient_info',
-        'Ainda não. $name entra no passo ${later.first + 1}: ${_stepText(later.first)}.',
+        'Ainda não. $name entra no passo ${later.first + 1}: ${_stepText(later.first)}.${_cookingNote(later.first)}',
         confidence: high,
       );
     }
     return _result(
       'ingredient_info',
-      '$name já foi usado no passo ${steps.last + 1}: ${_stepText(steps.last)}.',
+      '$name já foi usado no passo ${steps.last + 1}: ${_stepText(steps.last)}.${_cookingNote(steps.last)}',
       confidence: high,
     );
   }
@@ -962,14 +962,14 @@ class LocalRecipeInterpreter {
           (mentions.length > 1 || _variantPhrase(mentions.first, u) == null)) {
         final step = _bestMatchingStep(u);
         if (step != null && _stepMatchScore(u, step) >= 2) {
-          return _result('explain_step', 'No passo ${step + 1}: ${_stepText(step)}.', confidence: medium);
+          return _result('explain_step', 'No passo ${step + 1}: ${_stepText(step)}.${_cookingNote(step)}', confidence: medium);
         }
       }
       if (_isPresenceQuestion(u) && otherWords.isNotEmpty && (mentions.length > 1 || _variantPhrase(mentions.first, u) == null)) {
         final step = _bestMatchingStep(u);
         final verbOutsideIngredient = otherWords.any((w) => _stepWords.any((sw) => sw.any((s) => RecipeLanguage.sameVerb(w, s))));
         if (step != null && verbOutsideIngredient && _stepMatchScore(u, step) >= 2) {
-          return _result('explain_step', 'No passo ${step + 1}: ${_stepText(step)}.', confidence: medium);
+          return _result('explain_step', 'No passo ${step + 1}: ${_stepText(step)}.${_cookingNote(step)}', confidence: medium);
         }
       }
       if (!askingNextToFetch && (_isPresenceQuestion(u) || _isQuestion(u) || onlyNames)) {
@@ -1540,11 +1540,11 @@ class LocalRecipeInterpreter {
       if (steps.isEmpty) {
         sentences.add('Não encontrei em qual passo ${ing.name} é usado; a receita pede ${ing.spoken}.');
       } else if (steps.length == 1) {
-        sentences.add('${_capitalize(ing.name)} entra no passo ${steps.first + 1}: ${_stepText(steps.first)}.');
+        sentences.add('${_capitalize(ing.name)} entra no passo ${steps.first + 1}: ${_stepText(steps.first)}.${_cookingNote(steps.first)}');
       } else {
         sentences.add(
           '${_capitalize(ing.name)} aparece nos passos ${RecipeLanguage.joinPt(steps.map((s) => '${s + 1}').toList())}. '
-          'Primeiro no passo ${steps.first + 1}: ${_stepText(steps.first)}.',
+          'Primeiro no passo ${steps.first + 1}: ${_stepText(steps.first)}.${_cookingNote(steps.first)}',
         );
       }
     }
@@ -1669,7 +1669,7 @@ class LocalRecipeInterpreter {
     if (steps.isNotEmpty) {
       return _result(
         'ingredient_info',
-        '${_capitalize(display)} não está na lista de ingredientes, mas aparece no passo ${steps.first + 1}: ${_stepText(steps.first)}.',
+        '${_capitalize(display)} não está na lista de ingredientes, mas aparece no passo ${steps.first + 1}: ${_stepText(steps.first)}.${_cookingNote(steps.first)}',
         confidence: high,
       );
     }
@@ -1892,6 +1892,15 @@ class LocalRecipeInterpreter {
     return result;
   }
 
+  // P4: mesma regra para fogo e temperatura
+  String _stepWithoutInfoText(int step, String what) {
+    final text = _stepText(step).trim();
+    return 'A receita não informa $what para o passo ${step + 1}.${text.isEmpty ? '' : ' Ele diz: $text.${_cookingNote(step)}'}';
+  }
+
+  RecipeAssistantIntent _stepWithoutInfo(int step, String what) =>
+      _result('recipe_info', _stepWithoutInfoText(step, what), confidence: medium);
+
   // RN-003: o passo perguntado não informa tempo. Diz isso sem citar o tempo de
   // outro passo; confiança média para a IA completar com a referência geral,
   // marcada como sugestão (sem IA, fica só esta resposta).
@@ -1899,7 +1908,7 @@ class LocalRecipeInterpreter {
     final text = _stepText(step).trim();
     return _result(
       'recipe_info',
-      'A receita não informa um tempo para o passo ${step + 1}.${text.isEmpty ? '' : ' Ele diz: $text.'}',
+      'A receita não informa um tempo para o passo ${step + 1}.${text.isEmpty ? '' : ' Ele diz: $text.${_cookingNote(step)}'}',
       confidence: medium,
     );
   }
@@ -1971,21 +1980,21 @@ class LocalRecipeInterpreter {
     if (onlyStep != null) {
       final inStep = times.where((t) => t.step == onlyStep).toList();
       if (inStep.isEmpty) return _stepWithoutTime(onlyStep);
-      return _result('recipe_info', 'No passo ${onlyStep + 1}: ${_stepText(onlyStep)}.', confidence: high);
+      return _result('recipe_info', 'No passo ${onlyStep + 1}: ${_stepText(onlyStep)}.${_cookingNote(onlyStep)}', confidence: high);
     }
 
     if (u.has(r'como (eu )?sei|quando (esta|fica|vai ficar|ta) pronto|como saber|ponto|hora de (virar|tirar|desligar|mexer)')) {
       if (doneness.isNotEmpty) {
         return _result(
           'recipe_info',
-          'A receita diz no passo ${doneness.first + 1}: ${_stepText(doneness.first)}.',
+          'A receita diz no passo ${doneness.first + 1}: ${_stepText(doneness.first)}.${_cookingNote(doneness.first)}',
           confidence: high,
         );
       }
     }
 
     if (times.isEmpty) {
-      final hint = doneness.isEmpty ? '' : ' No passo ${doneness.first + 1}, a receita diz: ${_stepText(doneness.first)}.';
+      final hint = doneness.isEmpty ? '' : ' No passo ${doneness.first + 1}, a receita diz: ${_stepText(doneness.first)}.${_cookingNote(doneness.first)}';
       return _result(
         'recipe_info',
         'A receita não informa um tempo específico.$hint',
@@ -2013,7 +2022,7 @@ class LocalRecipeInterpreter {
       if (times.length == 1) {
         return _result(
           'recipe_info',
-          'O único tempo indicado é ${times.first.text}, no passo ${times.first.step + 1}: ${_stepText(times.first.step)}.',
+          'O único tempo indicado é ${times.first.text}, no passo ${times.first.step + 1}: ${_stepText(times.first.step)}.${_cookingNote(times.first.step)}',
           confidence: high,
         );
       }
@@ -2030,7 +2039,7 @@ class LocalRecipeInterpreter {
     // Pergunta ligada ao forno ou a algum trecho específico da receita
     bool hasTime(int s) => times.any((t) => t.step == s);
     RecipeAssistantIntent answerStep(int s) => hasTime(s)
-        ? _result('recipe_info', 'No passo ${s + 1}: ${_stepText(s)}.', confidence: high)
+        ? _result('recipe_info', 'No passo ${s + 1}: ${_stepText(s)}.${_cookingNote(s)}', confidence: high)
         : _stepWithoutTime(s);
 
     // Forno: o passo de assar responde; preaquecer só quando a pergunta é sobre
@@ -2086,7 +2095,7 @@ class LocalRecipeInterpreter {
       if (inCurrent.isNotEmpty) {
         return _result(
           'recipe_info',
-          'Neste passo são ${inCurrent.first.text}: ${_stepText(_currentStep)}.',
+          'Neste passo são ${inCurrent.first.text}: ${_stepText(_currentStep)}.${_cookingNote(_currentStep)}',
           confidence: high,
         );
       }
@@ -2112,7 +2121,7 @@ class LocalRecipeInterpreter {
     if (times.length == 1) {
       return _result(
         'recipe_info',
-        'No passo ${times.first.step + 1}: ${_stepText(times.first.step)}.',
+        'No passo ${times.first.step + 1}: ${_stepText(times.first.step)}.${_cookingNote(times.first.step)}',
         confidence: high,
       );
     }
@@ -2145,19 +2154,36 @@ class LocalRecipeInterpreter {
       if (f != null) heat[s] = '${f.group(1)} ${_accent(f.group(2)!)}';
     }
     final asksHeat = u.has(r'fogo|chama|fogao|panela|cobertura|derret\w*');
+    // P4: pergunta de fogo durante o preparo fala do passo atual; se ele não
+    // informa, diz isso (regra do tempo) e nunca cita o fogo de outro passo.
+    // Temperatura do forno vale para a receita e continua sendo dita.
+    // "qual o fogo da cobertura?" fala do passo da cobertura, não do atual.
+    int? heatStep = onlyStep;
+    if (heatStep == null && _cooking && asksHeat) {
+      final named = _bestMatchingStep(_Utterance.parse(
+        u.text.replaceAll(RecipeLanguage.re(r'\b(fogo|chama|fogao|panela|temperatura|intensidade|potencia|usar|uso)\b'), ' '),
+        alreadyNormalized: true,
+      ));
+      heatStep = named ?? _currentStep;
+    }
+    if (asksHeat && heatStep != null) {
+      final v = heat[heatStep];
+      if (v != null) return _result('recipe_info', 'Use $v no passo ${heatStep + 1}: ${_stepText(heatStep)}.${_cookingNote(heatStep)}', confidence: high);
+      if (!degrees.containsKey(heatStep)) return _stepWithoutInfo(heatStep, 'o fogo');
+    }
     final parts = <String>[];
     if (!asksHeat || heat.isEmpty) {
-      degrees.forEach((s, v) => parts.add('O forno deve estar a $v, no passo ${s + 1}: ${_stepText(s)}.'));
+      degrees.forEach((s, v) => parts.add('O forno deve estar a $v, no passo ${s + 1}: ${_stepText(s)}.${_cookingNote(s)}'));
     }
     if (asksHeat || degrees.isEmpty || parts.isEmpty) {
-      heat.forEach((s, v) => parts.add('Use $v no passo ${s + 1}: ${_stepText(s)}.'));
+      heat.forEach((s, v) => parts.add('Use $v no passo ${s + 1}: ${_stepText(s)}.${_cookingNote(s)}'));
     }
     if (parts.isEmpty) {
       return _result(
         'recipe_info',
         onlyStep == null
             ? 'A receita não informa a temperatura.'
-            : 'O passo ${onlyStep + 1} não informa a temperatura. Ele diz: ${_stepText(onlyStep)}.',
+            : _stepWithoutInfoText(onlyStep, 'a temperatura'),
         // Média: a receita não responde, então a IA do backend é consultada.
         confidence: medium,
       );
@@ -2386,7 +2412,7 @@ class LocalRecipeInterpreter {
     final step = _clampStep(index);
     return _result(
       'uncheck_steps',
-      'Sem pressa, deixei o passo ${step + 1} como pendente. Ele diz: ${_stepText(step)}. Quando terminar, me avise.',
+      'Sem pressa, deixei o passo ${step + 1} como pendente. Ele diz: ${_stepText(step)}.${_cookingNote(step)} Quando terminar, me avise.',
       uncheckSteps: [step],
       step: step,
       mode: RecipeAssistantModes.passos,
@@ -2404,7 +2430,12 @@ class LocalRecipeInterpreter {
     );
     final wantsNext = !wantsCurrent && (shortAndNow || u.has(
       r'proximo|proxima|seguinte|avanca|avancar|avance|adiante|segue|seguir|siga|continua|continuar|continue|prossiga|prosseguir|pode ir|vai em frente|vai la|manda o proximo|manda ver|depois disso|o que vem depois|que vem depois|o que tem depois|vem o que|pula|pular|pule|passa para o|passar para o|bora para o|vamos para o|next|e depois',
-    ));
+    ) ||
+        // P16: durante o preparo, "o que faço depois?" avança
+        _cooking &&
+            u.has(
+              r'o que (eu )?(faco|fazer|faz|vou fazer|tenho que fazer|preciso fazer|devo fazer) (depois|em seguida)( disso| daqui| desse passo| deste passo)?$|o que fazer (depois|em seguida)( disso| daqui)?$|e em seguida',
+            ));
     final wantsPrevious = u.has(
       r'anterior|voltar|volta|volte|retorna|retornar|retroceder|recua|recuar|o que era antes|passo de antes|antes desse|antes deste|o que (foi|era) antes|o de antes',
     );
@@ -2474,7 +2505,8 @@ class LocalRecipeInterpreter {
 
   RecipeAssistantIntent _explainStep(int index) {
     final step = _clampStep(index);
-    final buffer = StringBuffer('No passo ${step + 1}: ${_stepText(step)}.');
+    final buffer = StringBuffer('No passo ${step + 1}: ${_stepText(step)}.${_cookingNote(step)}');
+    buffer.write(_cookingNote(step));
     final used = <String>[];
     for (var i = 0; i < _ingredientCount; i++) {
       if (_stepsUsingIngredient(i).contains(step)) used.add(_ingredients[i].spoken);
@@ -2570,7 +2602,7 @@ class LocalRecipeInterpreter {
       if (_stepMatchScore(u, step) >= 2 || distinctive > 0) {
         return _result(
           'explain_step',
-          'Isso aparece no passo ${step + 1}: ${_stepText(step)}.',
+          'Isso aparece no passo ${step + 1}: ${_stepText(step)}.${_cookingNote(step)}',
           confidence: medium,
         );
       }
@@ -2719,7 +2751,24 @@ class LocalRecipeInterpreter {
     return RecipeLanguage.trimEnd(RecipeLanguage.speakable(ctx.instructions[index]));
   }
 
-  String _stepSentence(int index) => 'Passo ${index + 1}: ${_stepText(index)}.';
+  String _stepSentence(int index) => 'Passo ${index + 1}: ${_stepText(index)}.${_cookingNote(index)}';
+
+  // RN-004 × RN-002 (P15): passo que cozinha ave, carne moída ou porco é lido
+  // como está, com um aviso curto de como conferir. A tela não muda.
+  static const String _cookingNoteText = ' Confira se não há parte rosada no centro e se o suco sai claro.';
+
+  String _cookingNote(int index) {
+    if (index < 0 || index >= _stepCount) return '';
+    final text = RecipeLanguage.normalize(ctx.instructions[index]);
+    final meat = RecipeLanguage.re(
+      r'\b(frangos?|galinhas?|perus?|patos?|chester|sobrecoxas?|carne moida|hamburguer(es)?|almondegas?|porco|suino|lombo|pernil|linguicas?|bistecas?|costelinhas? de porco)\b',
+    ).hasMatch(text);
+    if (!meat) return '';
+    final cooks = RecipeLanguage.re(
+      r'\b(cozinh\w*|cozid\w*|ass[aeo]\w*|frit\w*|frig\w*|grelh\w*|dour\w*|sel[ea]r?|refog\w*|forno|panela|fogo|chapa|brasa|churrasqueira|airfryer|air fryer)\b',
+    ).hasMatch(text);
+    return cooks ? _cookingNoteText : '';
+  }
 
   String _ack(int seed) {
     const options = ['Certo', 'Beleza', 'Ótimo', 'Perfeito'];

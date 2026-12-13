@@ -121,4 +121,46 @@ void main() {
       expect(r!.ingredientIndex, 2);
     });
   });
+
+  group('P16/P18/P25 navegação', () {
+    LocalRecipeInterpreter nav(String modo) => LocalRecipeInterpreter(RecipeAssistantService.buildContext(
+          title: 'Bolo',
+          ingredients: const ['farinha', 'ovos', 'leite'],
+          instructions: passos,
+          currentStepIndex: 1,
+          mode: modo,
+          ingredientChecked: [true, false, false],
+          currentIngredientIndex: 1,
+        ));
+
+    for (final fala in ['qual o próximo?', 'o que faço depois?', 'o que eu faço em seguida?', 'e depois?']) {
+      test('P16 no preparo "$fala" avança', () {
+        final r = nav(RecipeAssistantModes.passos).interpret(fala);
+        expect(r.action, 'next_step');
+        expect(r.stepIndex, 2);
+      });
+    }
+
+    test('P18 "o que faço agora?" lê o atual sem avançar', () {
+      final r = nav(RecipeAssistantModes.passos).interpret('o que faço agora?');
+      expect(r.action, 'current_step');
+      expect(r.stepIndex, 1);
+    });
+
+    test('P16 separando ingredientes "o que faço depois?" não pula de passo', () {
+      final r = nav(RecipeAssistantModes.ingredientes).interpret('o que faço depois?');
+      expect(r.action, isNot('next_step'));
+    });
+
+    test('P25 próximo ingrediente e o que falta continuam navegação', () {
+      final a = nav(RecipeAssistantModes.ingredientes).interpret('qual o próximo ingrediente?');
+      expect(a.action, 'next_ingredient');
+      expect(a.ingredientIndex, 1);
+      final b = nav(RecipeAssistantModes.ingredientes).interpret('o que falta pegar?');
+      expect(b.action, 'missing_ingredients');
+      expect(b.ingredientIndex, 1);
+      expect(infoOnlyActions.contains('next_ingredient'), isFalse);
+      expect(infoOnlyActions.contains('missing_ingredients'), isFalse);
+    });
+  });
 }
