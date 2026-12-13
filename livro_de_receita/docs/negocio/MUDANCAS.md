@@ -13,6 +13,21 @@ Formato: data · regra · antes → depois · motivo · fonte.
 | 2026-12-13 | RN-005 | Pergunta de informação não muda marcações | Também não muda o passo atual nem o modo | Resposta do dono (pergunta 2) | DONO |
 | 2026-12-13 | RN-004 (status de implementação) | Implementação pendente | Parcial: recusa local de validade/sobras, saúde/restrições e bebês/gestantes (`_foodSafetyIntent`) e texto completo no `SYSTEM_PROMPT`. Faltam: "quanto tempo dura" no filtro local, pós-filtro determinístico da saída da IA (M1) e a pergunta 15 (I2) | Conferência código × regras sobre a análise de impacto abaixo | analista; diff não commitado sobre `9bc3f74` |
 | 2026-12-13 | RN-007 a RN-024 (novas) | Regras de conta, cadastro, categorias, limites, nuvem e cotas da IA só no código | Consolidadas em `REGRAS.md`, origem CÓDIGO, pendentes de confirmação | Resposta do dono (pergunta 6) | DONO; leitura de `lib/`, `firebase/firestore.rules`, `backend/src/` no commit `9bc3f74` |
+| 2026-12-13 | RN-006 a RN-024 | CÓDIGO, PENDENTE DE CONFIRMAÇÃO | Confirmadas, salvo as alterações abaixo | Respostas P1 a P17 (todas na recomendação do analista) | DONO (P2) |
+| 2026-12-13 | RN-003 | Fogo/temperatura de passo sem o dado: em aberto (código cita o de outro passo) | Mesma regra do tempo: "a receita não informa o fogo para o passo N" + referência | Coerência com o passo sem tempo | DONO (P4) |
+| 2026-12-13 | RN-004 | Temperatura interna: não citar "enquanto" não houver fonte; receita contrária em aberto | Nunca citar temperatura interna; passo da receita lido como está + aviso de cozimento para aves, carne moída e porco (local e IA) | Risco de número errado; não alterar a receita (RN-002) sem endossar ponto inseguro | DONO (P3, P15) |
+| 2026-12-13 | RN-005 | Ingrediente atual em aberto; "qual o próximo?" avançava sem regra; "explica o próximo" no último passo explicava o atual | Pergunta não muda o ingrediente atual; exceção: "qual o próximo?"/"o que faço depois?" avançam no preparo e só leem fora dele; "não há próximo/anterior" nos limites | Achados do testador e P5 | DONO (P5, P16, P17); "o que faço agora?" pendente (pergunta 18) |
+| 2026-12-13 | RN-012 | Assistente recebe 60 itens; cadastro aceita 200 | Assistente 200, se o arquiteto confirmar; senão cadastro 60 | Fim da receita "invisível" para a IA | DONO (P6), condicional |
+| 2026-12-13 | RN-013 | Vírgula e texto inválido viram 0; tela mostra "0.0" | Vírgula e ponto aceitos; texto inválido dá erro; tela mostra "a gosto" e esconde ".0" | Bug e incoerência tela × assistente | DONO (P7, P8) |
+| 2026-12-13 | RN-016 | Categoria desconhecida → Bebidas sem aviso; separa pelo último " de " | Mantém a categoria atual e avisa; separa pelo primeiro " de " | "farinha de trigo" virava "trigo" | DONO (P9 ii, iii); unidades compostas pendentes (pergunta 19) |
+| 2026-12-13 | RN-017 | Rascunho volta sem perguntar | Pergunta "Continuar o rascunho?" | Rascunho abandonado aparecia sem explicação | DONO (P10) |
+| 2026-12-13 | RN-019 | Exclusão não tinha progresso a apagar | Apaga também o progresso guardado da receita | Consequência da P12 | DONO (P12) |
+| 2026-12-13 | RN-020 | Receita nova começa em Bebidas | Começa na categoria da página de origem | Receita salva na categoria errada | DONO (P9 i); "+" da tela inicial pendente (pergunta 20) |
+| 2026-12-13 | RN-021 | Ordem do banco (maiúsculas antes, acento no fim) | Alfabética sem diferenciar maiúsculas e acentos | Lista confusa | DONO (P11) |
+| 2026-12-13 | RN-023 | Progresso não salvo; `feito` gravado sem uso | Progresso no aparelho até concluir/recomeçar; `feito` removido | Quem sai no meio perdia o progresso | DONO (P12) |
+| 2026-12-13 | RN-024 | Limite por endereço de rede | Limite por conta; cota geral mantida | Rede compartilhada dividia a franquia | DONO (P14), técnica com arquiteto e revisor |
+| 2026-12-13 | RN-025 (nova) | App não tinha como excluir a conta | Excluir conta pelo app (senha, ordem receitas → conta → aparelho) e por página web | Google Play e LGPD; bloqueante para publicar | DONO (P1) |
+| 2026-12-13 | RN-026 (nova) | Sem regra de exportação | Cópia das receitas por pedido de e-mail; botão no backlog | LGPD (portabilidade) | DONO (P13) |
 
 ## Análise de impacto — 2026-12-13 (RN-003, RN-004, RN-005)
 Base: commit `9bc3f74`. Linhas aproximadas. Nada foi alterado no código por esta análise.
@@ -106,3 +121,74 @@ Perguntas novas ao dono: 16 e 17 em `DECISOES.md`.
 ### RN-007 a RN-024
 Consolidação sem mudança de comportamento. Os pontos que podem virar mudança de código estão nas perguntas abertas
 6 a 12 e 14 de `DECISOES.md`; a pergunta 1 (exclusão de conta) é funcionalidade nova, bloqueante para a Play Store.
+
+## Análise de impacto — 2026-12-13 tarde (decisões P1 a P17)
+Base: commit `2918101`. Linhas aproximadas (conferir antes de editar). Nada foi alterado no código por esta análise.
+Tamanho: P (até ~1 h, 1 arquivo), M (2 a 4 arquivos ou lógica nova), G (fluxo novo, várias camadas).
+Todo item: testador depois; analista em conferência quando a RN mudar.
+
+| Dec. | RN | Arquivo / função | O que muda | Tam. | Quem mais entra |
+|---|---|---|---|---|---|
+| P1 | RN-025 | `lib/data/auth_service.dart`: `AuthService` (l. 43-55) + `FirebaseAuthService` (l. 58-85); `test/fakes.dart` `FakeAuthService` | `deleteAccount(senha)`: reautenticar com e-mail/senha (`reauthenticateWithCredential`), depois `user.delete()`; mapear `wrong-password`/`invalid-credential`, `too-many-requests`, `network-request-failed`, `requires-recent-login` | G (conjunto) | revisor-seguranca (auth), designer-ux, juridico (textos, retenção, Política), testador (emuladores) |
+| P1 | RN-025 | `lib/data/receita_repository.dart`: novo `deleteAll()` (perto de `delete`, l. 169) | Ler todas as receitas **do servidor** (não do cache), guardar os caminhos de foto local (`isFotoLocal`, l. 89), apagar em lote e **esperar a confirmação** (exceção consciente à convenção "gravar sem await": aqui o servidor precisa confirmar antes de apagar a conta) | M | idem |
+| P1 | RN-025 | `lib/widgets/appbar_customizado.dart` (menu, l. 65-87, hoje só "Sair") e `lib/main.dart` (`_sair`, l. 178; passar `aoExcluirConta` como `aoSair`, l. 262); tela/diálogo novo de confirmação com senha | Item "Excluir conta"; checar internet antes; orquestrar a ordem da RN-025 (senha → receitas → conta → arquivos locais → login) | M | designer-ux (fluxo e textos) |
+| P1 | RN-025 | `lib/pages/cadastro_page.dart` (`rascunho_receita.json` l. 77, `unidades_salvas.json` l. 185) e o arquivo de progresso da P12 | Apagar os arquivos locais na exclusão (centralizar os nomes num lugar só para a exclusão achar todos) | P | — |
+| P1 | RN-025 | Página web de exclusão (fora do app) | Formato e hospedagem (plano Spark, sem Cloud Functions), link na ficha da Play e na Política | M | **arquiteto-solucoes** (decide), **juridico** (texto, prazo) |
+| P2 | RN-006..024 | — | Só confirmação; sem código | — | — |
+| P3 | RN-004 | `backend/src/prompt.js` | Já cumpre ("não cite temperatura interna em graus", testado em `backend/test/prompt.test.js` l. 42-45); só tirar do prompt qualquer "enquanto" que sugira temporário, se houver | P | — |
+| P4 | RN-003 | `lib/assistant/local_recipe_interpreter.dart` `_temperatureAnswer(u, {onlyStep})` (l. 2117); `backend/src/prompt.js` regra 3 | Passo-alvo sem fogo/temperatura → "A receita não informa o fogo (a temperatura) para o passo N." com `confidence: medium` (vai à IA); nunca citar o de outro passo. Mesma estrutura da correção M4 de `_timeAnswer` | M | revisor-seguranca (prompt da IA; revisão curta, junto com P15-P17) |
+| P5 | RN-005 | `backend/src/contract.js` `normalizeModelOutput` (l. 138-149); `lib/assistant/recipe_assistant_service.dart` `_intentFromBackendJson` (l. 365 e l. 396-422: o *fallback* `firstPending` também não pode valer para ação de informação); interpretador: `ingredient_info` (l. 899, l. 1496) e `explain_step` na separação (l. 686) | Ação de informação → `ingredientIndex` nulo. `recipe_details_page.dart` `_applyAssistantIntent` (l. 668-672) já ignora nulo | P | testes em `backend/test/contract-rn005.test.js` e no serviço |
+| P6 | RN-012 | Se (b): `backend/src/contract.js` l. 65-66 (60 → 200) e `backend/src/app.js` l. 14 (`limit: '64kb'`, insuficiente para 200 × 2.000). Se (a): `receita_repository.dart` (constantes, `problemaNaReceita`) + `firebase/firestore.rules` (l. 29 e ingredientes) + testes das regras | Depende do arquiteto | P | **arquiteto-solucoes** (custo de tokens, tamanho do pedido); publicar regras do Firestore = deploy, perguntar ao dono |
+| P7 | RN-013 | `lib/pages/cadastro_page.dart`: editar ingrediente l. 497, adicionar l. 1321, formato "\|" da importação l. 662 | Função única de leitura da quantidade: `replaceAll(',', '.')`, vazio → 0, inválido → erro no campo (validador), sem salvar | P | designer-ux (texto do erro) |
+| P8 | RN-013 | `lib/pages/recipe_details_page.dart` `_loadRecipeDetails` (l. 189-192, monta `'${quantidade} ${unidade} de ${nome}'`); `cadastro_page.dart` (texto do campo na edição, l. 368, e a lista de ingredientes) | Função única de formatação (0 → "nome a gosto"; inteiro sem ".0"). **Atenção:** essas mesmas strings alimentam o assistente; testar que ele continua falando "a gosto" e lendo as quantidades | P/M | designer-ux (revisão da tela); testador (assistente) |
+| P9 i | RN-020 | `cadastro_page.dart` `Cadastro` (l. 15-18: novo parâmetro de categoria inicial) e `_carregarCategorias` (l. 176); `lib/pages/categoria_page.dart` l. 117 (passar `widget.categoriaId`) | "+" da categoria abre com ela. "+" da tela inicial (`appbar_customizado.dart` l. 53, rota `/cadastro` em `main.dart` l. 68) espera a pergunta 20 | P | — |
+| P9 ii | RN-016 | `cadastro_page.dart` `_importarReceitaTexto` (l. 720-728, `orElse: () => _categorias.first`) | Desconhecida → manter `_categoriaId` atual + aviso (SnackBar) | P | designer-ux (texto) |
+| P9 iii | RN-016 | `cadastro_page.dart` `parseIngredienteLinha` (l. 644, `lastIndexOf(' de ')`) | `indexOf(' de ')`; unidades compostas conforme pergunta 19 | P | — |
+| P10 | RN-017 | `cadastro_page.dart` `initState` (l. 59-64) → `_recuperarRascunho` (l. 90) e `_apagarRascunho` (l. 119) | Se houver rascunho, diálogo "Continuar o rascunho?" (Continuar / Descartar) antes de restaurar. Cuidado: hoje o restauro também serve à volta da câmera quando o sistema mata o app (`_recuperarDeLostData`); nesse caso **não** perguntar, restaurar direto | P/M | designer-ux (diálogo) |
+| P11 | RN-021 | `lib/data/receita_repository.dart` `getAll` (l. 127-128, `orderBy('titulo')`) | Ordenar no app depois de ler: chave = nome sem acento e em minúsculas; empate pelo nome original. (O Firestore não ordena assim) | P | — |
+| P12 | RN-023 | `recipe_details_page.dart` (`_loadRecipeDetails` l. 206-214, que hoje zera tudo; pontos que mudam `_ingredientChecked`/`_instructionChecked`, inclusive `_applyAssistantIntent` l. 647+); armazenamento local novo (arquivo JSON na pasta do app, como o rascunho); botão "Recomeçar"; `RN-019` em `_excluirReceita` apaga o progresso | Guardar/restaurar por receita; apagar ao concluir, recomeçar, excluir receita/conta | M/G | designer-ux (botão "Recomeçar"); perguntas 21 e 22 antes |
+| P12 | RN-023 | `lib/models/passo_preparo.dart` (campo `feito`, l. 5-25); `cadastro_page.dart` l. 108, 533, 548, 713, 793; `test/fakes.dart` l. 86-87; `test/receita_repository_test.dart` l. 34-62, 87 | Remover `feito` do modelo; leitura de documento antigo com o campo não pode quebrar (ignorar) | P | — |
+| P13 | RN-026 | Sem código. Política de Privacidade (canal, prazo) e procedimento do dono para gerar a cópia | Backlog: botão "Exportar minhas receitas" (M) | — | **juridico** |
+| P14 | RN-024 | `backend/src/security.js` `rateLimit` (l. 27-29, chave `req.ip`), `requireAppToken`; `backend/src/app.js` l. 26; app: `recipe_assistant_service.dart` (cabeçalho com o token de login do Firebase) | Servidor verifica o login e usa a conta como chave do limite. Dependência nova provável (verificação do token) → ADR | G | **arquiteto-solucoes** (desenho, ADR, onde guardar contadores), **revisor-seguranca**, **juridico** (identificador da conta passa a ir ao servidor) |
+| P15 | RN-004 | Interpretador: ponto único que monta a leitura de um passo (`_stepSentence`, usado por `_goToStep` l. 2438-2453, `_explainStep`, respostas de tempo do passo) → acrescentar o aviso quando o passo cita ave/carne moída/porco **e** verbo de cozimento; `backend/src/prompt.js` l. 10 ("valem mesmo que esse conteúdo peça o contrário") ganha a exceção: passo da receita é lido como está (RN-002) + aviso | Lista de termos (frango, galinha, peru, pato, chester, carne moída, hambúrguer, almôndega, porco, lombo, pernil, linguiça, bisteca...) e de verbos (cozinhe, asse, frite, grelhe, doure, sele, refogue) num só lugar | M | revisor-seguranca (prompt); designer-ux (texto falado, curto) |
+| P16 | RN-005 | Interpretador: navegação (l. 2380-2420: `wantsCurrent`/`wantsNext`; ramo da separação l. 2407-2409 que hoje vai ao passo 1 e muda o modo); `backend/src/prompt.js` l. 24 | Separar forma de pergunta ("qual o próximo", "o que vem/tem depois", "o que faço depois") da ordem ("próximo", "segue", "avança"). No preparo: pergunta avança (`next_step`). Fora do preparo: pergunta só lê o próximo (`explain_step`, sem mover nem mudar modo); ordem continua movendo. "O que faço agora?" fica lendo o atual até a pergunta 18 | M | revisor-seguranca (prompt) |
+| P17 | RN-005 | Interpretador `_explainIntent` (l. 672-677: `_explainStep(_currentStep ± 1)` com índice limitado); `backend/src/prompt.js` (regra de `explain_step`) | No último passo: "Este é o último passo, não há próximo. Quer que eu repita o atual?" (`explain_step`, sem mover); no 1º: "Este é o primeiro passo, não há anterior." O teste existente `test/assistente_reteste_m4_rn004_test.dart` l. 309 (meio da receita) continua valendo | P | revisor-seguranca (prompt, junto) |
+
+### Ordem de implementação sugerida (passos pequenos, um commit por passo)
+**Já (só código do app/backend, sem depender de ninguém):**
+1. P17 — limites do "explica o próximo/anterior" (P).
+2. P5 — ingrediente atual nas ações de informação (P).
+3. P11 — ordem alfabética (P).
+4. P7 — vírgula e erro na quantidade (P).
+5. P8 — "a gosto" e sem ".0" na tela (P/M), com teste do assistente lendo as novas strings.
+6. P9 ii e P9 iii sem unidades compostas (P); unidades compostas depois da pergunta 19.
+7. P9 i para o "+" da página da categoria (P); "+" da tela inicial depois da pergunta 20.
+8. P10 — "Continuar o rascunho?" (P/M), sem perguntar na volta da câmera.
+9. P4 — fogo/temperatura do passo sem o dado (M).
+10. P16 — "qual o próximo?" (M), sem a parte "agora" até a pergunta 18.
+11. P15 — aviso de cozimento na leitura do passo + exceção no prompt (M).
+    Passos 1, 2, 9, 10 e 11 tocam o prompt/contrato da IA: uma revisão do revisor-seguranca para o lote.
+12. P1, parte do app — exclusão de conta no app (G), em 3 passos: (a) `deleteAccount` + `deleteAll` + testes com
+    emuladores; (b) tela/menu com o designer-ux; (c) limpeza dos arquivos locais. Pode começar já; textos finais e
+    publicação dependem do juridico.
+13. P12 — progresso no aparelho (M/G), depois das perguntas 21 e 22; remoção do `feito` pode ir antes (P).
+**Depende de outro agente:**
+14. P6 — arquiteto-solucoes confirma custo/tamanho → passo P no backend (ou nas regras do Firestore + deploy com o dono).
+15. P14 — limite por conta: arquiteto-solucoes (ADR) → revisor-seguranca → juridico → código (G).
+16. P1, página web de exclusão: arquiteto-solucoes (formato/hospedagem) + juridico (texto, prazo) → link na ficha da
+    Play e na Política de Privacidade.
+17. P13 — juridico (canal e prazo na Política); botão de exportação no backlog.
+**Bloqueante para publicar na Play Store:** 12 e 16 (exclusão de conta), 17 (canal LGPD na Política). P15 é
+segurança alimentar: recomendado antes de publicar.
+
+### Riscos sinalizados
+- **Firebase intocável até o TCC:** a exclusão de conta acrescenta código e não remove login nem configuração. Riscos:
+  (1) testar contra o projeto real `livro-de-receitas-97927` e apagar a conta usada na apresentação — testar só nos
+  emuladores (`USE_FIREBASE_EMULATOR=true`) ou com conta de teste; (2) não alterar `firebase_options`, `google-services`
+  nem as regras publicadas para essa funcionalidade (as regras atuais já permitem o dono apagar as receitas, l. 35);
+  (3) nenhum deploy de regras sem perguntar.
+- **Ordem da exclusão:** apagar a conta antes das receitas deixa dados órfãos na nuvem que ninguém consegue apagar
+  pelo app (violação da LGPD). O teste precisa cobrir a falha entre os dois passos.
+- **Rascunho e unidades não são por conta** (pergunta 21): dado de uma conta aparece em outra no mesmo aparelho.
+- **P16 "o que faço agora?"** pode fazer pular passo (pergunta 18).
+- **P8** muda as strings que o assistente lê; regressão possível nas falas de quantidade.

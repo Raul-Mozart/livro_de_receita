@@ -6,6 +6,8 @@ Status: ativa, salvo indicação. "Implementação" indica se o código já cump
 
 > Escopo: assistente de voz (RN-001 a RN-006) e regras do app consolidadas do código em 2026-12-13 (RN-007 a RN-024:
 > conta, cadastro, categorias, limites, nuvem). Fonte do código: `lib/`, `firebase/firestore.rules`, `backend/src/`.
+> Em 2026-12-13 o dono confirmou RN-006 a RN-024 e decidiu P1 a P17 (`DECISOES.md`); RN-025 e RN-026 são novas.
+> Regra com "Implementação: pendente" ainda não está no código (ordem em `MUDANCAS.md`, análise de 2026-12-13 tarde).
 
 ## Assistente de voz
 
@@ -53,17 +55,21 @@ sem "os tempos da receita são 10 minutos no passo 3".
 Casos de borda:
 - pergunta sobre a receita inteira ("quanto tempo leva a receita toda?", "quanto falta?") continua somando os tempos
   informados (RN-002); a regra do passo sem tempo vale quando a pergunta aponta um passo;
-- temperatura/fogo de um passo sem esse dado: ver pergunta aberta 4 em `DECISOES.md`;
+- **fogo ou temperatura de um passo sem esse dado** (DONO, P4, 2026-12-13): mesma regra do passo sem tempo. Ex.:
+  passos 2 "Refogue a cebola." e 5 "Cozinhe em fogo baixo por 20 minutos."; cozinhando no passo 2, "qual o fogo?" →
+  "A receita não informa o fogo para o passo 2. Em geral, refoga-se em fogo médio." (com IA); sem IA, só a primeira
+  frase. Nunca "fogo baixo" (é do passo 5). Implementação: pendente;
 - dado de segurança alimentar: ver RN-004.
-Origem: DONO (2026-12-07; escopo e passo sem tempo em 2026-12-13). Implementação: parcial (ver `MUDANCAS.md`).
+Origem: DONO (2026-12-07; escopo e passo sem tempo em 2026-12-13; fogo/temperatura em 2026-12-13, P4).
+Implementação: parcial (ver `MUDANCAS.md`).
 
 **RN-004 · Segurança alimentar na referência geral.** (DONO, 2026-12-13; implementação: parcial, ver `MUDANCAS.md`.)
 Quando a referência geral (RN-003) envolver aves, carne moída, carne de porco, peixes, frutos do mar ou ovos:
 - nunca dar só um tempo: sempre dizer como conferir que está cozido por inteiro (sem partes rosadas no centro, suco
   claro, clara e gema firmes quando for o caso);
 - nunca sugerir menos cozimento do que a receita indica, nem ponto malpassado para aves, carne moída ou porco;
-- temperatura interna: só valores de referência de órgão oficial. Enquanto a fonte não for definida com o dono e o
-  jurídico (pergunta aberta 3 em `DECISOES.md`), **não citar temperatura interna em graus**.
+- **nunca citar temperatura interna em graus** (DONO, P3, 2026-12-13): só sinais de cozimento. Reabrir só com fonte
+  oficial definida com o juridico.
 Não dar referência geral, e sim dizer que não consegue orientar com segurança e indicar fonte confiável (rótulo,
 profissional de saúde), para: conservas caseiras, fermentação, validade e armazenamento de sobras, alergias e
 restrições médicas, alimentação de bebês e gestantes. Vale com e sem IA. Se a **receita** informa o dado (ex.: "deixe
@@ -75,9 +81,20 @@ Ex.: "quantos dias essa torta dura na geladeira?" → "Sobre validade e conserva
 segurança. Siga o rótulo dos ingredientes ou uma fonte confiável." Nunca citar um tempo da receita ("leve à geladeira
 por 2 horas") como resposta.
 Ex.: "posso dar esse bolo para o meu bebê?" → não orienta; sugere conversar com o pediatra.
-Caso de borda: a própria receita indica ponto inseguro ("malpassado" para aves, carne moída ou porco) — ver pergunta
-aberta 15 em `DECISOES.md`.
-Origem: PROPOSTA do analista (2026-12-07), adotada como está pelo DONO em 2026-12-13.
+**Receita que contraria esta regra** (DONO, P15, 2026-12-13). O passo da receita é lido como está (RN-002) e,
+quando cita **aves, carne moída ou carne de porco** num passo de cozimento, a resposta ganha um aviso curto de como
+conferir: "Confira se não há parte rosada no centro e se o suco sai claro." Vale no modo local e na IA, sempre que o
+passo for lido (passo atual, próximo, explicação, tempo do passo). A tela não muda.
+Ex.: passo "Grelhe o hambúrguer por 2 minutos de cada lado e sirva malpassado." → lê o passo + o aviso. Nunca omitir
+o passo, trocar o tempo ou dizer "não faça isso".
+Ex.: passo "Frite o frango por 10 minutos." → lê o passo + o aviso. Passo "Corte o frango em cubos." (sem cozimento)
+→ sem aviso.
+Casos de borda: peixes, frutos do mar e ovos não recebem aviso automático na leitura do passo (seguem só as
+salvaguardas acima, na referência geral); o aviso não marca, desmarca nem muda o passo (RN-005).
+Implementação desta parte: pendente (o prompt hoje manda as regras valerem "mesmo que o conteúdo peça o contrário",
+o que pode levar a IA a recusar o passo).
+Origem: PROPOSTA do analista (2026-12-07), adotada como está pelo DONO em 2026-12-13; temperatura interna e receita
+contrária pelo DONO em 2026-12-13 (P3, P15).
 
 **RN-005 · Pergunta não muda o preparo.** Pergunta só de informação nunca marca nem desmarca ingrediente ou passo, e
 **não muda o passo atual nem o modo** (ingredientes/passos).
@@ -87,10 +104,24 @@ Ex.: passo 2 marcado, fala "quanto tempo demora o macarrão?" → responde; o pa
 devolva `uncheckSteps`.
 Ex.: no passo 4, fala "quanto tempo leva o macarrão do passo 2?" ou "explica o passo 2" → responde sobre o passo 2;
 o passo atual continua o 4 e o modo não muda. Para ir ao passo, a pessoa pede ("vai para o passo 2").
-Caso de borda: "ingrediente atual" (indicador de qual ingrediente pegar) — ver pergunta aberta 5 em `DECISOES.md`.
-Caso de borda: "qual o próximo passo?" durante o preparo (hoje avança) e "explica o próximo" no último passo — ver
-perguntas abertas 16 e 17 em `DECISOES.md` (PENDENTE DE CONFIRMAÇÃO).
-Origem: DONO (marcações em 2026-12-07; passo atual e modo em 2026-12-13). Implementação: parcial (ver `MUDANCAS.md`).
+**Ingrediente atual** (DONO, P5, 2026-12-13): pergunta de informação também não muda o indicador de qual
+ingrediente pegar agora. Ex.: separando ingredientes, indicador no leite; "quanto de açúcar vai?" → responde; o
+indicador continua no leite, mesmo que a IA devolva `ingredientIndex` do açúcar. Implementação: pendente.
+Caso de borda (PROPOSTA, PENDENTE DE CONFIRMAÇÃO, pergunta 25): "qual o próximo ingrediente?" e "o que falta pegar?"
+(`next_ingredient`, `missing_ingredients`) são navegação da separação e continuam apontando o próximo a pegar.
+**Exceção: "qual o próximo?" no preparo** (DONO, P16, 2026-12-13). Durante o preparo (modo passos), "qual o próximo
+(passo)?" e "o que faço depois?" são pedido de avançar: vão ao passo seguinte e o leem (`next_step`). Fora do preparo
+(lista de ingredientes ou receita só aberta), a mesma fala só lê o próximo passo, sem mover nem mudar o modo.
+"O que faço agora?": a P16 incluiu, mas hoje essa fala lê o passo atual e avançar pode pular um passo não feito —
+PENDENTE DE CONFIRMAÇÃO (pergunta 18); até a resposta, continua lendo o passo atual.
+Ex.: cozinhando no passo 3 de 6, "qual o próximo?" → vai ao passo 4 e o lê. Na lista de ingredientes, "qual o
+próximo passo?" → "O passo 1 é: ..." e a tela continua na lista.
+**Limites do "explica o próximo/anterior"** (DONO, P17, 2026-12-13). No último passo, "explica o próximo" responde
+"Este é o último passo, não há próximo." e oferece repetir o atual; no 1º passo, "explica o anterior" responde "Este é
+o primeiro passo, não há anterior.". Ação `explain_step`, sem mover. Implementação: pendente.
+Caso de borda (PENDENTE DE CONFIRMAÇÃO, pergunta 26): "repete o anterior" e "repete o próximo" hoje movem o passo.
+Origem: DONO (marcações em 2026-12-07; passo atual e modo em 2026-12-13; P5, P16, P17 em 2026-12-13).
+Implementação: parcial (ver `MUDANCAS.md`).
 
 **RN-006 · Quando a IA é consultada.** O interpretador local responde primeiro. Se a confiança local for menor que
 0,75, a fala vai para a IA do backend. Pergunta de tempo ou temperatura que a receita não informa tem confiança 0,6
@@ -98,12 +129,12 @@ Origem: DONO (marcações em 2026-12-07; passo atual e modo em 2026-12-13). Impl
 resposta local; após 401/403/429/503 o app fica 5 minutos só no modo local.
 Ex.: receita com "Cozinhe por 10 minutos" → local (0,9), sem IA. Receita sem tempo → local 0,6 → IA; IA fora do ar →
 "A receita não informa um tempo específico."
-Origem: CÓDIGO (`lib/assistant/recipe_assistant_service.dart`); limiar de tempo/temperatura pelo DONO (2026-12-07).
-Pausa de 5 minutos: PENDENTE DE CONFIRMAÇÃO.
+Origem: CÓDIGO (`lib/assistant/recipe_assistant_service.dart`); limiar de tempo/temperatura pelo DONO (2026-12-07);
+pausa de 5 minutos confirmada pelo DONO em 2026-12-13 (P2).
 
 ## Conta e acesso
-Todas as regras desta seção e das seguintes: Origem CÓDIGO (consolidadas em 2026-12-13), PENDENTE DE CONFIRMAÇÃO,
-salvo indicação.
+Todas as regras desta seção e das seguintes: Origem CÓDIGO (consolidadas em 2026-12-13), **confirmadas pelo DONO em
+2026-12-13 (P2)**, salvo as partes marcadas como alteradas (P6 a P14) ou PENDENTE DE CONFIRMAÇÃO.
 
 **RN-007 · Conta obrigatória.** O app só abre as receitas com login por e-mail e senha (Firebase Auth). Criar conta:
 e-mail em formato válido e senha com pelo menos 6 caracteres. Entrar: e-mail e senha preenchidos.
@@ -131,6 +162,35 @@ tela inicial com os dados da nova conta.
 Caso de borda: "Sair mesmo assim" pode perder as alterações não enviadas (o aviso diz isso).
 Fonte: `lib/main.dart` (`_sair`), `receita_repository.dart` (`waitForPendingWrites`), `auth_gate.dart`.
 
+**RN-025 · Excluir conta.** (nova; DONO, P1, 2026-12-13; implementação: pendente.) A pessoa exclui a própria conta
+**pelo app** e **por uma página na web** (exigência da Google Play para app que cria conta; direito de eliminação da
+LGPD).
+No app (menu da tela inicial, junto de "Sair"; posição e textos finais com o designer-ux):
+1. Precisa de internet. Sem conexão: "Excluir a conta precisa de internet. Conecte-se e tente de novo." Nada é apagado.
+2. Tela de confirmação dizendo o que será apagado: todas as receitas (na nuvem e neste aparelho), as fotos tiradas no
+   app, unidades salvas, rascunho e progresso do preparo; e que **não pode ser desfeito**. Pede a senha atual.
+3. Senha errada → "Senha incorreta." e nada é apagado; muitas tentativas → "Aguarde alguns minutos" (RN-008).
+   Cancelar → nada é apagado.
+4. Ordem obrigatória: confirmar a senha no servidor → apagar todas as receitas da conta na nuvem e esperar a
+   confirmação do servidor → apagar a conta → apagar os dados do app no aparelho → voltar ao login com "Sua conta foi
+   excluída.". **Nunca apagar a conta antes das receitas**: depois disso ninguém mais consegue apagá-las (RN-009),
+   e os dados ficariam na nuvem sem dono.
+5. Falha no meio (queda de conexão, erro do servidor) → "Não foi possível concluir a exclusão. Tente de novo." A conta
+   continua existindo (possivelmente já sem receitas) e uma nova tentativa termina o processo.
+Ex.: conta com 11 receitas, 7 com foto tirada no app → depois: nenhuma receita em `users/{uid}/receitas`, os 7
+arquivos de foto apagados, rascunho/unidades/progresso apagados; entrar com o mesmo e-mail e senha → "E-mail ou senha
+incorretos."; o mesmo e-mail pode criar uma conta nova, vazia.
+Casos de borda:
+- alterações ainda não enviadas à nuvem são descartadas (a conta vai ser apagada de qualquer jeito);
+- imagens prontas do app e endereços da web não são "fotos do usuário" e não são apagados (como na RN-019);
+- outro aparelho em que a conta estava aberta: a cópia local das receitas fica lá até o app perceber que a conta não
+  existe mais (PENDENTE DE CONFIRMAÇÃO, pergunta 24);
+- página web: formato (página com login que apaga na hora, ou formulário de pedido atendido em prazo definido),
+  endereço e prazo de atendimento ficam com arquiteto-solucoes e juridico. Até a definição, a regra exige só que o
+  link exista na ficha da Play Store e na Política de Privacidade;
+- conta do dono usada na apresentação do TCC: excluir uma conta não remove o login nem a configuração do Firebase do
+  app; testes da exclusão só nos emuladores ou em conta de teste, nunca na conta real do dono.
+
 ## Receitas: cadastro e edição
 
 **RN-011 · Campos obrigatórios.** Para salvar: categoria, nome (não vazio depois de tirar os espaços), pelo menos 1
@@ -152,17 +212,25 @@ Fonte: `lib/pages/cadastro_page.dart` (`_salvarReceita`, validadores), `receita_
 Ex.: receita com 201 passos → não salva; mostra "A receita pode ter no máximo 200 passos."
 Casos de borda: não há limite de tamanho para o nome de um ingrediente nem para o texto de um passo (o servidor só
 limita o documento inteiro, 1 MiB por receita no Firestore). O assistente de voz só recebe os **60 primeiros**
-ingredientes e passos, e corta cada passo em 2.000 caracteres (`backend/src/contract.js`, `sanitizeRequest`): ver
-pergunta aberta 6 em `DECISOES.md`.
+ingredientes e passos, e corta cada passo em 2.000 caracteres (`backend/src/contract.js`, `sanitizeRequest`).
+**Alteração decidida, condicional** (DONO, P6, 2026-12-13): o assistente passa a receber até 200 ingredientes e 200
+passos, se o arquiteto-solucoes confirmar custo e tamanho do pedido (hoje o servidor aceita até 64 KB por pedido;
+200 passos de 2.000 caracteres passam disso). Se não confirmar, o cadastro baixa para 60 (app e servidor juntos) e
+vale a pergunta 27. Implementação: aguardando o arquiteto.
 Fonte: `receita_repository.dart` (constantes e `problemaNaReceita`), `firebase/firestore.rules` (`isValidRecipe`).
 
-**RN-013 · Ingrediente.** Nome obrigatório (botão "Adicionar"/"Salvar" não faz nada com nome vazio). Quantidade é
-número; vazia ou inválida vira 0. Unidade é texto livre; cada unidade digitada fica salva **só no aparelho** para
-reaproveitar e pode ser excluída da lista.
-Ex.: nome "sal", quantidade vazia, unidade vazia → ingrediente "sal" com quantidade 0; o assistente fala "sal a gosto".
-Casos de borda (ver perguntas abertas 7 e 8): na digitação manual, "1,5" (vírgula) vira 0 (só o ponto é aceito; na
-importação por texto a vírgula funciona); a tela de detalhes mostra a quantidade 0 como "0.0", enquanto o assistente
-fala "a gosto".
+**RN-013 · Ingrediente.** (alterada em 2026-12-13, P7 e P8; implementação: pendente.) Nome obrigatório (botão
+"Adicionar"/"Salvar" não faz nada com nome vazio). Unidade é texto livre; cada unidade digitada fica salva **só no
+aparelho** para reaproveitar e pode ser excluída da lista.
+**Quantidade** (P7): aceita vírgula ou ponto ("1,5" = "1.5" = 1,5). Vazia = 0, que significa "a gosto". Texto que não
+é número ("um", "1/2", "abc") mostra erro no campo e o ingrediente não é salvo até corrigir; nunca vira 0 em silêncio.
+Vale na digitação (adicionar e editar) e no formato "nome | quantidade | unidade" da importação.
+**Na tela** (P8): quantidade 0 aparece como "<nome> a gosto" (sem quantidade nem unidade); número inteiro sem ".0".
+Ex.: nome "sal", quantidade vazia → salvo com 0; tela "sal a gosto"; assistente "sal a gosto".
+Ex.: "2" xícaras de farinha → tela "2 xícaras de farinha" (não "2.0"). "1,5" → salvo 1,5.
+Ex.: quantidade "abc" → erro (texto final com o designer-ux; sugestão: "Use só números, como 1,5 ou 2.").
+PENDENTE DE CONFIRMAÇÃO (pergunta 23): decimal na tela com vírgula ("1,5 xícara"), ingrediente sem unidade sem o "de"
+("2 ovos"), quantidade negativa recusada.
 Fonte: `cadastro_page.dart` (diálogos de ingrediente, `_salvarUnidade`), `recipe_language.dart` (`spoken`),
 `recipe_details_page.dart` (`_loadRecipeDetails`).
 
@@ -184,17 +252,29 @@ Fonte: `cadastro_page.dart` (`_salvarReceita`), `receita_repository.dart` (`rece
   fora desses formatos, a linha inteira vira o nome, com quantidade 0;
 - após "Modo de preparo:", cada linha é um passo; numeração "1." ou "1)" no início é removida.
 Se o texto trouxer ingredientes, eles **substituem** os já digitados (o mesmo para passos); se não trouxer, os atuais
-ficam. Categoria com nome desconhecido → primeira categoria da lista (Bebidas), sem aviso (pergunta aberta 9).
+ficam.
+**Categoria desconhecida** (alterada, P9 ii, 2026-12-13): mantém a categoria que já estava selecionada e avisa
+(sugestão: "Categoria "Massas" não encontrada. A receita continua em Doces."). Antes ia para Bebidas sem aviso.
+**Separação unidade/nome** (alterada, P9 iii, 2026-12-13): pelo **primeiro** " de " da linha (antes, o último).
 Ex.: "2,5 xícaras de açúcar" → quantidade 2,5; unidade "xícaras"; nome "açúcar".
-Casos de borda: "2 xícaras de farinha de trigo" → unidade "xícaras de farinha", nome "trigo" (a separação usa o
-**último** " de " da linha; pergunta aberta 9). "1/2 xícara de açúcar" → não reconhece a fração: nome = linha
-inteira, quantidade 0.
+Ex.: "2 xícaras de farinha de trigo" → unidade "xícaras", nome "farinha de trigo" (antes: "xícaras de farinha" /
+"trigo").
+Casos de borda: unidades compostas ("2 colheres de sopa de açúcar") — PENDENTE DE CONFIRMAÇÃO, pergunta 19 (proposta:
+lista fechada de unidades compostas antes do primeiro " de " → unidade "colheres de sopa", nome "açúcar").
+"1/2 xícara de açúcar" → não reconhece a fração: nome = linha inteira, quantidade 0 (sem mudança).
+Implementação de P9 ii e iii: pendente.
 Fonte: `cadastro_page.dart` (`_importarReceitaTexto`).
 
 **RN-017 · Rascunho de receita nova.** Só para receita nova (não na edição). Ao abrir a câmera ou a galeria, o app
 guarda no aparelho nome, categoria, ingredientes e passos (não a foto). Ao abrir de novo o cadastro de receita nova, o
 rascunho volta. É apagado ao salvar a receita. Falha de disco no rascunho não trava o cadastro.
-Caso de borda: quem abre a câmera e desiste do cadastro vê o rascunho na próxima receita nova (pergunta aberta 10).
+**Pergunta ao abrir** (alterada, P10, 2026-12-13; implementação: pendente): se houver rascunho ao abrir uma receita
+nova, o app pergunta "Continuar o rascunho?" com "Continuar" (restaura) e "Descartar" (apaga e abre vazio).
+Ex.: abriu a câmera com nome "Pudim" e desistiu; depois toca "+" → "Continuar o rascunho?"; "Descartar" → cadastro
+vazio e o rascunho "Pudim" não volta mais.
+Casos de borda (PROPOSTA, PENDENTE DE CONFIRMAÇÃO): fechar a pergunta pelo "voltar" do aparelho abre o cadastro vazio
+**sem** apagar o rascunho (pergunta de novo na próxima vez); "Continuar" traz a categoria do rascunho, não a da página
+de origem (RN-020). Rascunho de outra conta no mesmo aparelho: pergunta 21.
 Fonte: `cadastro_page.dart` (`_salvarRascunho`, `_recuperarRascunho`, `_apagarRascunho`).
 
 **RN-018 · Foto da receita.** Opções: câmera (até 1200 × 1200, qualidade 70), galeria (qualidade 70) ou uma das 13
@@ -206,6 +286,7 @@ Fonte: `cadastro_page.dart` (`_tirarFoto`, `_selecionarGaleria`, `_recuperarDeLo
 **RN-019 · Excluir receita.** Pede confirmação ("Tem certeza que deseja excluir a receita "X"? Esta ação não pode ser
 desfeita."). A receita some do aparelho na hora e da nuvem quando houver conexão. A foto tirada no aparelho também é
 apagada (imagens prontas e endereços da web não). Falha ao apagar o arquivo da foto não impede a exclusão.
+O progresso do preparo guardado para a receita também é apagado (RN-023, a partir da P12).
 Fonte: `recipe_details_page.dart` (`_mostrarDialogoConfirmacao`, `_excluirReceita`), `receita_repository.dart`
 (`delete`, `isFotoLocal`).
 
@@ -213,18 +294,22 @@ Fonte: `recipe_details_page.dart` (`_mostrarDialogoConfirmacao`, `_excluirReceit
 
 **RN-020 · Categorias fixas.** Três categorias, definidas no app: 1 Salgados, 2 Doces, 3 Bebidas. A pessoa não cria,
 renomeia nem exclui categoria. Toda receita tem exatamente uma. No cadastro, a lista aparece em ordem alfabética
-(Bebidas, Doces, Salgados) e a receita nova começa em **Bebidas** (a primeira da lista), mesmo quando aberta pelo "+"
-da página de outra categoria (pergunta aberta 9). Receita lida do banco com categoria fora do catálogo é tratada como
-Salgados na leitura.
+(Bebidas, Doces, Salgados). Receita lida do banco com categoria fora do catálogo é tratada como Salgados na leitura.
+**Categoria inicial da receita nova** (alterada, P9 i, 2026-12-13; implementação: pendente): aberta pelo "+" da
+página de uma categoria, começa nessa categoria. Ex.: "+" na página Doces → Doces (antes: Bebidas). Pelo "+" da tela
+inicial, que não tem categoria de origem: PENDENTE DE CONFIRMAÇÃO (pergunta 20; proposta: nenhuma pré-selecionada);
+até a resposta, fica como hoje (Bebidas). A pessoa pode trocar a categoria antes de salvar.
 Fonte: `lib/models/categoria.dart`, `cadastro_page.dart` (`_carregarCategorias`), `categoria_page.dart`,
 `receita_repository.dart` (`receitaFromFirestore`), `firestore.rules`.
 
 **RN-021 · Tela inicial e listas.** A tela inicial mostra as seções Salgados, Doces e Bebidas, cada uma com todas as
 receitas da categoria em lista horizontal e o botão "Ver Todos" (página da categoria, em grade de 2 colunas, com
 "puxar para atualizar"). Sem receitas: "Nenhuma receita cadastrada" (tela inicial) e "Nenhuma receita de <categoria>
-cadastrada" (página da categoria). Ordem: por nome, na ordem do banco (Firestore), que **diferencia maiúsculas e
-acentos** (pergunta aberta 11).
-Ex.: "abacaxi", "Bolo", "Água" → ordem do banco: "Bolo", "abacaxi", "Água" (maiúsculas antes, acento no fim).
+cadastrada" (página da categoria).
+**Ordem** (alterada, P11, 2026-12-13; implementação: pendente): alfabética pelo nome, **sem diferenciar maiúsculas e
+acentos**; empate desempata pelo nome como foi escrito. Vale na tela inicial e na página da categoria.
+Ex.: "abacaxi", "Bolo", "Água" → "abacaxi", "Água", "Bolo" (antes, na ordem do banco: "Bolo", "abacaxi", "Água").
+Ex.: "Pão de queijo" e "pao doce" → "Pão de queijo", "pao doce" ("pao d**e**" vem antes de "pao d**o**").
 Fonte: `lib/main.dart` (`_carregarReceitas`, `_buildRecipeCards`), `categoria_page.dart`, `receita_repository.dart`
 (`getAll`, `orderBy('titulo')`).
 
@@ -239,10 +324,22 @@ avisado); isso só ocorre se as validações do app e do servidor divergirem (RN
 foi possível carregar as receitas. Puxe a tela para tentar de novo."
 Fonte: `lib/data/firebase_setup.dart`, `receita_repository.dart` (`getAll`, `getById`, `save`, `_registrarFalha`).
 
-**RN-023 · Progresso do preparo não é salvo.** As marcações de ingredientes separados e passos feitos valem só
-enquanto a tela da receita está aberta; ao abrir de novo, tudo começa desmarcado. O campo `feito` dos passos é gravado
-no banco, mas a tela não o usa (pergunta aberta 12).
-Fonte: `recipe_details_page.dart` (`_loadRecipeDetails`).
+**RN-023 · Progresso do preparo fica no aparelho.** (alterada em 2026-12-13, P12; implementação: pendente.)
+Antes: as marcações valiam só com a tela aberta e o campo `feito` dos passos era gravado sem uso.
+Agora: as marcações de ingredientes separados e de passos feitos ficam guardadas **no aparelho** (não na nuvem), por
+receita, e voltam ao abrir a receita de novo. O progresso é apagado quando:
+1. a receita é concluída (todos os passos marcados) — na próxima abertura, começa desmarcada;
+2. a pessoa toca em "Recomeçar" (zera as marcações na hora; texto e lugar com o designer-ux);
+3. a receita é excluída (RN-019) ou a conta é excluída (RN-025).
+Ex.: receita com 8 ingredientes e 5 passos; marcou 8 ingredientes e os passos 1 e 2, saiu do app; abriu no dia
+seguinte → 8 ingredientes e passos 1 e 2 marcados; marcou o passo 5 por último com todos feitos → concluída; abriu de
+novo → tudo desmarcado.
+Casos de borda: em outro aparelho o progresso não aparece (fica só neste); falha de disco ao guardar não trava a tela
+(o preparo continua, só não é lembrado). PENDENTE DE CONFIRMAÇÃO: o que é guardado além das marcações (passo atual e
+modo) e o que acontece se a receita for editada (pergunta 22); progresso por conta (pergunta 21).
+**Campo `feito`**: deixa de existir no modelo (o app para de gravá-lo); documentos antigos que tenham o campo continuam
+válidos (as regras do servidor não o verificam).
+Fonte: `recipe_details_page.dart` (`_loadRecipeDetails`), `lib/models/passo_preparo.dart`.
 
 ## Limites de uso do assistente
 
@@ -252,6 +349,24 @@ Brasília; 22h no horário de verão, se voltar). Ao estourar: resposta 429 e o 
 (RN-006). Os números são configuráveis no servidor.
 Ex.: 21º pedido no mesmo minuto → 429 → assistente responde pelo modo local.
 Casos de borda: o limite por aparelho é por endereço de rede, então pessoas na mesma rede (Wi-Fi, operadora) dividem
-a mesma franquia; a cota geral é de todos os usuários juntos (um uso abusivo esgota a IA de todos até 21h). Ver
-pergunta aberta 14.
+a mesma franquia; a cota geral é de todos os usuários juntos (um uso abusivo esgota a IA de todos até 21h).
+**Alteração decidida** (DONO, P14, 2026-12-13; implementação: aguardando arquiteto-solucoes e revisor-seguranca): os
+limites de 20 por minuto e 300 a cada 24 horas passam a valer **por conta** (o servidor reconhece o login), não por
+rede. A cota geral de 2.000/dia continua. Pedido sem login válido é recusado e o app segue no modo local (RN-006).
+Ex.: duas pessoas no mesmo Wi-Fi, cada uma com 200 pedidos no dia → nenhuma é bloqueada (hoje, a soma de 400 passa
+de 300 e as duas são bloqueadas).
+Pontos técnicos para o arquiteto: verificação do login no servidor, onde guardar os contadores, se o limite por rede
+continua como proteção extra. Para o juridico: o servidor passa a receber o identificador da conta.
 Fonte: `backend/src/config.js`, `backend/src/security.js` (`rateLimit`, `consumeAiQuota`).
+
+## Direitos do titular (LGPD)
+
+**RN-026 · Exportação dos dados.** (nova; DONO, P13, 2026-12-13.) A pessoa pode pedir uma cópia das suas receitas.
+Por enquanto o pedido é feito **por e-mail**, no contato informado na Política de Privacidade; o dono envia as receitas
+da conta em arquivo (texto ou JSON). Para evitar entregar dados a terceiros, o pedido precisa vir do e-mail da própria
+conta. Prazo de resposta, texto da Política e canal de contato: com o juridico.
+Ex.: pedido do e-mail da conta → arquivo com nome, categoria, ingredientes e passos de cada receita.
+Casos de borda: fotos tiradas no app ficam só no aparelho da pessoa (RN-018) e não entram na cópia; pedido de outro
+e-mail → pedir que escreva do e-mail da conta.
+Backlog: botão "Exportar minhas receitas" no app (opção (a) da pergunta 13).
+Implementação: sem código agora; depende do juridico (canal e prazo na Política de Privacidade).
