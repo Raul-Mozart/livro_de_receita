@@ -29,45 +29,18 @@ projeto. Aqui ficam as decisões de produto (fonte entre parênteses). Perguntas
 | 2026-12-13 | **(P15)** RN-004 × RN-002: passo da receita que contraria a RN-004 é lido como está e, para aves, carne moída e porco, ganha um aviso curto de como conferir o cozimento; vale no modo local e na IA | Não altera a receita da pessoa (RN-002) e não endossa ponto inseguro | Ler sem comentário (orientação insegura dita em voz alta); contradizer/recusar o passo (quebra a confiança na receita) |
 | 2026-12-13 | **(P16)** RN-005, exceção: durante o preparo, "qual o próximo (passo)?" e "o que faço agora/depois?" são pedido de avançar; fora do preparo, só leem o próximo passo. Parte "o que faço agora?": ver pergunta 18 (risco de pular passo) | Com as mãos ocupadas, quem pergunta "qual o próximo?" quer seguir | Só ler, sem mover; ler e perguntar "quer ir para ele?" |
 | 2026-12-13 | **(P17)** RN-005: "explica o próximo" no último passo responde "Este é o último passo, não há próximo." e não move; "explica o anterior" no 1º passo, "Este é o primeiro passo, não há anterior." | Explicar o passo atual como se fosse o próximo faz a pessoa achar que há outro passo | Manter |
+| 2026-12-13 | **(P18)** RN-005: "o que faço agora?" **não avança**: lê o passo atual. No preparo, só "qual o próximo (passo)?" e "o que faço depois?" avançam (P16) | Avançar no "agora" faz pular um passo ainda não feito | "Agora" avançar só com o passo atual marcado; sempre avançar |
+| 2026-12-13 | **(P19)** RN-016: na importação, reconhecer primeiro uma lista fechada de unidades compostas (colher/colheres de sopa, de chá, de café, de sobremesa; xícara/xícaras de chá, de café); só depois separar pelo primeiro " de " | "2 colheres de sopa de açúcar" virava unidade "colheres" e nome "sopa de açúcar" | Só o primeiro " de " |
+| 2026-12-13 | **(P20)** RN-020: receita nova pelo "+" da tela inicial abre **sem categoria pré-selecionada** | Evita salvar na categoria errada sem perceber; "Selecione uma categoria" já existe (RN-011) | Manter Bebidas; Salgados |
+| 2026-12-13 | **(P21)** RN-013, RN-017, RN-023: rascunho, unidades salvas e progresso do preparo ficam **separados por conta** no aparelho | Dado de uma conta aparecia em outra no mesmo aparelho; simplifica a exclusão de conta (RN-025) | Manter do aparelho |
+| 2026-12-13 | **(P22)** RN-023: guarda marcações de ingredientes, marcações de passos, passo atual e modo; se a lista de ingredientes ou de passos mudou desde que o progresso foi guardado, o progresso é descartado | Marcação pela posição pode apontar para outro passo depois da edição | Manter as marcações pela posição |
+| 2026-12-13 | **(P23)** RN-013: na tela, decimal com vírgula ("1,5 xícara"); ingrediente sem unidade sem o "de" ("2 ovos"); quantidade negativa recusada | Formato brasileiro; "2 de ovos" é erro de texto; quantidade negativa não tem sentido | Só esconder ".0" e mostrar "a gosto" |
+| 2026-12-13 | **(P24)** RN-025: em outro aparelho em que a conta excluída estava aberta, quando o app perceber que a conta não existe mais, sai da conta e apaga a cópia local (receitas e dados do app daquela conta) | Cópia dos dados de uma conta excluída não pode ficar no aparelho (LGPD, eliminação) | Só sair. Encaminhar ao juridico (Política de Privacidade) |
+| 2026-12-13 | **(P25)** RN-005: "qual o próximo ingrediente?" e "o que falta pegar?" (`next_ingredient`, `missing_ingredients`) são navegação da separação e continuam mudando o ingrediente atual | Análogo à P16: quem pergunta isso separando ingredientes quer seguir | Não mudar o ingrediente atual |
+| 2026-12-13 | **(P26)** RN-005: "repete/lê o anterior" e "repete/lê o próximo" **só leem**, sem mover; mover só com ordem ("volta", "vai para o anterior", "passo anterior" sozinho, "próximo"/"avança") e, no preparo, "qual o próximo?" (P16) | "Repete" é pedido de ouvir de novo | Mover, como hoje |
+| 2026-12-13 | **(P27)** RN-012, condicional à P6: se o arquiteto não confirmar 200 itens para o assistente, o limite de 60 vale **só para receitas novas**; receitas já salvas com mais de 60 continuam abrindo e podendo ser editadas e salvas (até o limite antigo de 200) | Não barrar nem obrigar a cortar receita antiga | Ao editar, exigir reduzir para 60 |
 
 ## Perguntas abertas (para o dono)
-Abertas em 2026-12-13, depois das respostas P1 a P17. Recomendação do analista entre colchetes. As de 1 a 17 foram
-respondidas (tabela acima). Bloqueantes primeiro: cada uma bloqueia só o item citado.
-
-18. **"O que faço agora?" durante o preparo** (bloqueia a parte "agora" da P16). Hoje essa fala lê o passo atual
-    (`current_step`), no app e no prompt da IA. Se passar a avançar, quem ainda não fez o passo atual pula esse passo
-    sem ouvir. Opções: (a) "o que faço agora?" continua lendo o passo atual; avançam só "qual o próximo?" e "o que faço
-    depois?"; (b) "agora" avança só se o passo atual já estiver marcado como feito, senão lê o atual; (c) sempre
-    avança, como ficou na P16. [Recomendo (a): menor risco de pular passo; (b) é quase igual na prática, porque
-    marcar o passo já leva ao seguinte.]
-19. **Unidades compostas na importação** (bloqueia a P9 iii). Com o primeiro " de ", "2 colheres de sopa de açúcar"
-    vira unidade "colheres" e nome "sopa de açúcar". Opções: (a) reconhecer primeiro uma lista fechada de unidades
-    compostas (colher/colheres de sopa, de chá, de café, de sobremesa; xícara/xícaras de chá, de café) e só depois usar
-    o primeiro " de "; (b) só o primeiro " de ". [Recomendo (a).]
-20. **Categoria da receita nova pelo "+" da tela inicial** (sem página de origem; bloqueia parte da P9 i). Opções:
-    (a) nenhuma categoria pré-selecionada (a mensagem "Selecione uma categoria" já existe); (b) manter Bebidas;
-    (c) Salgados. [Recomendo (a): evita salvar na categoria errada sem perceber.]
-21. **Rascunho, unidades e progresso por conta** (bloqueia P10 e P12). Hoje `rascunho_receita.json` e
-    `unidades_salvas.json` são do aparelho: quem entra com outra conta no mesmo aparelho vê o rascunho e as unidades
-    da conta anterior. Opções: (a) guardar rascunho, unidades e progresso separados por conta; (b) manter do aparelho.
-    [Recomendo (a): é dado de uma conta aparecendo em outra, e a exclusão de conta (P1) fica mais simples.]
-22. **Progresso quando a receita é editada** (bloqueia a P12). Opções: (a) se a lista de ingredientes ou de passos
-    mudou, o progresso guardado é descartado; (b) manter as marcações pela posição. [Recomendo (a): marcação pela
-    posição pode apontar para outro passo.] Confirmar também o que é guardado: marcações de ingredientes e passos,
-    passo atual e modo. [Recomendo os quatro.]
-23. **Formato da quantidade na tela** (complementa a P8; não bloqueia). (a) decimal com vírgula ("1,5 xícara"),
-    ingrediente sem unidade sem o "de" ("2 ovos", não "2 de ovos"), quantidade negativa recusada no cadastro;
-    (b) só esconder ".0" e mostrar "a gosto". [Recomendo (a).]
-24. **Outros aparelhos depois da exclusão de conta** (não bloqueia; encaminhar ao juridico). A cópia local das receitas
-    continua no outro aparelho em que a conta estava aberta. Opções: (a) quando o app perceber que a conta não existe
-    mais, sair e apagar a cópia local; (b) só sair. [Recomendo (a).]
-25. **`next_ingredient` e `missing_ingredients`** ("qual o próximo ingrediente?", "o que falta pegar?") apontam o
-    próximo ingrediente a pegar. Pela P5, isso seria pergunta? Opções: (a) são pedido de navegação na separação dos
-    ingredientes e continuam apontando; (b) não mudam o ingrediente atual. [Recomendo (a), análogo à P16.]
-26. **"Repete o anterior" / "repete o próximo"** (a pergunta 16 citava, a resposta não cobriu). Hoje movem o passo.
-    Opções: (a) "repete/lê o anterior (ou o próximo)" só lê, sem mover; mover só com "volta", "vai para o anterior",
-    "passo anterior" sozinho (e, pela P16, "qual o próximo?" no preparo); (b) movem, como hoje. [Recomendo (a):
-    "repete" é pedido de ouvir de novo (RN-005).]
-27. **Se o arquiteto não confirmar a P6** (só nesse caso): receitas já salvas com mais de 60 ingredientes ou passos.
-    Opções: (a) continuam abrindo, mas ao editar a pessoa precisa reduzir para 60; (b) só receitas novas seguem o
-    limite de 60. [Recomendo (b); (a) exige mudar a regra do servidor de um jeito que não barre receita antiga.]
+Nenhuma aberta em 2026-12-13. As perguntas 1 a 27 foram respondidas (tabela acima: P1 a P27, todas na recomendação
+do analista). Pendências que não dependem do dono: P6/P27 (arquiteto-solucoes), P14 (arquiteto-solucoes,
+revisor-seguranca), página web da P1 e P24 (arquiteto-solucoes, juridico).

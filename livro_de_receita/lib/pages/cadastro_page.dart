@@ -8,14 +8,19 @@ import 'package:path/path.dart' as p;
 import 'package:livro_de_receita/widgets/appbar_customizado.dart';
 import 'package:livro_de_receita/models/receita.dart';
 import 'package:livro_de_receita/models/ingrediente.dart';
+import 'package:livro_de_receita/models/quantidade.dart';
+import 'package:livro_de_receita/models/texto.dart';
 import 'package:livro_de_receita/models/passo_preparo.dart';
 import 'package:livro_de_receita/models/categoria.dart';
 import 'package:livro_de_receita/data/receita_repository.dart';
 
 class Cadastro extends StatefulWidget {
   final String? recipeId;
+  // Categoria de origem da receita nova (P9 i): o "+" de uma página de categoria
+  // passa a dela; o "+" da tela inicial não passa nenhuma (P20)
+  final int? categoriaInicial;
 
-  const Cadastro({super.key, this.recipeId});
+  const Cadastro({super.key, this.recipeId, this.categoriaInicial});
   
   @override
   State<Cadastro> createState() => _CadastroState();
@@ -172,8 +177,9 @@ class _CadastroState extends State<Cadastro> {
     if (!mounted) return;
     setState(() {
       _categorias = Categoria.todas;
-      if (_categoriaId == null && _categorias.isNotEmpty) {
-        _categoriaId = _categorias.first.id;
+      final inicial = widget.categoriaInicial;
+      if (_categoriaId == null && inicial != null && Categoria.porId(inicial) != null) {
+        _categoriaId = inicial;
       }
     });
   }
@@ -365,7 +371,7 @@ class _CadastroState extends State<Cadastro> {
     final ingrediente = _ingredientes[index];
     final nomeController = TextEditingController(text: ingrediente.nome);
     final quantidadeController = TextEditingController(
-      text: ingrediente.quantidade.toString(),
+      text: quantidadeParaCampo(ingrediente.quantidade),
     );
     final unidadeController = TextEditingController(
       text: ingrediente.unidadeMedida,
@@ -399,8 +405,10 @@ class _CadastroState extends State<Cadastro> {
                   style: const TextStyle(color: Colors.black),
                 ),
                 const SizedBox(height: 8),
-                TextField(
+                TextFormField(
                   controller: quantidadeController,
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  validator: (v) => erroQuantidade(v ?? ''),
                   decoration: InputDecoration(
                     labelText: 'Quantidade',
                     labelStyle: TextStyle(color: Colors.grey.shade700),
@@ -411,7 +419,7 @@ class _CadastroState extends State<Cadastro> {
                       borderSide: BorderSide(color: Colors.red.shade600),
                     ),
                   ),
-                  keyboardType: TextInputType.number,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   style: const TextStyle(color: Colors.black),
                 ),
                 const SizedBox(height: 8),
@@ -488,13 +496,13 @@ class _CadastroState extends State<Cadastro> {
               ),
               TextButton(
                 onPressed: () {
-                  if (nomeController.text.isNotEmpty) {
+                  final quantidade = lerQuantidade(quantidadeController.text);
+                  if (nomeController.text.isNotEmpty && quantidade != null) {
                     _salvarUnidade(unidadeController.text);
                     setState(() {
                       _ingredientes[index] = Ingrediente(
                         nome: nomeController.text,
-                        quantidade:
-                            double.tryParse(quantidadeController.text) ?? 0,
+                        quantidade: quantidade,
                         unidadeMedida: unidadeController.text,
                       );
                     });
@@ -640,26 +648,23 @@ class _CadastroState extends State<Cadastro> {
       if (match != null) {
         final quantidade =
             double.tryParse(match.group(1)!.replaceAll(',', '.')) ?? 0;
-        final resto = match.group(2)!.trim();
-        final idx = resto.toLowerCase().lastIndexOf(' de ');
-        var unidade = '';
-        var nome = resto;
-        if (idx != -1) {
-          unidade = resto.substring(0, idx).trim();
-          nome = resto.substring(idx + 4).trim();
-        }
+        // Primeiro " de ", ou unidade composta da lista (P9 iii, P19)
+        final partes = separarUnidadeENome(match.group(2)!);
         return Ingrediente(
-          nome: nome,
+          nome: partes.nome,
           quantidade: quantidade,
-          unidadeMedida: unidade,
+          unidadeMedida: partes.unidade,
         );
       }
 
       final partes = textoItem.split('|').map((p) => p.trim()).toList();
-      if (partes.length >= 3) {
+      // Quantidade inválida ou negativa (P7, P23): não vira 0; a linha entra
+      // inteira como nome, como os outros formatos não reconhecidos
+      final quantidadeDaLinha = partes.length >= 3 ? lerQuantidade(partes[1]) : null;
+      if (quantidadeDaLinha != null) {
         return Ingrediente(
           nome: partes[0],
-          quantidade: double.tryParse(partes[1]) ?? 0,
+          quantidade: quantidadeDaLinha,
           unidadeMedida: partes[2],
         );
       }
@@ -717,14 +722,21 @@ class _CadastroState extends State<Cadastro> {
       }
     }
 
+    // Categoria pelo nome, sem diferenciar maiúsculas nem acentos. Desconhecida
+    // (P9 ii): mantém a que estava selecionada e avisa
     int? categoriaId;
-    if (categoriaNome != null && _categorias.isNotEmpty) {
-      final nomeLower = categoriaNome.toLowerCase();
-      final categoria = _categorias.firstWhere(
-        (c) => c.nome.toLowerCase() == nomeLower,
-        orElse: () => _categorias.first,
-      );
-      categoriaId = categoria.id;
+    String? avisoCategoria;
+    if (categoriaNome != null && categoriaNome.isNotEmpty) {
+      final chave = chaveDeTexto(categoriaNome.trim());
+      final categoria = Categoria.todas.where((c) => chaveDeTexto(c.nome) == chave).firstOrNull;
+      if (categoria != null) {
+        categoriaId = categoria.id;
+      } else {
+        final atual = _categoriaId == null ? null : Categoria.porId(_categoriaId!);
+        avisoCategoria = atual == null
+            ? 'Categoria "$categoriaNome" não encontrada. Selecione uma categoria.'
+            : 'Categoria "$categoriaNome" não encontrada. A receita continua em ${atual.nome}.';
+      }
     }
 
     setState(() {
@@ -745,6 +757,11 @@ class _CadastroState extends State<Cadastro> {
           ..addAll(passos);
       }
     });
+    if (avisoCategoria != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(avisoCategoria), duration: const Duration(seconds: 4)),
+      );
+    }
   }
 
   Future<void> _editarPasso(int index) async {
@@ -1164,7 +1181,7 @@ class _CadastroState extends State<Cadastro> {
                             children: [
                               Expanded(
                                 child: Text(
-                                  '• ${ingrediente.nome} (${ingrediente.quantidade} ${ingrediente.unidadeMedida})',
+                                  '• ${textoDoIngrediente(nome: ingrediente.nome, quantidade: ingrediente.quantidade, unidade: ingrediente.unidadeMedida)}',
                                   style: const TextStyle(color: Colors.black),
                                 ),
                               ),
@@ -1225,8 +1242,10 @@ class _CadastroState extends State<Cadastro> {
                                       ),
                                     ),
                                     const SizedBox(height: 8),
-                                    TextField(
+                                    TextFormField(
                                       controller: quantidadeController,
+                                      autovalidateMode: AutovalidateMode.onUserInteraction,
+                                      validator: (v) => erroQuantidade(v ?? ''),
                                       decoration: InputDecoration(
                                         labelText: 'Quantidade',
                                         labelStyle: TextStyle(
@@ -1243,7 +1262,7 @@ class _CadastroState extends State<Cadastro> {
                                           ),
                                         ),
                                       ),
-                                      keyboardType: TextInputType.number,
+                                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
                                       style: const TextStyle(
                                         color: Colors.black,
                                       ),
@@ -1314,14 +1333,12 @@ class _CadastroState extends State<Cadastro> {
                                   ),
                                   TextButton(
                                     onPressed: () {
-                                      if (nomeController.text.isNotEmpty) {
+                                      final quantidade = lerQuantidade(quantidadeController.text);
+                                      if (nomeController.text.isNotEmpty && quantidade != null) {
                                         _salvarUnidade(unidadeController.text);
                                         _adicionarIngrediente(
                                           nomeController.text,
-                                          double.tryParse(
-                                                quantidadeController.text,
-                                              ) ??
-                                              0,
+                                          quantidade,
                                           unidadeController.text,
                                         );
                                         Navigator.pop(context);

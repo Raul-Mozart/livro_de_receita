@@ -5,6 +5,19 @@ class RecipeAssistantModes {
   static const String passos = 'passos';
 }
 
+/// Ações só de informação: nunca marcam, desmarcam, mudam o passo atual, o
+/// ingrediente atual nem o modo (RN-005). Igual a INFO_ONLY_ACTIONS do backend.
+const Set<String> infoOnlyActions = {
+  'recipe_info',
+  'ingredient_info',
+  'explain_step',
+  'help',
+  'smalltalk',
+  'decline',
+  'general',
+  'repeat_last',
+};
+
 // Uma fala do histórico recente da conversa
 class RecipeAssistantTurn {
   final String role; // 'user' ou 'assistant'

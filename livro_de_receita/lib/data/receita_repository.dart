@@ -7,6 +7,7 @@ import 'package:livro_de_receita/models/categoria.dart';
 import 'package:livro_de_receita/models/ingrediente.dart';
 import 'package:livro_de_receita/models/passo_preparo.dart';
 import 'package:livro_de_receita/models/receita.dart';
+import 'package:livro_de_receita/models/texto.dart';
 
 // Limites que também estão em firebase/firestore.rules (manter os dois iguais)
 const int tituloMaxLength = 200;
@@ -123,7 +124,8 @@ class ReceitaRepository {
   CollectionReference<Map<String, dynamic>> get _receitas =>
       _firestore.collection('users').doc(uid).collection('receitas');
 
-  // Todas as receitas, em ordem de título
+  // Todas as receitas em ordem alfabética de título, sem diferenciar maiúscula
+  // nem acento (P11): "açaí" fica entre "abacate" e "bolo"
   Future<List<Receita>> getAll() async {
     final query = _receitas.orderBy('titulo');
     QuerySnapshot<Map<String, dynamic>> snap;
@@ -132,8 +134,16 @@ class ReceitaRepository {
     } on TimeoutException {
       snap = await query.get(const GetOptions(source: Source.cache));
     }
-    return snap.docs.map((doc) => receitaFromFirestore(doc.id, doc.data())).toList();
+    final receitas = snap.docs.map((doc) => receitaFromFirestore(doc.id, doc.data())).toList();
+    receitas.sort((a, b) {
+      final porChave = chaveDeOrdem(a.titulo).compareTo(chaveDeOrdem(b.titulo));
+      return porChave != 0 ? porChave : a.titulo.compareTo(b.titulo);
+    });
+    return receitas;
   }
+
+  // Título em minúsculas e sem acento, só para ordenar
+  static String chaveDeOrdem(String titulo) => chaveDeTexto(titulo.trim());
 
   // Receita pelo id; null se não existe (ou se está offline e ela nunca veio para o aparelho)
   Future<Receita?> getById(String id) async {

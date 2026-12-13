@@ -114,7 +114,7 @@ class _CategoriaPageState extends State<CategoriaPage> {
             onPressed: () async {
               final result = await Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => Cadastro()),
+                MaterialPageRoute(builder: (context) => Cadastro(categoriaInicial: widget.categoriaId)),
               );
               // Se nova receita foi adicionada, recarrega a lista
               if (result == true) {

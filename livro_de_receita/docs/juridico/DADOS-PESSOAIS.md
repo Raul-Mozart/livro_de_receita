@@ -1,0 +1,41 @@
+# Dados pessoais — Livro de Receitas (registro das operações, LGPD art. 37)
+
+Criado em 2026-12-13 pelo juridico, a partir do código (commit base `9bc3f74` + árvore de trabalho) e de
+`docs/negocio/REGRAS.md`. Não sou advogado; isto é um mapeamento de conformidade, não um parecer jurídico.
+Controlador: o desenvolvedor do app, pessoa natural (ou MEI, se o app for explorado pelo CNPJ): nome e contato a
+preencher na Política. Enquadramento provável: agente de tratamento de pequeno porte (Res. CD/ANPD 2/2022, art. 2º),
+sem tratamento de alto risco (não há larga escala nem dado sensível; ver CHECKLIST J-13).
+
+Legenda de base legal (LGPD art. 7º): V = execução de contrato (uso do app que a pessoa pediu); IX = legítimo
+interesse; II = cumprimento de obrigação legal. Nenhum dado sensível (art. 11) é coletado pelo app.
+
+| # | Dado | Titular | Finalidade | Base legal | Origem | Onde fica (provedor, país) | Retenção e exclusão | Compartilhado com | Evidência |
+|---|---|---|---|---|---|---|---|---|---|
+| D1 | E-mail da conta | usuário | criar conta, entrar, recuperar senha, identificar pedidos de direitos (RN-026) | V | digitado no cadastro | Firebase Authentication (Google, só EUA) | enquanto a conta existir; apagado ao excluir a conta (RN-025); backups do Google: até 180 dias | Google (operador) | `lib/data/auth_service.dart`, `lib/pages/login_page.dart` |
+| D2 | Senha | usuário | autenticação | V | digitada | Firebase Authentication (guarda só o hash; o app não grava) | idem D1 | Google (operador) | `auth_service.dart` |
+| D3 | Identificador da conta (UID), datas de criação e último acesso | usuário | separar os dados de cada conta (`users/{uid}`) | V | gerado pelo Firebase | Firebase Authentication (EUA); UID também no caminho do Firestore | idem D1 | Google (operador) | `receita_repository.dart`, `firebase/firestore.rules` |
+| D4 | Endereço IP e user agent no login | usuário | segurança e prevenção de abuso do login | IX | rede do aparelho | Firebase Authentication (EUA) | algumas semanas (política do Firebase) | Google (operador) | política do Firebase (link abaixo) |
+| D5 | Receitas: nome, descrição, categoria, ingredientes, passos, datas, caminho da imagem | usuário (conteúdo ligado à conta) | guardar e sincronizar o livro de receitas | V | digitadas ou importadas por texto (RN-016) | Cloud Firestore `southamerica-east1` (São Paulo) + cache local no aparelho, sem limite de tamanho | até a pessoa excluir a receita (RN-019) ou a conta (RN-025); cópia em outro aparelho apagada quando o app percebe a exclusão (P24) | Google (operador) | `lib/data/receita_repository.dart`, `firebase/firestore.rules`, `docs/FIREBASE.md` |
+| D6 | Fotos das receitas (câmera ou cópia da galeria) | usuário | ilustrar a receita | V | câmera/galeria | **só no aparelho** (pasta do app); não vai à nuvem (T-041) | apagada ao excluir a receita, a conta ou desinstalar; a foto original da galeria não é tocada | ninguém | `lib/pages/cadastro_page.dart` (RN-018) |
+| D7 | Rascunho de receita, unidades salvas, progresso do preparo | usuário | conveniência no cadastro e no preparo | V | uso do app | **só no aparelho** (`rascunho_receita.json`, `unidades_salvas.json`, progresso da P12) | apagados ao salvar/concluir, ao excluir a conta ou ao desinstalar. Hoje são do aparelho, não da conta (pergunta 21) | ninguém | `cadastro_page.dart` (l. 77, 185), RN-017, RN-023 |
+| D8 | Voz (áudio do microfone) | usuário (e quem falar perto) | transformar a fala em texto para o assistente | V | microfone (`RECORD_AUDIO`) | serviço de reconhecimento de voz do Android (em geral, Google); o app não grava nem guarda o áudio. INCERTO: se o reconhecimento ocorre no aparelho ou na nuvem depende do aparelho | não guardado pelo app | provedor do reconhecimento de voz do sistema | `android/app/src/main/AndroidManifest.xml`, `third_party/speech_to_text` |
+| D9 | Texto da fala (até 500 caracteres), histórico da conversa (12 falas), receita aberta (título, categoria, até 60 ingredientes e passos), marcações e passo atual | usuário | responder perguntas sobre a receita com IA | V | fala + receita aberta | backend próprio (hospedagem **a definir**) → API Gemini (Google, EUA/global). Backend não grava o pedido; log só de erro, sem conteúdo | backend: só durante o pedido. **Gemini plano gratuito: o Google guarda e usa o conteúdo para melhorar produtos, com revisão humana possível; o desenvolvedor não consegue apagar**. Plano pago: guardado por tempo limitado só para abuso e obrigação legal | Google (Gemini). OpenAI só se `AI_PROVIDER=openai` (hoje reserva no código) | `lib/assistant/recipe_assistant_service.dart` (l. 257-270), `backend/src/contract.js` (`sanitizeRequest`), `backend/src/providers.js` |
+| D10 | IP do aparelho no backend | usuário | limite de uso da IA (RN-024) | IX | conexão | memória do backend (hospedagem a definir) | janela de 24 h; sem gravação em disco no código atual. INCERTO: logs da hospedagem | provedor de hospedagem (a definir) | `backend/src/security.js` (l. 29) |
+| D11 | (futuro, P14) identificador da conta / token de login enviado ao backend | usuário | limite de uso por conta | IX | app | backend (a definir) | só contadores do limite; prazo a definir com o arquiteto | provedor de hospedagem | RN-024 (alteração decidida) |
+| D12 | E-mails de pedidos do titular (cópia, exclusão, dúvidas) e o arquivo de exportação | usuário | atender direitos (LGPD art. 18) e comprovar o atendimento | II | e-mail do titular | caixa de e-mail do desenvolvedor (provedor de e-mail: preencher) | registro mínimo (data, e-mail, pedido, o que foi feito) por até 5 anos (INCERTO: confirmar prazo com advogado); arquivo de exportação gerado apagado do computador logo após o envio | provedor de e-mail | RN-026, procedimento a criar |
+| D13 | (futuro, T-200) relato de resposta errada/ofensiva da IA | usuário | moderar o conteúdo da IA (política de IA da Google Play) | IX | botão no app | a definir (e-mail ou formulário) | até tratar o relato; depois apagar ou anonimizar | a definir | CHECKLIST J-10 |
+
+Não coletado (confirmado no código em 2026-12-13): analytics, crash reporting, anúncios, localização, contatos,
+pagamentos, telefone, login social. Permissões no manifesto principal: `RECORD_AUDIO`, `INTERNET` (a câmera abre pelo
+`image_picker`, sem permissão declarada).
+
+## Transferência internacional (LGPD art. 33)
+- Firebase Authentication: só EUA (D1-D4). Firestore: região São Paulo, mas é serviço global do Google Cloud.
+- Gemini: EUA/global. No plano gratuito o Google usa os dados para fins próprios (não age só como operador).
+- Garantia: o Google publica cláusulas-padrão da ANPD (controlador→operador). INCERTO se cobrem Firebase e Gemini no
+  plano gratuito: aceitar os termos de tratamento de dados no console do Firebase e conferir (CHECKLIST J-12).
+
+## Fontes (consultadas em 2026-12-13)
+- Firebase, privacidade e retenção: https://firebase.google.com/support/privacy
+- Termos da API Gemini (vigência 23/03/2026): https://aistudio.google.com/docs/terms
+- Cláusulas-padrão LGPD do Google: https://business.safety.google/lgpd/terms/sccs/c2p

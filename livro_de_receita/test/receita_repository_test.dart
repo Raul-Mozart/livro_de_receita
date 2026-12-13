@@ -136,6 +136,14 @@ void main() {
       expect(receitas.map((r) => r.titulo), ['Bolo de cenoura', 'Coxinha', 'Suco de laranja']);
     });
 
+    test('P11: ordem alfabética sem diferenciar maiúscula nem acento', () async {
+      for (final t in ['bolo', 'Abacate', 'Éclair', 'açaí', 'Banana', 'ervilha']) {
+        repo.save(receitaExemplo(titulo: t));
+      }
+      final receitas = await repo.getAll();
+      expect(receitas.map((r) => r.titulo), ['Abacate', 'açaí', 'Banana', 'bolo', 'Éclair', 'ervilha']);
+    });
+
     test('save com id sobrescreve a receita (editar não duplica)', () async {
       final id = repo.save(receitaExemplo());
       final editada = receitaExemplo(id: id, titulo: 'Bolo de laranja')

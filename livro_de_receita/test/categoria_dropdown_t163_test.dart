@@ -65,11 +65,20 @@ void main() {
   }
 
   testWidgets(
-    'T-163 receita nova: primeira categoria do catálogo já vem selecionada',
+    'P20 receita nova pelo "+" da tela inicial: nenhuma categoria selecionada',
     (tester) async {
       await abrir(tester, const Cadastro());
-      expect(valorDoCampo(tester), 3);
-      expect(find.text('Bebidas'), findsOneWidget);
+      expect(valorDoCampo(tester), isNull);
+      expect(find.text('Bebidas'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'P9 i receita nova pelo "+" da página Doces: começa em Doces',
+    (tester) async {
+      await abrir(tester, const Cadastro(categoriaInicial: 2));
+      expect(valorDoCampo(tester), 2);
+      expect(find.text('Doces'), findsOneWidget);
     },
   );
 

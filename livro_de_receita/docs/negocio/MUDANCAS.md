@@ -28,6 +28,14 @@ Formato: data · regra · antes → depois · motivo · fonte.
 | 2026-12-13 | RN-024 | Limite por endereço de rede | Limite por conta; cota geral mantida | Rede compartilhada dividia a franquia | DONO (P14), técnica com arquiteto e revisor |
 | 2026-12-13 | RN-025 (nova) | App não tinha como excluir a conta | Excluir conta pelo app (senha, ordem receitas → conta → aparelho) e por página web | Google Play e LGPD; bloqueante para publicar | DONO (P1) |
 | 2026-12-13 | RN-026 (nova) | Sem regra de exportação | Cópia das receitas por pedido de e-mail; botão no backlog | LGPD (portabilidade) | DONO (P13) |
+| 2026-12-13 | RN-005 | "O que faço agora?" pendente; navegação da separação em aberto; "repete o anterior/próximo" movia | "Agora" lê o atual; `next_ingredient`/`missing_ingredients` mudam o ingrediente atual; "repete/lê o anterior/próximo" só lê | Risco de pular passo; "repete" é pedido de ouvir | DONO (P18, P25, P26) |
+| 2026-12-13 | RN-012 | Receitas antigas com mais de 60 itens, se o cadastro baixar para 60: em aberto | Limite de 60 só para receitas novas; antigas seguem até 200 | Não barrar receita antiga | DONO (P27), condicional à P6 |
+| 2026-12-13 | RN-013 | Unidades salvas do aparelho; formato da tela só "a gosto" e sem ".0" | Unidades por conta; decimal com vírgula, "2 ovos" sem "de", negativa recusada | Dado de uma conta em outra; formato brasileiro | DONO (P21, P23) |
+| 2026-12-13 | RN-016 | Unidades compostas em aberto | Lista fechada de unidades compostas antes do primeiro " de " | "colheres" / "sopa de açúcar" | DONO (P19) |
+| 2026-12-13 | RN-017 | Rascunho do aparelho | Rascunho por conta | Dado de uma conta em outra | DONO (P21) |
+| 2026-12-13 | RN-020 | "+" da tela inicial pendente (Bebidas) | Sem categoria pré-selecionada | Categoria errada sem perceber | DONO (P20) |
+| 2026-12-13 | RN-023 | Conteúdo guardado e edição da receita em aberto | Guarda marcações, passo atual e modo, por conta; descarta se ingredientes ou passos mudaram | Marcação pela posição apontaria outro passo | DONO (P21, P22) |
+| 2026-12-13 | RN-025 | Outro aparelho: cópia ficava | Ao perceber a conta excluída, sai e apaga a cópia local e os dados daquela conta | LGPD (eliminação) | DONO (P24); juridico na Política |
 
 ## Análise de impacto — 2026-12-13 (RN-003, RN-004, RN-005)
 Base: commit `9bc3f74`. Linhas aproximadas. Nada foi alterado no código por esta análise.
@@ -192,3 +200,31 @@ segurança alimentar: recomendado antes de publicar.
 - **Rascunho e unidades não são por conta** (pergunta 21): dado de uma conta aparece em outra no mesmo aparelho.
 - **P16 "o que faço agora?"** pode fazer pular passo (pergunta 18).
 - **P8** muda as strings que o assistente lê; regressão possível nas falas de quantidade.
+
+## Análise de impacto — 2026-12-13 noite (decisões P18 a P27; só o que muda em relação à análise da tarde)
+Base: commit `4b49702`. Linhas aproximadas. Nada foi alterado no código por esta análise.
+
+| Dec. | RN | Arquivo / função | O que muda em relação à tarde | Tam. | Quem mais entra |
+|---|---|---|---|---|---|
+| P18 | RN-005 | `local_recipe_interpreter.dart` (navegação, l. 2380-2420); `backend/src/prompt.js` l. 24 | Nada a implementar: "o que faço agora?" continua em `current_step`. No passo 10 da ordem (P16), teste garantindo que "agora" não avança e que o prompt não o lista entre as falas que avançam | — | — |
+| P19 | RN-016 | `cadastro_page.dart` `parseIngredienteLinha` (l. 644) | Antes do `indexOf(' de ')`: casar a lista fechada logo após a quantidade, sem acento/maiúsculas, e exigir " de <nome>" depois; senão, primeiro " de ". Testes com os 3 exemplos da RN-016 | P | — |
+| P20 | RN-020 | `cadastro_page.dart` `_carregarCategorias` (l. 176) e `_importarReceitaTexto` (l. 720-728); rota `/cadastro` (`main.dart` l. 68, `appbar_customizado.dart` l. 53) | Sem categoria de origem → `_categoriaId` nulo (deixa de cair em Bebidas). Aviso da P9 ii com nenhuma categoria selecionada usa "Selecione uma categoria" | P | designer-ux (texto do aviso) |
+| P21 | RN-013, RN-017, RN-023, RN-025 | `cadastro_page.dart` (`rascunho_receita.json` l. 77, `unidades_salvas.json` l. 185) e o arquivo de progresso da P12 | Arquivos por conta (ex.: subpasta por `uid`), centralizando os nomes num lugar só (já pedido na P1). Arquivos antigos sem conta: **proposta** do analista, atribuí-los à conta logada na 1ª abertura após a atualização (hoje há 1 conta por aparelho); se o dono preferir, descartar | M | testador (troca de conta no mesmo aparelho) |
+| P22 | RN-023 | Dentro do item P12 (`recipe_details_page.dart`, `_loadRecipeDetails` l. 206-214, `_applyAssistantIntent` l. 647+) | Registro guarda 4 campos (marcações de ingredientes e de passos, passo atual, modo) + uma "impressão" das listas (nome/quantidade/unidade dos ingredientes e texto dos passos, na ordem); ao abrir, impressão diferente → descarta. Passo atual e modo também mudam pelo assistente: gravar nesses pontos | +P sobre o M/G da P12 | — |
+| P23 | RN-013 | Mesma função de formatação da P8 e mesma função de leitura da P7 | Vírgula decimal na saída; sem unidade → "<qtd> <nome>"; negativo = inválido. Conferir se o interpretador lê números dessas strings (ex.: perguntas de quantidade) e continua certo com "1,5" | P (dentro de P7/P8) | testador (falas de quantidade); designer-ux (texto do erro) |
+| P24 | RN-025 | `auth_gate.dart` / `auth_service.dart` (renovação do login: conta inexistente, ex. `user-not-found`/`user-token-expired`), `firebase_setup.dart` (cópia local do Firestore), arquivos por conta (P21) | Novo: ao detectar conta inexistente, sair, apagar cópia local e arquivos da conta, voltar ao login com "Sua conta foi excluída.". Testar nos emuladores | M | revisor-seguranca (auth), juridico (Política), designer-ux (texto); arquiteto se a limpeza do cache exigir decisão (ver risco) |
+| P25 | RN-005 | `backend/src/contract.js` (`INFO_ONLY_ACTIONS`, `normalizeModelOutput` l. 138-149); `recipe_assistant_service.dart` (l. 365, 396-422) | Nada novo; na P5, **não** incluir `next_ingredient`/`missing_ingredients` entre as ações que zeram `ingredientIndex`. Teste das duas falas mudando o indicador | — | — |
+| P26 | RN-005 | `local_recipe_interpreter.dart`: ramo do "repete" (l. 618-632; l. 631-632 hoje faz `_goToStep(previous_step)`), referência de passo no preparo (l. 512-527: "repete/lê/leia/fala o N" e "... para o N"); `backend/src/prompt.js` (regra do repeat/explain) | "Repete/lê o anterior/próximo/o N" → `explain_step` sem mover, com os limites da P17; "vai/volta/pula" continuam movendo | P/M | revisor-seguranca (prompt; entra no lote dos passos 1, 2, 9, 10, 11) |
+| P27 | RN-012 | Só se o arquiteto não confirmar a P6: `firebase/firestore.rules` (na atualização, aceitar até 200 se o documento salvo já tem mais de 60) e `receita_repository.dart` `problemaNaReceita` (receber o tamanho original) | Regra de servidor diferente para criação e atualização + testes das regras. Publicar regras = deploy, perguntar ao dono | M | arquiteto-solucoes |
+
+**Ordem (ajuste da lista da tarde):** passos 6 e 7 ficam completos (P19 e P20 entram neles); passo 10 sem pendência
+(P18 = só teste); P26 entra no passo 10 (mesma área do interpretador); passo 13 (P12) desbloqueado, já com P21 e P22;
+P24 vira o passo 12(d), depois de 12(c) e da separação por conta (P21); P23 vai junto dos passos 4 e 5.
+
+**Riscos novos:**
+- **Cópia local do Firestore é única no aparelho** (não por conta). Apagá-la (exclusão da conta, P1 e P24) também
+  apaga a cópia de outras contas do mesmo aparelho e possíveis alterações não enviadas delas (caso "Sair mesmo
+  assim", RN-010). As receitas voltam da nuvem no próximo login; o risco é só o pendente não enviado. Decisão técnica
+  (apagar tudo × apagar só os documentos da conta) com o arquiteto-solucoes; não muda a regra.
+- **P22 apaga progresso em edição pequena** (corrigir uma vírgula no passo zera o preparo): comportamento decidido;
+  registrar no teste para não virar "bug" depois.

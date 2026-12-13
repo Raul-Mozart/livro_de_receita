@@ -9,6 +9,7 @@ import 'package:livro_de_receita/pages/cadastro_page.dart';
 import 'package:livro_de_receita/assistant/recipe_assistant_service.dart';
 import 'package:livro_de_receita/data/receita_repository.dart';
 import 'package:livro_de_receita/models/categoria.dart';
+import 'package:livro_de_receita/models/quantidade.dart';
 
 // Tela que exibe os detalhes completos de uma receita
 class RecipeDetailsPage extends StatefulWidget {
@@ -185,10 +186,10 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
           _imageUrl = receita.imagem ?? 'assets/images/receita_default.png';
           _categoriaNome = Categoria.porId(receita.categoriaId)?.nome;
         }
-        // Formata ingredientes como string (quantidade + unidade + nome)
+        // Mesmo texto do cadastro (P8, P23): "sal a gosto", "2 ovos", "1,5 xícara de leite"
         _loadedIngredients =
             (receita?.ingredientes ?? [])
-                .map((i) => '${i.quantidade} ${i.unidadeMedida} de ${i.nome}')
+                .map((i) => textoDoIngrediente(nome: i.nome, quantidade: i.quantidade, unidade: i.unidadeMedida))
                 .toList();
 
         // Extrai apenas as descrições dos passos

@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import 'package:livro_de_receita/assistant/local_recipe_interpreter.dart';
 import 'package:livro_de_receita/assistant/recipe_assistant_models.dart';
+import 'package:livro_de_receita/assistant/recipe_assistant_models.dart' as models show infoOnlyActions;
 
 export 'recipe_assistant_models.dart';
 
@@ -71,18 +72,9 @@ class RecipeAssistantService {
     'uncheck_steps',
   };
 
-  /// Ações só de informação: nunca marcam, desmarcam, mudam o passo atual nem
-  /// o modo (RN-005). Repete a regra do backend, que pode estar em outra versão.
-  static const Set<String> infoOnlyActions = {
-    'recipe_info',
-    'ingredient_info',
-    'explain_step',
-    'help',
-    'smalltalk',
-    'decline',
-    'general',
-    'repeat_last',
-  };
+  /// Ações só de informação (RN-005); repete a regra do backend, que pode
+  /// estar em outra versão.
+  static const Set<String> infoOnlyActions = models.infoOnlyActions;
 
   static String _readEnv(String key) {
     try {
@@ -393,7 +385,8 @@ class RecipeAssistantService {
       pendingAction = null;
     }
 
-    var ingredientIndex = asInt(json['ingredientIndex']);
+    // RN-005 (P5): ação só de informação não muda o ingrediente atual
+    var ingredientIndex = infoOnlyActions.contains(action) ? null : asInt(json['ingredientIndex']);
     // Sem índice informado: o ingrediente atual passa a ser o primeiro ainda pendente
     if ((ingredientIndex == null || ingredientIndex < 0 || ingredientIndex >= ingredientCount) &&
         const {'check_ingredients', 'uncheck_ingredients', 'next_ingredient', 'missing_ingredients'}.contains(action)) {

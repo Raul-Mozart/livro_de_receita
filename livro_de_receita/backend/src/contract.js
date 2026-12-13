@@ -143,10 +143,10 @@ function normalizeModelOutput(parsed, req) {
 
   return {
     action,
-    // Pergunta só de informação não muda o passo atual nem o modo (RN-005)
+    // Pergunta só de informação não muda o passo atual, o ingrediente atual nem o modo (RN-005)
     stepIndex: changesChecks ? clampStep(parsed.stepIndex) : clampStep(req.currentStepIndex),
     ingredientIndex:
-      ingredientIndex !== null && ingredientIndex >= 0 && ingredientIndex < ingredientCount ? ingredientIndex : null,
+      changesChecks && ingredientIndex !== null && ingredientIndex >= 0 && ingredientIndex < ingredientCount ? ingredientIndex : null,
     checkIngredients: marks(parsed.checkIngredients, ingredientCount),
     uncheckIngredients: marks(parsed.uncheckIngredients, ingredientCount),
     checkSteps: marks(parsed.checkSteps, stepCount),

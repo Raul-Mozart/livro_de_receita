@@ -603,7 +603,7 @@ class LocalRecipeInterpreter {
       return null; // "quanto de açúcar vai no passo 3" -> pergunta de ingrediente
     }
     // RN-005: pergunta sobre o passo N lê o passo sem ir até ele; só vai quem pede
-    if (_isQuestion(u) &&
+    if ((_isQuestion(u) || u.has(r'repete|repita|le|leia|fala')) &&
         !u.has(r'(vai|vamos|va|ir|volta|voltar|volte|pula|pular|pule|avanca|avancar|avance|segue|seguir|siga) (para|pra|pro|ao|a|no|o)|mostra|mostre|abre|abra|leva(r)? (para|pra|pro|ao)')) {
       return _explainStep(index);
     }
@@ -629,10 +629,13 @@ class LocalRecipeInterpreter {
     if (_wantsExplanation(u)) return null;
 
     if (_stepCount > 0 && u.has(r'anterior|de antes|antes desse|antes deste|que era antes|o de antes')) {
-      return _goToStep(_currentStep - 1, 'previous_step');
+      // P26: "repete o anterior" só lê, sem mudar o passo atual
+      if (_currentStep == 0) return _noOtherStep('Este é o primeiro passo, não há anterior.');
+      return _readStep(_currentStep - 1);
     }
     if (_stepCount > 0 && u.has(r'proximo|proxima|seguinte|que vem depois')) {
-      return _goToStep(_currentStep + 1, 'next_step');
+      if (_currentStep >= _stepCount - 1) return _noOtherStep('Este é o último passo, não há próximo.');
+      return _readStep(_currentStep + 1);
     }
     if (u.has(r'ingredientes?|o que (precisa|vai)') || _wantsIngredientList(u)) {
       return _listIngredients();
@@ -669,10 +672,13 @@ class LocalRecipeInterpreter {
     }
     if (_stepCount == 0) return null;
     // "não entendi o passo anterior" / "explica o próximo"
+    // Nos limites não há outro passo: avisa sem mover (P17)
     if (u.has(r'anterior|de antes|antes desse|antes deste')) {
+      if (_currentStep == 0) return _noOtherStep('Este é o primeiro passo, não há anterior.');
       return _explainStep(_currentStep - 1);
     }
     if (u.has(r'proximo|proxima|seguinte|que vem depois')) {
+      if (_currentStep >= _stepCount - 1) return _noOtherStep('Este é o último passo, não há próximo.');
       return _explainStep(_currentStep + 1);
     }
     if (_gathering && !u.has(r'passo|etapa|preparo')) {
@@ -683,13 +689,26 @@ class LocalRecipeInterpreter {
           'explain_step',
           'Agora é a hora de separar os ingredientes. O próximo é ${_ingredients[next].spoken}. '
               'Quando pegar, é só me avisar.',
-          ingredientIndex: next,
+          // P5: pergunta de informação não muda o ingrediente atual
           confidence: medium,
         );
       }
     }
     return _explainStep(_currentStep);
   }
+
+  // Lê um passo sem ir até ele (RN-005, P26)
+  RecipeAssistantIntent _readStep(int index) {
+    final step = _clampStep(index);
+    return _result('explain_step', 'O passo ${step + 1} é: ${_stepText(step)}.', confidence: high);
+  }
+
+  RecipeAssistantIntent _noOtherStep(String text) => _result(
+        'explain_step',
+        '$text Quer que eu repita o passo ${_currentStep + 1}?',
+        pending: 'repeat_step',
+        confidence: high,
+      );
 
   // Pequeno glossário de termos comuns em receitas
   static const Map<String, String> _glossary = {
@@ -2732,7 +2751,8 @@ class LocalRecipeInterpreter {
       uncheckIngredients: uncheckIngredients,
       checkSteps: checkSteps,
       uncheckSteps: uncheckSteps,
-      ingredientIndex: ingredientIndex,
+      // P5/RN-005: pergunta de informação não muda o ingrediente atual
+      ingredientIndex: infoOnlyActions.contains(action) ? null : ingredientIndex,
       mode: mode,
       stopAssistant: stop,
       pendingAction: pending,
