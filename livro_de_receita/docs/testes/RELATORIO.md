@@ -1,5 +1,29 @@
 # Relatório de testes — Livro de receitas
 
+## 2026-12-13 (4a rodada) · Testador · diálogos do cadastro só fecham pelos botões (árvore de trabalho sobre ac1736b)
+
+**Escopo:** `lib/pages/cadastro_page.dart` `_abrirDialogo` (`barrierDismissible: false` + `PopScope(canPop: false)`) e `scrollable: true` nos diálogos Editar Ingrediente, Editar Passo e Importar receita (este último entrou na árvore durante a rodada). Bug do dono: tocar fora do diálogo fechava e apagava o texto digitado.
+
+**Comandos e resultado:**
+- `flutter test test/dialogo_so_fecha_pelos_botoes_test.dart` → **10/10** (rodado 3x seguidas, estável).
+- `flutter test --reporter failures-only` → **+152, ~3 ignorados, 0 falhas** (eram 144; +8 novos).
+- `flutter analyze test/dialogo_so_fecha_pelos_botoes_test.dart` → No issues found. Cobertura: não medida.
+- Observação: a 1a execução do arquivo deu 8 falhas (diálogo ausente após toque fora) porque `cadastro_page.dart` estava sendo editado ao mesmo tempo (entrada do `scrollable: true`); não se repetiu em 4 execuções seguintes nem na suíte inteira.
+
+**Testes criados** (`test/dialogo_so_fecha_pelos_botoes_test.dart`, além dos 2 do agente principal para Adicionar Ingrediente/Passo):
+- Editar Ingrediente: toque fora e "voltar" (`handlePopRoute`) não fecham e o texto (com acento e emoji) fica; Cancelar fecha sem alterar o item; Salvar fecha e aplica.
+- Editar Passo: idem (Cancelar mantém o passo original; Salvar troca a descrição).
+- Importar receita: texto de várias linhas preservado após toque fora e "voltar"; Cancelar fecha sem importar (título e passo não aparecem); Importar fecha e aplica título e passo.
+- "Voltar" da tela de cadastro (aberta por `Navigator.push`, sem diálogo): volta para a tela anterior; continua voltando depois de abrir e cancelar um diálogo (o `PopScope` fica só na rota do diálogo).
+
+**Achados:** nenhum CRÍTICO/ALTO/MÉDIO.
+- BAIXO (UX, para o designer-ux): com o "voltar" bloqueado, o diálogo não dá retorno nenhum (nem vibração/aviso); o usuário pode achar que o botão travou. Sugestão: `onPopInvokedWithResult` mostrando dica curta ("Use Cancelar para fechar") ou aceitar o "voltar" como Cancelar quando o campo estiver vazio.
+- BAIXO (pré-existente, não regressão): Salvar em Editar Ingrediente/Passo com o nome/descrição vazio não faz nada e não avisa; os `TextEditingController` dos diálogos não recebem `dispose()`.
+
+**Bugs anteriores corrigidos (reteste OK):** bug do dono (toque fora apagava o texto) coberto nos 5 diálogos do cadastro.
+
+**Riscos sem cobertura:** gesto de "voltar preditivo" do Android 14+ e teclado físico (Esc) só no aparelho; botão "Colar" do Importar (Clipboard) sem teste; demais `showDialog` do app fora do `cadastro_page.dart` continuam fecháveis por toque fora (não fazem parte do escopo).
+
 ## 2026-12-13 (3a rodada) · Testador · reteste BUG-M4-07, 08, 10, 11, 13 + sonda das 4 mudanças (árvore de trabalho sobre 9bc3f74)
 
 **Escopo:** `lib/assistant/local_recipe_interpreter.dart` (md5 `7f74abee…`): `_foodSafetyIntent` ("dura" só com contexto de conservação, gatilho presente num passo → fluxo normal, "estraga" fora), `_genericVerb` sem bater/mexer/cozinhar, `_timeAnswer` (palavra de conteúdo sem passo/título → "A receita não informa esse tempo.", média), `_timePattern` com dias; `_stepReferenceIntent`, ramo "total", `isPreheat`.

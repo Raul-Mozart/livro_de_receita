@@ -374,6 +374,8 @@ class _CadastroState extends State<Cadastro> {
     await _abrirDialogo(
       builder:
           (context) => AlertDialog(
+            // Teclado aberto ou fonte grande: rola em vez de cortar campos
+            scrollable: true,
             backgroundColor: Colors.white,
             title: const Text(
               'Editar Ingrediente',
@@ -554,6 +556,7 @@ class _CadastroState extends State<Cadastro> {
     await _abrirDialogo(
       builder:
           (context) => AlertDialog(
+            scrollable: true,
             backgroundColor: Colors.white,
             title: const Text(
               'Importar receita',
@@ -751,6 +754,7 @@ class _CadastroState extends State<Cadastro> {
     await _abrirDialogo(
       builder:
           (context) => AlertDialog(
+            scrollable: true,
             backgroundColor: Colors.white,
             title: const Text(
               'Editar Passo',
@@ -887,9 +891,15 @@ class _CadastroState extends State<Cadastro> {
 
   // Abre um diálogo sem foco em campo da tela: ao fechar, o Flutter devolveria o foco ao último
   // campo (o nome), reabrindo o teclado e rolando a página até o topo (B-001)
+  // Fecha só pelos botões (Cancelar/Salvar): toque fora ou "voltar" do Android
+  // apagavam o que foi digitado
   Future<T?> _abrirDialogo<T>({required WidgetBuilder builder}) {
     FocusManager.instance.primaryFocus?.unfocus();
-    return showDialog<T>(context: context, builder: builder);
+    return showDialog<T>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => PopScope(canPop: false, child: builder(context)),
+    );
   }
 
   @override
@@ -1183,6 +1193,7 @@ class _CadastroState extends State<Cadastro> {
                         await _abrirDialogo(
                           builder:
                               (context) => AlertDialog(
+                                scrollable: true,
                                 backgroundColor: Colors.white,
                                 title: const Text(
                                   'Adicionar Ingrediente',
@@ -1406,6 +1417,7 @@ class _CadastroState extends State<Cadastro> {
                         await _abrirDialogo(
                           builder:
                               (context) => AlertDialog(
+                                scrollable: true,
                                 backgroundColor: Colors.white,
                                 title: const Text(
                                   'Adicionar Passo',
