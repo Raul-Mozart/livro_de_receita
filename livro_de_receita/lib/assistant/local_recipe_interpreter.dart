@@ -91,6 +91,7 @@ class LocalRecipeInterpreter {
 
     return _greetingIntent(u) ??
         _otherDishIntent(u) ??
+        _foodSafetyIntent(u) ??
         _helpIntent(u, strongOnly: true) ??
         _readAllIntent(u) ??
         _stepReferenceIntent(u) ??
@@ -118,6 +119,41 @@ class LocalRecipeInterpreter {
     return _result(
       'smalltalk',
       'Oi! Estou aqui para te ajudar com a receita ${ctx.title}. ${_contextHint()}',
+      confidence: high,
+    );
+  }
+
+  // RN-004: validade e sobras, alergias e restrições, bebês e gestantes não têm
+  // referência geral, nem com IA nem sem: orienta a buscar fonte confiável.
+  // Conservas e fermentação ficam fora daqui: "deixe a massa fermentar" é
+  // passo da receita (RN-002); a IA recusa a referência geral pelo prompt.
+  RecipeAssistantIntent? _foodSafetyIntent(_Utterance u) {
+    final storageMatch = RecipeLanguage.re(
+      r'\b(validade|vencid\w*|estragad\w*|sobras|o que sobrou|quantos dias|dura ate quando|fica bom ate|(posso|pode|da para|da pra) (congelar|guardar|armazenar)|reaquec\w*|requentar|guardar (para|pra|por) (amanha|depois|outro dia))\b',
+    ).firstMatch(u.text);
+    // "dura" só é validade com contexto de conservação; "quanto tempo dura o
+    // cozimento?" é pergunta da receita (BUG-M4-13)
+    final lasts = u.has(r'dura|duram|durar|dure') &&
+        u.has(r'geladeira|congelador|freezer|dias?|semanas?|depois de pronto|fora da geladeira|conservad\w*');
+    // A palavra do gatilho está num passo ("fermente por 2 dias", "reaqueça o
+    // molho", "use as sobras"): é pergunta da receita, segue o fluxo normal (BUG-M4-10)
+    final inRecipe = storageMatch != null &&
+        ctx.instructions.any((step) {
+          final text = RecipeLanguage.normalize(step);
+          final trigger = storageMatch.group(0)!;
+          final stem = trigger.contains('dias') ? 'dias' : trigger.split(' ').last;
+          return text.contains(stem.length > 5 ? stem.substring(0, 5) : stem);
+        });
+    final storage = (storageMatch != null && !inRecipe) || lasts;
+    final health = u.has(
+      r'alergi\w*|alergic\w*|intoleran\w*|celiac\w*|diabet\w*|gravida|gestante|gravidez|amamenta\w*|bebes|nenem|recem nascido|(meu|minha|para o|pro|pra|o|um|uma) bebe\b',
+    );
+    if (!storage && !health) return null;
+    final subject = health ? 'saúde e restrições alimentares' : 'validade e conservação de comida';
+    return _result(
+      'general',
+      'Sobre $subject eu não dou orientação: é melhor seguir uma fonte confiável ou um profissional de saúde. '
+          'Posso continuar te ajudando com a receita.',
       confidence: high,
     );
   }
@@ -556,15 +592,20 @@ class LocalRecipeInterpreter {
     if (_wantsUncheckStep(u)) return _uncheckStep(index);
     if (_saysStepDone(u, step: index) && !_isQuestion(u)) return _completeStep(index);
     // Só trata como pergunta de tempo/temperatura com termos explícitos
-    if (u.has(r'quanto tempo|por quanto tempo|quantos minutos?|quantas horas?|demora|leva quanto')) {
+    if (u.has(r'quanto tempo|por quanto tempo|quantos minutos?|quantas horas?|quantos dias|demora|dura quanto|leva quanto')) {
       return _timeAnswer(u, onlyStep: index);
     }
     if (u.has(r'temperatura|graus?|qual (o )?fogo|que fogo|intensidade|potencia')) {
       return _temperatureAnswer(u, onlyStep: index);
     }
-    if (_wantsExplanation(u)) return _explainStep(index, move: true);
+    if (_wantsExplanation(u)) return _explainStep(index);
     if (_mentions(u.words).isNotEmpty && (_isQuantityQuestion(u) || _isExplicitWhereQuestion(u))) {
       return null; // "quanto de açúcar vai no passo 3" -> pergunta de ingrediente
+    }
+    // RN-005: pergunta sobre o passo N lê o passo sem ir até ele; só vai quem pede
+    if (_isQuestion(u) &&
+        !u.has(r'(vai|vamos|va|ir|volta|voltar|volte|pula|pular|pule|avanca|avancar|avance|segue|seguir|siga) (para|pra|pro|ao|a|no|o)|mostra|mostre|abre|abra|leva(r)? (para|pra|pro|ao)')) {
+      return _explainStep(index);
     }
     return _goToStep(index, 'go_to_step');
   }
@@ -629,10 +670,10 @@ class LocalRecipeInterpreter {
     if (_stepCount == 0) return null;
     // "não entendi o passo anterior" / "explica o próximo"
     if (u.has(r'anterior|de antes|antes desse|antes deste')) {
-      return _explainStep(_currentStep - 1, move: true);
+      return _explainStep(_currentStep - 1);
     }
     if (u.has(r'proximo|proxima|seguinte|que vem depois')) {
-      return _explainStep(_currentStep + 1, move: true);
+      return _explainStep(_currentStep + 1);
     }
     if (_gathering && !u.has(r'passo|etapa|preparo')) {
       final last = ctx.lastResponse.trim();
@@ -741,7 +782,7 @@ class LocalRecipeInterpreter {
 
   bool _isQuantityQuestion(_Utterance u) {
     if (u.has(
-      r'quanto tempo|quantos (passos?|minutos?|graus?|ingredientes?|itens?|pedacos?|cubos?|lados?|pessoas?)|quantas (etapas?|horas?|partes?|rodelas?|fatias?|vezes|camadas?|tiras?|porcoes|pessoas?|bolinhas?)|demora quanto',
+      r'quanto tempo|quantos (passos?|minutos?|graus?|ingredientes?|itens?|pedacos?|cubos?|lados?|pessoas?)|quantas (etapas?|horas?|partes?|rodelas?|fatias?|vezes|camadas?|tiras?|porcoes|pessoas?|bolinhas?)|demora quanto|quantos dias|quantas semanas|dura quanto|quanto tempo dura',
     )) {
       return false;
     }
@@ -1714,6 +1755,8 @@ class LocalRecipeInterpreter {
 
   RecipeAssistantIntent? _readAllIntent(_Utterance u) {
     if (_stepCount == 0) return null;
+    // "quanto tempo leva a receita toda?" pede o tempo, não a leitura (BUG-M4-05)
+    if (u.has(r'quanto tempo|quantos minutos?|quantas horas?|demora|leva quanto|tempo total')) return null;
     // "como faz essa panqueca?" usando o nome do prato
     final howMake = RecipeLanguage.re(
       r'\bcomo (?:se )?(?:faz|faco|fazer|prepara|preparo|preparar) (?:a |o |essa |esse |este |esta |uma |um )?([a-z]+)',
@@ -1749,7 +1792,7 @@ class LocalRecipeInterpreter {
       return false;
     }
     return u.has(
-      r'quanto tempo|por quanto tempo|tempo de|tempo no|tempo que|tempo para|quantos minutos?|quantas horas?|minutos?|horas?|demora|demorar|demorado|leva quanto|ate quando|cronometro|timer|como (eu )?sei (se|que) (esta|ficou|ta) pronto|quando (esta|fica|vai ficar|ta) pronto|como saber se (esta|ficou) pronto|ponto (certo|do bolo|da massa)|tempo',
+      r'quanto tempo|por quanto tempo|tempo de|tempo no|tempo que|tempo para|quantos minutos?|quantas horas?|quantos dias|quantas semanas|dura quanto|minutos?|horas?|demora|demorar|demorado|leva quanto|ate quando|cronometro|timer|como (eu )?sei (se|que) (esta|ficou|ta) pronto|quando (esta|fica|vai ficar|ta) pronto|como saber se (esta|ficou) pronto|ponto (certo|do bolo|da massa)|tempo',
     );
   }
 
@@ -1798,13 +1841,19 @@ class LocalRecipeInterpreter {
   }
 
   static final RegExp _timePattern = RecipeLanguage.re(
-    r'\b(\d+(?:\.\d+)?|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|quinze|vinte|trinta|quarenta|cinquenta|sessenta|meia)\s*(?:a\s*(\d+)\s*)?(segundos?|minutos?|min|horas?|h)\b',
+    // "vinte e cinco" antes de "vinte"; "1h30" = 1 hora e 30 minutos (BUG-M4-03)
+    r'\b(\d+(?:\.\d+)?|(?:vinte|trinta|quarenta|cinquenta) e (?:um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove)|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|catorze|quatorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta|quarenta|cinquenta|sessenta|meia)\s*(?:a\s*(\d+)\s*)?(segundos?|minutos?|min|horas?|dias?|h)(\d{2})?\b',
   );
 
   static const Map<String, int> _bigNumbers = {
-    'quinze': 15, 'vinte': 20, 'trinta': 30, 'quarenta': 40, 'cinquenta': 50,
-    'sessenta': 60,
+    'onze': 11, 'doze': 12, 'treze': 13, 'catorze': 14, 'quatorze': 14,
+    'quinze': 15, 'dezesseis': 16, 'dezessete': 17, 'dezoito': 18, 'dezenove': 19,
+    'vinte': 20, 'trinta': 30, 'quarenta': 40, 'cinquenta': 50, 'sessenta': 60,
   };
+
+  static double _wordNumber(String token) => token
+      .split(' e ')
+      .fold<double>(0, (sum, part) => sum + (RecipeLanguage.numberWords[part] ?? _bigNumbers[part] ?? 0));
 
   List<_TimeMention> _timeMentions() {
     final result = <_TimeMention>[];
@@ -1812,18 +1861,52 @@ class LocalRecipeInterpreter {
       final text = RecipeLanguage.normalize(ctx.instructions[s]);
       for (final m in _timePattern.allMatches(text)) {
         final token = m.group(1)!;
-        final number = token == 'meia'
-            ? 0.5
-            : (double.tryParse(token) ??
-                (RecipeLanguage.numberWords[token] ?? _bigNumbers[token] ?? 0)
-                    .toDouble());
+        final number = token == 'meia' ? 0.5 : (double.tryParse(token) ?? _wordNumber(token));
         final upper = m.group(2) == null ? null : double.tryParse(m.group(2)!);
         final unit = m.group(3)!;
-        final factor = unit.startsWith('h') ? 60.0 : (unit.startsWith('seg') ? 1 / 60 : 1.0);
-        result.add(_TimeMention(s, (upper ?? number) * factor, m.group(0)!));
+        final factor = unit.startsWith('h') ? 60.0 : unit.startsWith('dia') ? 1440.0 : (unit.startsWith('seg') ? 1 / 60 : 1.0);
+        final extraMinutes = unit == 'h' && m.group(4) != null ? double.parse(m.group(4)!) : 0.0;
+        if (unit != 'h' && m.group(4) != null) continue;
+        result.add(_TimeMention(s, (upper ?? number) * factor + extraMinutes, m.group(0)!));
       }
     }
     return result;
+  }
+
+  // RN-003: o passo perguntado não informa tempo. Diz isso sem citar o tempo de
+  // outro passo; confiança média para a IA completar com a referência geral,
+  // marcada como sugestão (sem IA, fica só esta resposta).
+  RecipeAssistantIntent _stepWithoutTime(int step) {
+    final text = _stepText(step).trim();
+    return _result(
+      'recipe_info',
+      'A receita não informa um tempo para o passo ${step + 1}.${text.isEmpty ? '' : ' Ele diz: $text.'}',
+      confidence: medium,
+    );
+  }
+
+  // Processos/lugares de uma pergunta de tempo; cada grupo junta sinônimos
+  // ("gelar" ↔ "geladeira", "firmar" ↔ "geladeira") (BUG-M4-08/14)
+  static const List<String> _timeConcepts = [
+    'geladeira|gela\\w*|congel\\w*|freezer|firm\\w*',
+    'esfri\\w*|resfri\\w*|amorn\\w*|temperatura ambiente',
+    'descans\\w*|repous\\w*',
+    'ferment\\w*|cresc\\w*|levedar|dobrar de volume',
+    'marin\\w*',
+    'apur\\w*|reduz\\w*|engross\\w*',
+  ];
+
+  static final RegExp _genericVerb = RecipeLanguage.re(
+    r'^(deix\w*|dura|duram|durar|dure|leve|levo|leva|levar|levando|coloc\w*|fic\w*|faz\w*|faco|faca|fazer|passe|passo|passa|passar|esper\w*|tempo|quanto|demor\w*|minutos?|horas?)$',
+  );
+
+  int _stepScore(_Utterance u, int step, {bool ignoreGeneric = false}) {
+    var score = 0;
+    for (final w in u.content.where((w) => w.length >= 3)) {
+      if (ignoreGeneric && _genericVerb.hasMatch(w)) continue;
+      if (_stepWords[step].any((sw) => RecipeLanguage.wordsMatch(w, sw))) score++;
+    }
+    return score;
   }
 
   int? _bestMatchingStep(_Utterance u, {bool Function(int)? where}) {
@@ -1868,13 +1951,7 @@ class LocalRecipeInterpreter {
 
     if (onlyStep != null) {
       final inStep = times.where((t) => t.step == onlyStep).toList();
-      if (inStep.isEmpty) {
-        return _result(
-          'recipe_info',
-          'O passo ${onlyStep + 1} não indica um tempo. Ele diz: ${_stepText(onlyStep)}.',
-          confidence: high,
-        );
-      }
+      if (inStep.isEmpty) return _stepWithoutTime(onlyStep);
       return _result('recipe_info', 'No passo ${onlyStep + 1}: ${_stepText(onlyStep)}.', confidence: high);
     }
 
@@ -1911,7 +1988,9 @@ class LocalRecipeInterpreter {
       );
     }
 
-    if (u.has(r'total|toda|todo|inteira|inteiro|tudo|ao todo|receita leva|demora a receita|o bolo demora|fica pronto')) {
+    if (u.has(r'total|ao todo|receita (toda|inteira)|(a )?receita (leva|demora|dura)|(leva|demora|dura) a receita|(leva|demora) tudo|tudo (leva|demora)|tudo pronto|(o )?preparo (todo|inteiro)|receita leva|demora a receita|o bolo demora|fica pronto') &&
+        // "o bolo demora no forno?" é pergunta do forno, não do total
+        !(u.has(r'forno|ass[aeo]\w*') && !u.has(r'total|ao todo|receita (toda|inteira)'))) {
       if (times.length == 1) {
         return _result(
           'recipe_info',
@@ -1930,36 +2009,86 @@ class LocalRecipeInterpreter {
     }
 
     // Pergunta ligada ao forno ou a algum trecho específico da receita
-    final ovenSteps = times
-        .where((t) => RecipeLanguage.re(r'\b(ass[aeo]\w*|forno)\b').hasMatch(RecipeLanguage.normalize(ctx.instructions[t.step])))
-        .toList();
-    final currentIsOven = RecipeLanguage.re(r'\b(ass[aeo]\w*|forno|preaquec\w*)\b').hasMatch(RecipeLanguage.normalize(ctx.instructions[_currentStep]));
-    if (u.has(r'forno|assar|asse|assando|assa') && ovenSteps.isNotEmpty &&
-        !(currentIsOven && times.every((t) => t.step != _currentStep) && u.has(r'preaquec\w*|aquecendo|esquentar'))) {
-      final t = ovenSteps.first;
-      return _result('recipe_info', 'No passo ${t.step + 1}: ${_stepText(t.step)}.', confidence: high);
+    bool hasTime(int s) => times.any((t) => t.step == s);
+    RecipeAssistantIntent answerStep(int s) => hasTime(s)
+        ? _result('recipe_info', 'No passo ${s + 1}: ${_stepText(s)}.', confidence: high)
+        : _stepWithoutTime(s);
+
+    // Forno: o passo de assar responde; preaquecer só quando a pergunta é sobre
+    // preaquecer (BUG-M4-01). Passo de assar sem tempo → RN-003.
+    if (u.has(r'forno|ass[aeo]\w*')) {
+      final asksPreheat = u.has(r'preaquec\w*|pre aquec\w*|aquecendo|esquentar');
+      bool matches(int s) {
+        final text = RecipeLanguage.normalize(ctx.instructions[s]);
+        final isPreheat = RecipeLanguage.re(r'\b(preaqueca|preaquecer|preaquecendo|pre aqueca|pre aquecer)\b').hasMatch(text);
+        return RecipeLanguage.re(r'\b(ass[aeo]\w*|forno)\b').hasMatch(text) && isPreheat == asksPreheat;
+      }
+
+      final ovenSteps = [for (var s = 0; s < _stepCount; s++) if (matches(s)) s];
+      if (ovenSteps.isNotEmpty) {
+        final target = _cooking && ovenSteps.contains(_currentStep)
+            ? _currentStep
+            : ovenSteps.firstWhere(hasTime, orElse: () => ovenSteps.first);
+        return answerStep(target);
+      }
     }
-    final specific = _bestMatchingStep(u, where: (s) => times.any((t) => t.step == s));
-    if (specific != null) {
-      return _result('recipe_info', 'No passo ${specific + 1}: ${_stepText(specific)}.', confidence: high);
+
+    // A pergunta cita um passo pelas palavras; o tempo de outro passo não
+    // responde por um passo sem tempo (RN-003, M4).
+    // Verbos genéricos ("deixe", "leve", "mexa") não apontam um passo (BUG-M4-02)
+    int score(int s) => _stepScore(u, s, ignoreGeneric: true);
+    int? best({bool Function(int)? where}) {
+      int? index;
+      var top = 0;
+      for (var s = 0; s < _stepCount; s++) {
+        if (where != null && !where(s)) continue;
+        final value = score(s);
+        if (value > top) {
+          top = value;
+          index = s;
+        }
+      }
+      return index;
     }
-    final inCurrent = times.where((t) => t.step == _currentStep).toList();
-    if (_cooking && inCurrent.isNotEmpty) {
-      return _result(
-        'recipe_info',
-        'Neste passo são ${inCurrent.first.text}: ${_stepText(_currentStep)}.',
-        confidence: high,
-      );
-    }
-    // Cozinhando num passo sem tempo: não atribui o tempo de outro passo
+
+    final named = best();
+    final specific = best(where: hasTime);
     if (_cooking) {
-      final others = times.map((t) => '${t.text} no passo ${t.step + 1}').toList();
-      return _result(
-        'recipe_info',
-        'O passo ${_currentStep + 1} não indica um tempo: ${_stepText(_currentStep)}. '
-            'Os tempos da receita são ${RecipeLanguage.joinPt(others)}.',
-        confidence: medium,
-      );
+      // Cozinhando, o passo atual vale, salvo se a pergunta combina mais com
+      // outro passo; empate fica no atual (BUG-M4-02, BUG-M4-06).
+      final current = score(_currentStep);
+      final others = [named, specific]
+          .whereType<int>()
+          .where((s) => s != _currentStep && score(s) > current)
+          .toList()
+        ..sort((a, b) => score(b).compareTo(score(a)));
+      if (others.isNotEmpty) return answerStep(others.first);
+      final inCurrent = times.where((t) => t.step == _currentStep).toList();
+      if (inCurrent.isNotEmpty) {
+        return _result(
+          'recipe_info',
+          'Neste passo são ${inCurrent.first.text}: ${_stepText(_currentStep)}.',
+          confidence: high,
+        );
+      }
+      return _stepWithoutTime(_currentStep);
+    }
+    if (named != null &&
+        !hasTime(named) &&
+        (specific == null || score(named) > score(specific))) {
+      return _stepWithoutTime(named);
+    }
+    if (specific != null) return answerStep(specific);
+    // A fala cita um processo ou lugar que nenhum passo tem ("deixo na
+    // geladeira" num bolo sem geladeira): os tempos da receita não respondem;
+    // vai para a IA (BUG-M4-08). Só conceitos conhecidos, para não tratar
+    // sinônimos de preparo como "outra coisa" (BUG-M4-14).
+    final stepsText = ctx.instructions.map(RecipeLanguage.normalize).join(' ');
+    final missingConcept = _timeConcepts.any((concept) =>
+        RecipeLanguage.re('\\b(?:$concept)').hasMatch(u.text) &&
+        !RecipeLanguage.re('\\b(?:$concept)').hasMatch(stepsText));
+    if (missingConcept) {
+      return _result('recipe_info', 'A receita não informa esse tempo.', confidence: medium);
     }
     if (times.length == 1) {
       return _result(
@@ -2324,7 +2453,7 @@ class LocalRecipeInterpreter {
     );
   }
 
-  RecipeAssistantIntent _explainStep(int index, {bool move = false}) {
+  RecipeAssistantIntent _explainStep(int index) {
     final step = _clampStep(index);
     final buffer = StringBuffer('No passo ${step + 1}: ${_stepText(step)}.');
     final used = <String>[];
@@ -2350,8 +2479,7 @@ class LocalRecipeInterpreter {
     return _result(
       'explain_step',
       buffer.toString(),
-      step: move ? step : null,
-      mode: move ? RecipeAssistantModes.passos : null,
+      // RN-005: explicar não muda o passo atual nem o modo
       confidence: high,
     );
   }

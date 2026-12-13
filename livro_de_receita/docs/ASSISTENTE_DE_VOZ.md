@@ -26,10 +26,13 @@ Regras completas, com exemplos, em `docs/negocio/REGRAS.md` (RN-001 a RN-006).
 - **A receita manda** (RN-002): tempo, temperatura e quantidade informados são ditos como estão, sem IA.
 - **O que a receita não informa** (RN-003): o assistente diz que a receita não informa e, com a IA, dá a referência
   geral da culinária como sugestão, sem atribuí-la à receita. Ex.: "A receita não informa o tempo. Em geral, o
-  macarrão seco leva de 8 a 12 minutos; confira a embalagem." Sem IA, diz só que a receita não informa.
-- **Segurança alimentar** (RN-004, pendente de confirmação): carnes, aves, ovos e peixes sempre com o sinal de
-  cozimento completo, nunca só um tempo.
-- **Pergunta não muda o preparo** (RN-005): perguntas de informação nunca marcam nem desmarcam ingredientes ou passos.
+  macarrão seco leva de 8 a 12 minutos; confira a embalagem." Sem IA, diz só que a receita não informa. Vale só para
+  o que está na receita aberta; passo sem tempo nunca é respondido com o tempo de outro passo.
+- **Segurança alimentar** (RN-004): aves, carne moída, porco, peixes, frutos do mar e ovos sempre com o jeito de
+  conferir o cozimento completo, nunca só um tempo, nunca malpassado, sem temperatura interna em graus. Validade e
+  sobras, alergias e restrições, bebês e gestantes: recusa e indica fonte confiável (com e sem IA).
+- **Pergunta não muda o preparo** (RN-005): perguntas de informação nunca marcam nem desmarcam ingredientes ou
+  passos, nem mudam o passo atual ou o modo (regra aplicada no backend e repetida no app).
 
 ## Configuração do app
 

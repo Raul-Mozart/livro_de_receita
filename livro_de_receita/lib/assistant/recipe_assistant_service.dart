@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_dotenv/flutter_dotenv.dart' as dotenv;
 import 'package:http/http.dart' as http;
 
@@ -68,6 +69,19 @@ class RecipeAssistantService {
     'go_to_step',
     'repeat_step',
     'uncheck_steps',
+  };
+
+  /// Ações só de informação: nunca marcam, desmarcam, mudam o passo atual nem
+  /// o modo (RN-005). Repete a regra do backend, que pode estar em outra versão.
+  static const Set<String> infoOnlyActions = {
+    'recipe_info',
+    'ingredient_info',
+    'explain_step',
+    'help',
+    'smalltalk',
+    'decline',
+    'general',
+    'repeat_last',
   };
 
   static String _readEnv(String key) {
@@ -281,6 +295,19 @@ class RecipeAssistantService {
     return _intentFromBackendJson(decoded, context: context, fallback: fallback);
   }
 
+  /// Só para testes: expõe a validação da resposta da IA.
+  @visibleForTesting
+  static RecipeAssistantIntent? intentFromBackendJsonForTest(
+    Map<String, dynamic> json, {
+    required RecipeAssistantContext context,
+  }) {
+    return _intentFromBackendJson(
+      json,
+      context: context,
+      fallback: const RecipeAssistantIntent(action: 'general', stepIndex: 0, responseText: ''),
+    );
+  }
+
   /// Valida a resposta da IA e completa os efeitos implícitos de cada ação.
   static RecipeAssistantIntent? _intentFromBackendJson(
     Map<String, dynamic> json, {
@@ -320,10 +347,10 @@ class RecipeAssistantService {
     var stepIndex =
         rawStep == null ? currentStep : _clampIndex(rawStep, stepCount);
     var checkIngredients = indexes(json['checkIngredients'], ingredientCount);
-    final uncheckIngredients =
+    var uncheckIngredients =
         indexes(json['uncheckIngredients'], ingredientCount);
     var checkSteps = indexes(json['checkSteps'], stepCount);
-    final uncheckSteps = indexes(json['uncheckSteps'], stepCount);
+    var uncheckSteps = indexes(json['uncheckSteps'], stepCount);
 
     var mode = json['mode']?.toString();
     if (mode != RecipeAssistantModes.ingredientes &&
@@ -332,6 +359,16 @@ class RecipeAssistantService {
     }
     if (mode == null && _stepActions.contains(action)) {
       mode = RecipeAssistantModes.passos;
+    }
+
+    // RN-005: pergunta só de informação não muda o preparo
+    if (infoOnlyActions.contains(action)) {
+      stepIndex = currentStep;
+      mode = null;
+      checkIngredients = const [];
+      uncheckIngredients = const [];
+      checkSteps = const [];
+      uncheckSteps = const [];
     }
 
     // Efeitos que a IA pode ter deixado implícitos
