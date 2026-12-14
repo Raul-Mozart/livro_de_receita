@@ -189,6 +189,15 @@ void main() {
       expect(foto.existsSync(), isTrue);
     });
 
+    test('M-02: conta excluída não volta a ganhar pasta com gravação depois', () async {
+      final pendente = ProgressoPreparoStore.guardar('r1', ['a'], ['p'], const ProgressoPreparo(ingredientes: [true], passos: [false], passoAtual: 0, modo: 'ingredientes'));
+      await ProgressoPreparoStore.esvaziarFila();
+      await pendente;
+      await ArquivosDaConta.apagarDaConta('u1');
+      await ProgressoPreparoStore.guardar('r2', ['a'], ['p'], const ProgressoPreparo(ingredientes: [true], passos: [false], passoAtual: 0, modo: 'ingredientes'), uid: 'u1');
+      expect(Directory('${docs.path}/contas/u1').existsSync(), isFalse);
+    });
+
     test('uid com ".." ou barra não sai da pasta do app', () async {
       final fora = Directory('${docs.path}/fora')..createSync();
       File('${fora.path}/x.txt').writeAsStringSync('x');

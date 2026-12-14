@@ -518,6 +518,8 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
       // Fecha o indicador de carregamento
       Navigator.of(context).pop();
 
+      // O aviso com Desfazer desta tela não fica na frente do aviso de exclusão
+      _fecharAviso();
       // Exibe mensagem de sucesso
       ScaffoldMessenger.of(
         context,
