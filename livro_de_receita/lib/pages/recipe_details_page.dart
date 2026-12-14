@@ -71,6 +71,12 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
   // RN-023: aviso "Continuando de onde você parou" só na abertura da tela
   bool _primeiraCarga = true;
   bool _estavaConcluida = false;
+  // Conta dona desta tela: o progresso nunca vai para outra conta que entrar
+  // com a tela ainda aberta (BUG-L33, M-01)
+  final String? _uid = ReceitaRepository.uidConectado;
+  // Aviso desta tela, fechado ao sair dela (A1, BUG-L34)
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _aviso;
+  ScaffoldMessengerState? _messengerDoAviso;
 
   @override
   void initState() {
@@ -165,10 +171,7 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
       // Mantém o idioma padrão do aparelho se pt-BR não estiver disponível.
     }
 
-    _speechAvailable = await _speech.initialize(
-      onStatus: _onSpeechStatus,
-      onError: _onSpeechError,
-    );
+    _speechAvailable = await _speech.initialize(onStatus: _onSpeechStatus, onError: _onSpeechError);
     _attachSpeechListeners();
 
     // O reconhecimento é sempre em português do Brasil, independente do idioma
@@ -180,11 +183,13 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
   }
 
   Future<void> _loadRecipeDetails() async {
+    var receitaEncontrada = false;
     try {
       // Se tem ID da receita, carrega dados do banco
       if (widget.recipeId != null) {
         // Uma leitura traz a receita com ingredientes e passos
         final receita = await ReceitaRepository.atual.getById(widget.recipeId!);
+        receitaEncontrada = receita != null;
         if (receita != null) {
           _titulo = receita.titulo;
           _imageUrl = receita.imagem ?? 'assets/images/receita_default.png';
@@ -197,8 +202,7 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
                 .toList();
 
         // Extrai apenas as descrições dos passos
-        _loadedInstructions =
-            (receita?.passos ?? []).map((p) => p.descricao).toList();
+        _loadedInstructions = (receita?.passos ?? []).map((p) => p.descricao).toList();
       } else {
         // Se não tem ID, usa dados passados por parâmetro
         _loadedIngredients = widget.ingredients;
@@ -209,31 +213,26 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
       }
 
       // Começa desmarcado; o progresso guardado (RN-023) substitui abaixo
-      _ingredientChecked = List.generate(
-        _loadedIngredients.length,
-        (_) => false,
-      );
-      _instructionChecked = List.generate(
-        _loadedInstructions.length,
-        (_) => false,
-      );
+      _ingredientChecked = List.generate(_loadedIngredients.length, (_) => false);
+      _instructionChecked = List.generate(_loadedInstructions.length, (_) => false);
       _assistantMode = 'ingredientes';
       _currentStepIndex = 0;
       _currentIngredientIndex = 0;
 
-      String? aviso;
+      (String, Duration)? aviso;
       final id = widget.recipeId;
-      if (id != null) {
-        final salvo = await ProgressoPreparoStore.carregar(id, _loadedIngredients, _loadedInstructions);
+      // Receita que não existe mais (excluída em outro aparelho) não lê progresso
+      if (id != null && receitaEncontrada) {
+        final salvo = await ProgressoPreparoStore.carregar(id, _loadedIngredients, _loadedInstructions, uid: _uid);
         final progresso = salvo.progresso;
         if (progresso != null) {
           _ingredientChecked = List.of(progresso.ingredientes);
           _instructionChecked = List.of(progresso.passos);
           _assistantMode = progresso.modo;
           _currentStepIndex = progresso.passoAtual;
-          if (_primeiraCarga) aviso = 'Continuando de onde você parou.';
+          if (_primeiraCarga) aviso = ('Continuando de onde você parou.', const Duration(seconds: 4));
         } else if (salvo.editada) {
-          aviso = 'A receita foi editada. O preparo recomeçou do zero.';
+          aviso = ('A receita foi editada. O preparo recomeçou do zero.', const Duration(seconds: 6));
         }
       }
       _estavaConcluida = _receitaConcluida;
@@ -244,9 +243,7 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
       setState(() {
         _isLoading = false;
       });
-      if (aviso != null) {
-        _mostrarAviso(aviso, Duration(seconds: aviso.startsWith('A receita') ? 6 : 4));
-      }
+      if (aviso != null) _mostrarAviso(aviso.$1, aviso.$2);
     } catch (e) {
       // Em caso de erro, usa dados passados por parâmetro
       _loadedIngredients = widget.ingredients;
@@ -256,14 +253,12 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
       _categoriaNome = null;
 
       // Inicializa checkboxes mesmo com erro
-      _ingredientChecked = List.generate(
-        _loadedIngredients.length,
-        (_) => false,
-      );
-      _instructionChecked = List.generate(
-        _loadedInstructions.length,
-        (_) => false,
-      );
+      _ingredientChecked = List.generate(_loadedIngredients.length, (_) => false);
+      _instructionChecked = List.generate(_loadedInstructions.length, (_) => false);
+      _assistantMode = 'ingredientes';
+      _currentStepIndex = 0;
+      _currentIngredientIndex = 0;
+      _estavaConcluida = false;
 
       _primeiraCarga = false;
       if (!mounted) return;
@@ -281,18 +276,18 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
   bool get _temMarcacao => _ingredientChecked.contains(true) || _instructionChecked.contains(true);
 
   ProgressoPreparo get _progressoAtual => ProgressoPreparo(
-        ingredientes: List.of(_ingredientChecked),
-        passos: List.of(_instructionChecked),
-        passoAtual: _loadedInstructions.isEmpty ? 0 : _currentStepIndex.clamp(0, _loadedInstructions.length - 1),
-        modo: _assistantMode == 'passos' ? 'passos' : 'ingredientes',
-      );
+    ingredientes: List.of(_ingredientChecked),
+    passos: List.of(_instructionChecked),
+    passoAtual: _loadedInstructions.isEmpty ? 0 : _currentStepIndex.clamp(0, _loadedInstructions.length - 1),
+    modo: _assistantMode == 'passos' ? 'passos' : 'ingredientes',
+  );
 
   // Guarda sem esperar (falha de disco não trava o preparo). Ao marcar o
   // último passo, avisa que a receita abre desmarcada da próxima vez.
   void _guardarProgresso() {
     final id = widget.recipeId;
     if (id == null || _isLoading) return;
-    ProgressoPreparoStore.guardar(id, _loadedIngredients, _loadedInstructions, _progressoAtual);
+    ProgressoPreparoStore.guardar(id, _loadedIngredients, _loadedInstructions, _progressoAtual, uid: _uid);
     final concluida = _receitaConcluida;
     if (concluida && !_estavaConcluida) {
       _mostrarAviso('Receita concluída. Da próxima vez, ela abre desmarcada.', const Duration(seconds: 4));
@@ -304,7 +299,25 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(SnackBar(content: Text(texto), duration: duracao, action: acao));
+    final aviso = messenger.showSnackBar(SnackBar(content: Text(texto), duration: duracao, action: acao));
+    _aviso = aviso;
+    _messengerDoAviso = messenger;
+    aviso.closed.then((_) {
+      if (identical(_aviso, aviso)) _aviso = null;
+    });
+  }
+
+  // Sair da tela confirma o "Recomeçar": o aviso (e o "Desfazer") não pode
+  // seguir aberto na lista de receitas, onde não faria nada
+  void _fecharAviso() {
+    final aviso = _aviso;
+    _aviso = null;
+    aviso?.close();
+  }
+
+  void _voltar() {
+    _fecharAviso();
+    Navigator.pop(context, _hasChanges);
   }
 
   // Zera na hora e oferece "Desfazer" (sem diálogo: a ação se desfaz)
@@ -320,7 +333,7 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
       _currentIngredientIndex = 0;
     });
     _estavaConcluida = false;
-    if (id != null) ProgressoPreparoStore.apagar(id);
+    if (id != null) ProgressoPreparoStore.apagar(id, uid: _uid);
     _mostrarAviso(
       'Preparo recomeçado.',
       const Duration(seconds: 10),
@@ -337,7 +350,7 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
           });
           _estavaConcluida = _receitaConcluida;
           if (id != null) {
-            ProgressoPreparoStore.guardar(id, _loadedIngredients, _loadedInstructions, anterior);
+            ProgressoPreparoStore.guardar(id, _loadedIngredients, _loadedInstructions, anterior, uid: _uid);
           }
           _mostrarAviso('Marcações restauradas.', const Duration(seconds: 4));
         },
@@ -357,42 +370,42 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
       if (_loadedIngredients.isNotEmpty) '$ing de ${_loadedIngredients.length} ingredientes separados',
       if (_loadedInstructions.isNotEmpty) '$pas de ${_loadedInstructions.length} passos feitos',
     ];
+    final texto = Semantics(
+      label: 'Progresso: ${falado.join(', ')}.',
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Text(
+          partes.join(' · '),
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: cores.onSurfaceVariant),
+        ),
+      ),
+    );
+    final botao = Tooltip(
+      message: 'Desmarcar tudo e recomeçar o preparo',
+      // Junta a dica ao nó do próprio botão (M2): o TalkBack lê rótulo e dica juntos
+      child: MergeSemantics(
+        child: Semantics(
+          hint: 'Desmarca todos os ingredientes e passos',
+          child: TextButton.icon(
+            onPressed: _recomecar,
+            icon: const Icon(Icons.restart_alt),
+            label: const Text('Recomeçar'),
+            style: TextButton.styleFrom(foregroundColor: cores.primary, minimumSize: const Size(48, 48)),
+          ),
+        ),
+      ),
+    );
+    // Fonte ampliada: o botão desce para baixo do texto
+    final fonteGrande = MediaQuery.textScalerOf(context).scale(14) > 18;
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
-      decoration: BoxDecoration(
-        color: cores.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          Semantics(
-            label: 'Progresso: ${falado.join(', ')}.',
-            excludeSemantics: true,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(partes.join(' · '), style: TextStyle(fontSize: 14, color: cores.onSurface)),
-            ),
-          ),
-          Tooltip(
-            message: 'Desmarcar tudo e recomeçar o preparo',
-            child: Semantics(
-              hint: 'Desmarca todos os ingredientes e passos',
-              child: TextButton.icon(
-                onPressed: _recomecar,
-                icon: const Icon(Icons.restart_alt),
-                label: const Text('Recomeçar'),
-                style: TextButton.styleFrom(
-                  foregroundColor: cores.primary,
-                  minimumSize: const Size(48, 48),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+      decoration: BoxDecoration(color: cores.surfaceContainerHighest, borderRadius: BorderRadius.circular(12)),
+      child:
+          fonteGrande
+              ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [texto, botao])
+              : Row(children: [Expanded(child: texto), botao]),
     );
   }
 
@@ -400,10 +413,7 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
   Future<void> _mostrarDialogoConfirmacao() async {
     if (widget.recipeId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Não é possível excluir: ID da receita não encontrado'),
-          backgroundColor: Colors.red,
-        ),
+        SnackBar(content: Text('Não é possível excluir: ID da receita não encontrado'), backgroundColor: Colors.red),
       );
       return;
     }
@@ -424,10 +434,7 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
                 // Aviso sobre irreversibilidade
                 Text(
                   'Esta ação não pode ser desfeita.',
-                  style: TextStyle(
-                    color: Colors.red,
-                    fontWeight: FontWeight.w500,
-                  ),
+                  style: TextStyle(color: Colors.red, fontWeight: FontWeight.w500),
                 ),
               ],
             ),
@@ -475,18 +482,11 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
                 Text('- "Quanto tempo fica no forno?"'),
                 Text('- "Volta um passo." / "Repete, por favor."'),
                 Text('- "Pode desligar o assistente."'),
-                Text(
-                  'Não precisa decorar comandos: pergunte do seu jeito, como falaria com alguém na cozinha.',
-                ),
+                Text('Não precisa decorar comandos: pergunte do seu jeito, como falaria com alguém na cozinha.'),
               ],
             ),
           ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text('Fechar'),
-            ),
-          ],
+          actions: <Widget>[TextButton(onPressed: () => Navigator.of(context).pop(), child: Text('Fechar'))],
         );
       },
     );
@@ -510,7 +510,7 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
       // Some do aparelho na hora; a nuvem recebe a exclusão quando houver conexão
       await ReceitaRepository.atual.delete(widget.recipeId!, imagem: _imageUrl);
       // RN-019/RN-023: o progresso guardado da receita sai junto
-      ProgressoPreparoStore.apagar(widget.recipeId!);
+      ProgressoPreparoStore.apagar(widget.recipeId!, uid: _uid);
 
       // Verifica se a tela ainda está ativa
       if (!mounted) return;
@@ -519,12 +519,9 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
       Navigator.of(context).pop();
 
       // Exibe mensagem de sucesso
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Receita excluída com sucesso!'),
-          backgroundColor: Colors.green,
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Receita excluída com sucesso!'), backgroundColor: Colors.green));
 
       _allowPop = true;
       Navigator.of(context).pop(true);
@@ -539,10 +536,7 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
       }
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Não foi possível excluir a receita. Tente de novo.'),
-          backgroundColor: Colors.red,
-        ),
+        SnackBar(content: Text('Não foi possível excluir a receita. Tente de novo.'), backgroundColor: Colors.red),
       );
     }
   }
@@ -568,19 +562,13 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
   Future<void> _toggleAssistant() async {
     if (_isLoading) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Aguarde o carregamento da receita'),
-          backgroundColor: Colors.red.shade600,
-        ),
+        SnackBar(content: Text('Aguarde o carregamento da receita'), backgroundColor: Colors.red.shade600),
       );
       return;
     }
     if (!_speechAvailable) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Reconhecimento de voz indisponível'),
-          backgroundColor: Colors.red.shade600,
-        ),
+        SnackBar(content: Text('Reconhecimento de voz indisponível'), backgroundColor: Colors.red.shade600),
       );
       return;
     }
@@ -607,7 +595,8 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
     // mantém o modo e o passo atuais (guardados ou ingredientes/1º passo).
     final hasProgress = _loadedInstructions.isNotEmpty && _instructionChecked.contains(true);
     final firstPendingStep = _instructionChecked.indexWhere((checked) => !checked);
-    final passoGuardadoPendente = _currentStepIndex >= 0 &&
+    final passoGuardadoPendente =
+        _currentStepIndex >= 0 &&
         _currentStepIndex < _instructionChecked.length &&
         !_instructionChecked[_currentStepIndex];
     setState(() {
@@ -701,10 +690,7 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
     // O reconhecedor devolve a transcrição mais provável e outras alternativas;
     // todas são consideradas, porque a primeira às vezes vem com palavra trocada
     final transcricoes = <String>[];
-    for (final texto in [
-      result.recognizedWords,
-      ...result.alternates.map((a) => a.recognizedWords),
-    ]) {
+    for (final texto in [result.recognizedWords, ...result.alternates.map((a) => a.recognizedWords)]) {
       final limpo = texto.trim();
       if (limpo.isNotEmpty && !transcricoes.contains(limpo)) transcricoes.add(limpo);
     }
@@ -757,9 +743,7 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
     for (final chunk in _speechChunks(text)) {
       if (token != _speakToken) return false;
       try {
-        await _tts
-            .speak(chunk)
-            .timeout(Duration(seconds: 20 + chunk.length ~/ 10));
+        await _tts.speak(chunk).timeout(Duration(seconds: 20 + chunk.length ~/ 10));
       } catch (_) {
         // TTS travado: interrompe a fala para o microfone não abrir por cima dela
         await _tts.stop();
@@ -827,9 +811,7 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
       _currentStepIndex = intent.stepIndex.clamp(0, _loadedInstructions.length - 1);
     }
     final ingredientIndex = intent.ingredientIndex;
-    if (ingredientIndex != null &&
-        ingredientIndex >= 0 &&
-        ingredientIndex < _loadedIngredients.length) {
+    if (ingredientIndex != null && ingredientIndex >= 0 && ingredientIndex < _loadedIngredients.length) {
       _currentIngredientIndex = ingredientIndex;
     }
     _pendingAssistantAction = intent.pendingAction;
@@ -908,15 +890,21 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
     await Clipboard.setData(ClipboardData(text: texto));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Receita copiada para a área de transferência'),
-        backgroundColor: Colors.green.shade600,
-      ),
+      SnackBar(content: Text('Receita copiada para a área de transferência'), backgroundColor: Colors.green.shade600),
     );
   }
 
   @override
   void dispose() {
+    // Saída por outro caminho (ex.: sessão encerrada): fecha o aviso depois
+    // desta etapa da árvore, que não aceita mudanças durante o dispose
+    final aviso = _aviso;
+    final messenger = _messengerDoAviso;
+    if (aviso != null && messenger != null) {
+      Future.microtask(() {
+        if (messenger.mounted) aviso.close();
+      });
+    }
     _assistantActive = false;
     _assistantSession++;
     _speakToken++;
@@ -932,25 +920,16 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
     return PopScope(
       canPop: _allowPop,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) {
-          Navigator.pop(context, _hasChanges);
-        }
+        if (!didPop) _voltar();
       },
       child: Scaffold(
         appBar: AppBar(
-          leading: IconButton(
-            icon: Icon(Icons.arrow_back),
-            onPressed: () => Navigator.pop(context, _hasChanges),
-          ),
+          leading: IconButton(icon: Icon(Icons.arrow_back), onPressed: _voltar),
           title: Text(_titulo),
           centerTitle: true,
           backgroundColor: Colors.red.shade600,
           actions: [
-            IconButton(
-              icon: Icon(Icons.copy),
-              onPressed: _copiarReceita,
-              tooltip: 'Copiar receita',
-            ),
+            IconButton(icon: Icon(Icons.copy), onPressed: _copiarReceita, tooltip: 'Copiar receita'),
             if (widget.recipeId != null)
               IconButton(
                 icon: Icon(Icons.edit),
@@ -960,9 +939,7 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
                   if (!context.mounted) return;
                   final result = await Navigator.push(
                     context,
-                    MaterialPageRoute(
-                      builder: (context) => Cadastro(recipeId: widget.recipeId),
-                    ),
+                    MaterialPageRoute(builder: (context) => Cadastro(recipeId: widget.recipeId)),
                   );
                   if (result == true && mounted) {
                     setState(() {
@@ -976,11 +953,7 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
               ),
             // Botão de exclusão
             if (widget.recipeId != null)
-              IconButton(
-                icon: Icon(Icons.delete),
-                onPressed: _mostrarDialogoConfirmacao,
-                tooltip: 'Excluir receita',
-              ),
+              IconButton(icon: Icon(Icons.delete), onPressed: _mostrarDialogoConfirmacao, tooltip: 'Excluir receita'),
           ],
         ),
         body:
@@ -988,11 +961,7 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
             _isLoading
                 ? Center(
                   // Indicador de carregamento circular
-                  child: CircularProgressIndicator(
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      Colors.red.shade600,
-                    ),
-                  ),
+                  child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(Colors.red.shade600)),
                 )
                 // Estado 2: Exibindo detalhes da receita
                 : SingleChildScrollView(
@@ -1013,21 +982,13 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
                                 errorBuilder: (context, error, stackTrace) {
                                   return Center(
                                     child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
+                                      mainAxisAlignment: MainAxisAlignment.center,
                                       children: [
-                                        Icon(
-                                          Icons.restaurant,
-                                          size: 80,
-                                          color: Colors.grey[600],
-                                        ),
+                                        Icon(Icons.restaurant, size: 80, color: Colors.grey[600]),
                                         SizedBox(height: 8),
                                         Text(
                                           "Imagem não disponível",
-                                          style: TextStyle(
-                                            color: Colors.grey[600],
-                                            fontWeight: FontWeight.w500,
-                                          ),
+                                          style: TextStyle(color: Colors.grey[600], fontWeight: FontWeight.w500),
                                         ),
                                       ],
                                     ),
@@ -1035,13 +996,7 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
                                 },
                               );
                             } catch (e) {
-                              return Center(
-                                child: Icon(
-                                  Icons.restaurant,
-                                  size: 80,
-                                  color: Colors.grey[600],
-                                ),
-                              );
+                              return Center(child: Icon(Icons.restaurant, size: 80, color: Colors.grey[600]));
                             }
                           },
                         ),
@@ -1053,27 +1008,18 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              'Ingredientes',
-                              style: TextStyle(
-                                fontSize: 24,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
+                            Text('Ingredientes', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
                             SizedBox(height: 12),
                             ..._loadedIngredients.asMap().entries.map(
                               (entry) => Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 4,
-                                ),
+                                padding: const EdgeInsets.symmetric(vertical: 4),
                                 child: Row(
                                   children: [
                                     Checkbox(
                                       value: _ingredientChecked[entry.key],
                                       onChanged: (value) {
                                         setState(() {
-                                          _ingredientChecked[entry.key] =
-                                              value ?? false;
+                                          _ingredientChecked[entry.key] = value ?? false;
                                         });
                                         _guardarProgresso();
                                       },
@@ -1097,19 +1043,11 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
                               ),
                             ),
                             SizedBox(height: 24),
-                            Text(
-                              'Modo de Preparo',
-                              style: TextStyle(
-                                fontSize: 24,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
+                            Text('Modo de Preparo', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
                             SizedBox(height: 12),
                             ..._loadedInstructions.asMap().entries.map(
                               (entry) => Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 4,
-                                ),
+                                padding: const EdgeInsets.symmetric(vertical: 4),
                                 child: Row(
                                   crossAxisAlignment: CrossAxisAlignment.center,
                                   children: [
@@ -1118,8 +1056,7 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
                                       value: _instructionChecked[entry.key],
                                       onChanged: (value) {
                                         setState(() {
-                                          _instructionChecked[entry.key] =
-                                              value ?? false;
+                                          _instructionChecked[entry.key] = value ?? false;
                                         });
                                         _guardarProgresso();
                                       },
@@ -1161,26 +1098,19 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
                 tooltip: 'Como usar o assistente',
                 child: Icon(Icons.info_outline),
               ),
-            if (_assistantMenuOpen || _assistantActive || _isSpeaking)
-              SizedBox(height: 8),
+            if (_assistantMenuOpen || _assistantActive || _isSpeaking) SizedBox(height: 8),
             FloatingActionButton(
               heroTag: 'assistant-main',
               onPressed: _toggleAssistant,
               backgroundColor: Colors.red.shade600,
               tooltip:
                   _assistantMenuOpen
-                      ? (_assistantWasActive
-                          ? 'Retomar assistente'
-                          : 'Ativar assistente')
-                      : (_assistantActive
-                          ? 'Assistente ativo'
-                          : 'Ativar assistente'),
+                      ? (_assistantWasActive ? 'Retomar assistente' : 'Ativar assistente')
+                      : (_assistantActive ? 'Assistente ativo' : 'Ativar assistente'),
               child: Icon(
                 _assistantMenuOpen
                     ? Icons.pause
-                    : (_assistantActive
-                        ? (_isListening ? Icons.mic : Icons.mic_none)
-                        : Icons.restaurant_menu),
+                    : (_assistantActive ? (_isListening ? Icons.mic : Icons.mic_none) : Icons.restaurant_menu),
               ),
             ),
           ],

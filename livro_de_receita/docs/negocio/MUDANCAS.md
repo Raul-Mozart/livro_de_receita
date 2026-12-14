@@ -40,6 +40,8 @@ Formato: data · regra · antes → depois · motivo · fonte.
 | 2026-12-13 | RN-005 (texto P17) | 1º passo: "Este é o primeiro passo, não há anterior." | "Você está no primeiro passo, não tem passo antes dele." + oferta de repetir o passo 1 | Clareza na fala; mesmo sentido | designer-ux (`TEXTOS.md`); código em ce0b74c |
 | 2026-12-13 | RN-005 (P25 × P16) | "Próximo" sem a palavra, separando ingredientes: sem regra | Em aberto, 3 opções; recomendação: segue o modo (ingrediente) | Código fala do ingrediente em "qual o próximo?" e do passo em "lê o próximo" | analista, PENDENTE DE CONFIRMAÇÃO |
 | 2026-12-13 | RN-025 (caso de borda) | "Alterações não enviadas são descartadas" | Efeito igual (se perdem), mas o app primeiro espera o envio e depois apaga tudo; sem internet, nada é apagado. P21 ainda não feita: exclusão apaga rascunho/unidades do aparelho inteiro (transitório aceito) | Evitar receita sem dono na nuvem; conferência de 1e63086 | analista (esclarecimento, sem mudar o resultado para a pessoa) |
+| 2026-12-13 | RN-025 | Excluir pelo app e por página web | Só pelo app; link da Play = seção da Política com passos e pedido por e-mail único (proposta pendente) | Dono não quer página web de exclusão | DONO (2026-12-13) |
+| 2026-12-13 | RN-023 / P21 | Detalhes não escritos | Vazio não guardado; sem passos nunca concluída; retomada do assistente; Recomeçar com Desfazer; arquivos antigos adotados pela 1ª conta | Conferência de 0273b5c | analista (complemento, sem mudar decisão do dono) |
 | 2026-12-13 | RN-025 | Outro aparelho: cópia ficava | Ao perceber a conta excluída, sai e apaga a cópia local e os dados daquela conta | LGPD (eliminação) | DONO (P24); juridico na Política |
 
 ## Análise de impacto — 2026-12-13 (RN-003, RN-004, RN-005)

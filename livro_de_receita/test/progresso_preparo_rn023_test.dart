@@ -28,6 +28,7 @@ void main() {
     docs = Directory.systemTemp.createTempSync('rn023_');
     ArquivosDaConta.pastaDoApp = () async => docs;
     ProgressoPreparoStore.reiniciarFila();
+    ArquivosDaConta.reiniciarExcluidas();
     ReceitaRepository.conectar(RepositorioDeTeste(uid: 'u1'));
   });
 

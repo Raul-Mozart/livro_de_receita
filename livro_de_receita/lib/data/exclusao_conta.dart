@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:livro_de_receita/data/arquivos_da_conta.dart';
 import 'package:livro_de_receita/data/auth_service.dart';
+import 'package:livro_de_receita/data/progresso_preparo.dart';
 import 'package:livro_de_receita/data/receita_repository.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -89,6 +90,8 @@ class ExclusaoDeConta {
   Future<void> _apagarDadosLocais(List<String> fotos) async {
     await _apagarFotos(fotos);
     // P21: só os arquivos desta conta; os de outras contas do aparelho ficam
+    // M-02: gravação de progresso pendente termina antes, senão recriaria a pasta
+    await ProgressoPreparoStore.esvaziarFila();
     await ArquivosDaConta.apagarDaConta(repositorio.uid, pastaDoApp: _pastaDoApp);
   }
 

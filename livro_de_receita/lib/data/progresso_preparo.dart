@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:livro_de_receita/data/arquivos_da_conta.dart';
+import 'package:livro_de_receita/data/receita_repository.dart';
 
 // RN-023 · Progresso do preparo, guardado no aparelho por conta (P21) e por
 // receita: marcações de ingredientes e de passos, passo atual e modo (P22).
@@ -36,6 +37,13 @@ class ProgressoPreparoStore {
   @visibleForTesting
   static void reiniciarFila() => _fila = Future.value();
 
+  /// Espera as gravações pendentes (a exclusão da conta apaga depois delas, M-02).
+  static Future<void> esvaziarFila() => _fila;
+
+  // A conta é fixada no pedido, não quando a fila chega nele: trocar de conta
+  // no meio não leva o progresso de uma para a outra (BUG-L33, M-01)
+  static String? _dono(String? uid) => uid ?? ReceitaRepository.uidConectado;
+
   /// "Impressão" das listas como aparecem na tela (nome, quantidade e unidade
   /// dos ingredientes; texto dos passos, na ordem). Mudou → o progresso não
   /// vale mais (P22). FNV-1a de 32 bits: basta para notar uma edição.
@@ -48,9 +56,14 @@ class ProgressoPreparoStore {
     return hash.toRadixString(16).padLeft(8, '0');
   }
 
-  static Future<Map<String, dynamic>> _ler() async {
-    final arquivo = await ArquivosDaConta.arquivo(arquivoProgresso);
-    if (arquivo == null || !await arquivo.exists()) return {};
+  static Future<Map<String, dynamic>> _ler(String? uid) async {
+    if (uid == null) return {};
+    final arquivo = await ArquivosDaConta.arquivo(arquivoProgresso, uid: uid);
+    if (arquivo == null) return {};
+    // Sobra de uma gravação cortada (app fechado entre gravar e trocar)
+    final temporario = File('${arquivo.path}.tmp');
+    if (await temporario.exists()) await temporario.delete();
+    if (!await arquivo.exists()) return {};
     try {
       final dados = jsonDecode(await arquivo.readAsString());
       return dados is Map<String, dynamic> ? dados : {};
@@ -62,8 +75,9 @@ class ProgressoPreparoStore {
     }
   }
 
-  static Future<void> _gravar(Map<String, dynamic> dados) async {
-    final arquivo = await ArquivosDaConta.arquivo(arquivoProgresso);
+  static Future<void> _gravar(String? uid, Map<String, dynamic> dados) async {
+    if (uid == null) return;
+    final arquivo = await ArquivosDaConta.arquivo(arquivoProgresso, uid: uid);
     if (arquivo == null) return;
     if (dados.isEmpty) {
       if (await arquivo.exists()) await arquivo.delete();
@@ -90,19 +104,21 @@ class ProgressoPreparoStore {
   static Future<({ProgressoPreparo? progresso, bool editada})> carregar(
     String recipeId,
     List<String> ingredientes,
-    List<String> passos,
-  ) async {
+    List<String> passos, {
+    String? uid,
+  }) async {
+    final dono = _dono(uid);
     ProgressoPreparo? progresso;
     var editada = false;
     await _naFila('ler', () async {
-      final dados = await _ler();
+      final dados = await _ler(dono);
       final registro = dados[recipeId];
       if (registro == null) return;
       progresso = _valido(registro, ingredientes, passos);
       if (progresso == null) {
         editada = registro is Map && registro['impressao'] != impressao(ingredientes, passos);
         dados.remove(recipeId);
-        await _gravar(dados);
+        await _gravar(dono, dados);
       }
     });
     return (progresso: progresso, editada: editada);
@@ -134,10 +150,12 @@ class ProgressoPreparoStore {
     String recipeId,
     List<String> ingredientes,
     List<String> passos,
-    ProgressoPreparo progresso,
-  ) {
+    ProgressoPreparo progresso, {
+    String? uid,
+  }) {
+    final dono = _dono(uid);
     return _naFila('guardar', () async {
-      final dados = await _ler();
+      final dados = await _ler(dono);
       if (progresso.concluido || progresso.vazio) {
         if (dados.remove(recipeId) == null) return;
       } else {
@@ -149,16 +167,17 @@ class ProgressoPreparoStore {
           'modo': progresso.modo,
         };
       }
-      await _gravar(dados);
+      await _gravar(dono, dados);
     });
   }
 
   /// Apaga o progresso da receita ("Recomeçar" ou receita excluída, RN-019).
-  static Future<void> apagar(String recipeId) {
+  static Future<void> apagar(String recipeId, {String? uid}) {
+    final dono = _dono(uid);
     return _naFila('apagar', () async {
-      final dados = await _ler();
+      final dados = await _ler(dono);
       if (dados.remove(recipeId) == null) return;
-      await _gravar(dados);
+      await _gravar(dono, dados);
     });
   }
 }

@@ -250,11 +250,9 @@ Casos de borda:
   apagar, o app espera o envio do que está pendente (até 30 s) e só então apaga tudo na nuvem. Assim, receita criada
   sem internet e enviada no meio do processo não fica na nuvem sem dono. Se o envio não terminar (sem internet),
   "Excluir a conta precisa de internet. Conecte-se e tente de novo." e nada é apagado;
-- **várias contas no mesmo aparelho, enquanto a P21 não estiver no código**: rascunho e unidades salvas ainda são um
-  arquivo só por aparelho; excluir a conta A apaga também o rascunho e as unidades deixados pela conta B. Aceito
-  como transitório (analista, 2026-12-13): o arquivo pode conter dado da conta A, e apagar é o lado seguro da LGPD;
-  a perda para B é pequena (rascunho e atalhos de unidade). Quando a P21 entrar, a exclusão apaga só os arquivos da
-  conta excluída (a P21 deve atualizar a lista de arquivos da exclusão no mesmo commit);
+- **várias contas no mesmo aparelho** (P21, feita em 0273b5c): a exclusão apaga só a pasta da conta excluída
+  (rascunho, unidades, progresso); os de outras contas ficam. Arquivos antigos sem conta que ainda estejam na raiz
+  também são apagados (ver "Arquivos do aparelho por conta", após a RN-023);
 - imagens prontas do app e endereços da web não são "fotos do usuário" e não são apagados (como na RN-019);
 - **outro aparelho** em que a conta estava aberta (DONO, P24, 2026-12-13): quando o app perceber que a conta não
   existe mais (ao abrir ou ao renovar o login, com internet), sai da conta, apaga a cópia local das receitas e os
@@ -264,9 +262,14 @@ Casos de borda:
   daquele aparelho são descartadas. Ex.: conta aberta no celular e no tablet; excluída no celular; o tablet, offline há 3 dias, abre e
   mostra as receitas; ao conectar, sai e apaga. Texto final com designer-ux; Política de Privacidade com o juridico.
   Implementação: pendente;
-- página web: formato (página com login que apaga na hora, ou formulário de pedido atendido em prazo definido),
-  endereço e prazo de atendimento ficam com arquiteto-solucoes e juridico. Até a definição, a regra exige só que o
-  link exista na ficha da Play Store e na Política de Privacidade;
+- **página web** (DONO, 2026-12-13): **não haverá página web que exclui a conta** (substitui a opção A do ADR-001).
+  A Google Play continua exigindo um **link na web** para pedir a exclusão (formulário "Segurança dos dados"); e-mail
+  de atendimento é forma aceita. PROPOSTA do analista, PENDENTE DE CONFIRMAÇÃO do dono: o link aponta para uma seção
+  "Como excluir sua conta" da Política de Privacidade (que já precisa estar na web), com os passos no app e o pedido
+  pelo e-mail de contato único dos apps; prazo de atendimento e prova de identidade (pedido vindo do e-mail da conta)
+  com o juridico. Sem esse link, o app não passa na Play;
+- **e-mail de contato** (DONO, 2026-12-13): um único e-mail para todos os apps, a criar pelo dono; até existir, Política
+  de Privacidade e ficha da Play ficam incompletas (bloqueia a publicação, não o desenvolvimento);
 - conta do dono usada na apresentação do TCC: excluir uma conta não remove o login nem a configuração do Firebase do
   app; testes da exclusão só nos emuladores ou em conta de teste, nunca na conta real do dono.
 Implementação (conferência de 2026-12-13, commit 1e63086; `lib/data/exclusao_conta.dart`,
@@ -275,8 +278,8 @@ Implementação (conferência de 2026-12-13, commit 1e63086; `lib/data/exclusao_
 - Feito no app: itens 1 a 5 (ordem senha → receitas na nuvem com confirmação do servidor → conta → aparelho; textos de
   sem internet, senha incorreta, muitas tentativas, falha no meio e "Sua conta foi excluída."); tela diz o que é
   apagado e que não pode ser desfeito; apaga as fotos tiradas no app das receitas da conta, `rascunho_receita.json` e
-  `unidades_salvas.json`. Progresso do preparo: nada a apagar, a RN-023/P12 ainda não existe; quando existir, entra na
-  lista de arquivos da exclusão.
+  `unidades_salvas.json`. Desde 0273b5c (P21): apaga a pasta `contas/<uid>/` inteira (rascunho, unidades, progresso
+  do preparo) e os arquivos antigos da raiz, via `ArquivosDaConta.apagarDaConta`.
 - Lacuna (BAIXO): se a internet cair **durante** o envio do lote de exclusão (ou entre dois lotes, conta com mais de
   400 receitas), a pessoa vê "Excluir a conta precisa de internet... " (que, pelo item 1, promete "nada é apagado"),
   mas parte ou todas as receitas já saíram, ou sairão sozinhas quando a conexão voltar (o lote fica na fila do
@@ -323,7 +326,7 @@ os 60 primeiros itens dessas receitas antigas. Implementação: aguardando o arq
 Fonte: `receita_repository.dart` (constantes e `problemaNaReceita`), `firebase/firestore.rules` (`isValidRecipe`).
 
 **RN-013 · Ingrediente.** (alterada em 2026-12-13, P7, P8, P21 e P23; implementação: P7, P8 e P23 feitas em
-833744d, salvo a quantidade inválida na importação, ver abaixo; P21 pendente.) Nome obrigatório
+833744d, salvo a quantidade inválida na importação, ver abaixo; P21 feita em 0273b5c.) Nome obrigatório
 (botão "Adicionar"/"Salvar" não faz nada com nome vazio). Unidade é texto livre; cada unidade digitada fica salva **só
 no aparelho e separada por conta** (P21) para reaproveitar e pode ser excluída da lista. Ex.: conta A salvou
 "pitada"; conta B entra no mesmo aparelho → a lista de B não tem "pitada".
@@ -406,11 +409,9 @@ Casos de borda (PROPOSTA, PENDENTE DE CONFIRMAÇÃO): fechar a pergunta pelo "vo
 **sem** apagar o rascunho (pergunta de novo na próxima vez); "Continuar" traz a categoria do rascunho, não a da página
 de origem (RN-020); rascunho sem categoria + "Continuar" mantém a categoria da página de origem. O código (a9ab196)
 segue esta proposta; tocar fora do diálogo não o fecha.
-Risco enquanto a P21 não estiver no código: o rascunho é um arquivo só por aparelho, então a conta B vê "Continuar o
-rascunho?" com a receita da conta A.
 **Por conta** (DONO, P21, 2026-12-13): o rascunho é guardado separado por conta. Ex.: conta A deixou o rascunho
 "Pudim"; conta B entra no mesmo aparelho e toca "+" → cadastro vazio, sem pergunta; A volta → "Continuar o rascunho?"
-com "Pudim". Implementação: pendente.
+com "Pudim". Implementação: feita em 0273b5c (ver "Arquivos do aparelho por conta", após a RN-023).
 Fonte: `cadastro_page.dart` (`_salvarRascunho`, `_recuperarRascunho`, `_apagarRascunho`).
 
 **RN-018 · Foto da receita.** Opções: câmera (até 1200 × 1200, qualidade 70), galeria (qualidade 70) ou uma das 13
@@ -463,7 +464,8 @@ avisado); isso só ocorre se as validações do app e do servidor divergirem (RN
 foi possível carregar as receitas. Puxe a tela para tentar de novo."
 Fonte: `lib/data/firebase_setup.dart`, `receita_repository.dart` (`getAll`, `getById`, `save`, `_registrarFalha`).
 
-**RN-023 · Progresso do preparo fica no aparelho.** (alterada em 2026-12-13, P12, P21, P22; implementação: pendente.)
+**RN-023 · Progresso do preparo fica no aparelho.** (alterada em 2026-12-13, P12, P21, P22; implementação: feita em
+0273b5c, conferida em 2026-12-13.)
 Antes: as marcações valiam só com a tela aberta e o campo `feito` dos passos era gravado sem uso.
 Agora: as marcações de ingredientes separados e de passos feitos ficam guardadas **no aparelho** (não na nuvem), por
 receita, e voltam ao abrir a receita de novo. O progresso é apagado quando:
@@ -482,11 +484,41 @@ aparelho (a comparação é feita ao abrir).
 Ex.: passos 1 e 2 marcados, passo atual 3, modo passos; a pessoa corrige o texto do passo 4 → ao abrir, tudo
 desmarcado no início. Troca só a foto → passos 1 e 2 marcados, passo 3, modo passos.
 **Por conta** (DONO, P21, 2026-12-13): o progresso é guardado separado por conta no mesmo aparelho.
-Casos de borda: em outro aparelho o progresso não aparece (fica só neste); falha de disco ao guardar não trava a tela
+**Detalhes confirmados pelo analista na conferência de 0273b5c (2026-12-13; coerentes com P12/P21/P22, sem mudar o
+que o dono decidiu):**
+- progresso "vazio" (nada marcado, modo ingredientes, passo 1) não é guardado; modo passos sem marcação é guardado
+  (o modo faz parte do que volta, P22). Ex.: ligou o assistente, passou para o modo passos e saiu → reabre no modo passos;
+- receita sem passos nunca conta como concluída (o item 1 exige "todos os passos marcados"); o progresso dela só sai
+  por "Recomeçar" ou exclusão;
+- ao ligar o assistente com algum passo feito: retoma o passo atual guardado se ele estiver pendente, senão o primeiro
+  pendente, no modo passos. Sem passo feito: mantém modo e passo guardados. Ex.: passos 1 e 2 feitos, passo atual 4
+  (pendente) → assistente começa no 4; passo atual 2 (feito) → começa no 3;
+- "Recomeçar" com o assistente ligado: volta ao modo ingredientes, passo 1, sem fala (a próxima fala da pessoa segue
+  dali). Oferece "Desfazer" por 10 s, que restaura e guarda de novo as marcações anteriores;
+- avisos: ao abrir com progresso, "Continuando de onde você parou."; ao descartar por edição (P22), "A receita foi
+  editada. O preparo recomeçou do zero."; ao concluir, "Receita concluída. Da próxima vez, ela abre desmarcada."
+  (textos finais com o designer-ux);
+- a comparação da P22 usa as listas **como aparecem na tela**: se uma atualização do app mudar o formato de exibição
+  (ex.: P23), o progresso guardado antes é descartado uma vez, com o aviso de receita editada. Aceito (raro, sem perda
+  de receita).
+Casos de borda: receita excluída em **outro** aparelho deixa o registro de progresso sem uso neste (só a conta o vê;
+sai junto na exclusão da conta). Em outro aparelho o progresso não aparece (fica só neste); falha de disco ao guardar não trava a tela
 (o preparo continua, só não é lembrado).
 **Campo `feito`**: deixa de existir no modelo (o app para de gravá-lo); documentos antigos que tenham o campo continuam
 válidos (as regras do servidor não o verificam).
-Fonte: `recipe_details_page.dart` (`_loadRecipeDetails`), `lib/models/passo_preparo.dart`.
+Fonte: `lib/data/progresso_preparo.dart`, `lib/data/arquivos_da_conta.dart`, `recipe_details_page.dart`
+(`_loadRecipeDetails`, `_guardarProgresso`, `_recomecar`, `_startAssistant`, `_excluirReceita`),
+`lib/models/passo_preparo.dart`.
+
+**Arquivos do aparelho por conta (P21; vale para RN-013, RN-017, RN-023 e RN-025).** Implementação: feita em
+0273b5c. Rascunho, unidades salvas e progresso ficam em `contas/<uid>/` na pasta do app. **Arquivos antigos** (versão
+anterior, sem conta, na raiz da pasta): adotados pela primeira conta que entrar depois da atualização; se essa conta já
+tiver o mesmo arquivo, o antigo é apagado (DONO aceitou a proposta do analista na P21; confirmado na conferência de
+2026-12-13). Ex.: aparelho com `unidades_salvas.json` antigo ("pitada"); conta A entra após atualizar → "pitada" passa
+a ser só de A; conta B entra depois → lista vazia. Risco aceito: aparelho que já tinha duas contas antes da
+atualização entrega o rascunho/unidades antigos à que entrar primeiro (hoje há 1 conta por aparelho).
+A exclusão da conta (RN-025) apaga a pasta da conta e também arquivos antigos que ainda estejam na raiz (lado seguro
+da LGPD: não se sabe de quem são).
 
 ## Limites de uso do assistente
 

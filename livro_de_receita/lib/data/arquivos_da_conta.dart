@@ -32,12 +32,19 @@ class ArquivosDaConta {
     return Directory(p.join(base.path, 'contas', uid));
   }
 
-  /// Arquivo [nome] da conta logada; null sem conta (o chamador ignora, como
-  /// faz com falha de disco: esses arquivos são best-effort).
-  static Future<File?> arquivo(String nome) async {
+  // Contas excluídas nesta execução: nada mais é gravado para elas (M-02)
+  static final Set<String> _excluidas = {};
+
+  @visibleForTesting
+  static void reiniciarExcluidas() => _excluidas.clear();
+
+  /// Arquivo [nome] da conta [uid] (padrão: a logada); null sem conta ou com a
+  /// conta excluída (o chamador ignora, como faz com falha de disco: esses
+  /// arquivos são best-effort).
+  static Future<File?> arquivo(String nome, {String? uid}) async {
     // Conta logada = a do repositório de receitas (definido no login)
-    final uid = ReceitaRepository.uidConectado;
-    if (uid == null) return null;
+    uid ??= ReceitaRepository.uidConectado;
+    if (uid == null || _excluidas.contains(uid)) return null;
     final pasta = await _pastaDaConta(uid);
     if (!await pasta.exists()) await pasta.create(recursive: true);
     return File(p.join(pasta.path, nome));
@@ -69,6 +76,7 @@ class ArquivosDaConta {
   /// RN-025: apaga os arquivos da conta [uid] (só dela; outras contas do
   /// aparelho não são tocadas) e os arquivos antigos sem conta.
   static Future<void> apagarDaConta(String uid, {Future<Directory> Function()? pastaDoApp}) async {
+    _excluidas.add(uid);
     try {
       final pasta = await _pastaDaConta(uid, pastaDoApp);
       if (await pasta.exists()) await pasta.delete(recursive: true);

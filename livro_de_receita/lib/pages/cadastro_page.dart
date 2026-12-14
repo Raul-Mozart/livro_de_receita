@@ -77,11 +77,13 @@ class _CadastroState extends State<Cadastro> {
 
   // MÉTODOS DE BLINDAGEM DE DADOS (RASCUNHO)
   bool _rascunhoRecuperado = false;
+  // Conta dona desta tela: rascunho e unidades não vão para outra conta (BUG-L33)
+  final String? _uid = ReceitaRepository.uidConectado;
 
   Future<void> _salvarRascunho() async {
     if (_isEditMode) return;
     try {
-      final file = await ArquivosDaConta.arquivo(arquivoRascunho);
+      final file = await ArquivosDaConta.arquivo(arquivoRascunho, uid: _uid);
       if (file == null) return;
       final dados = {
         'nome': _nomeController.text,
@@ -104,7 +106,7 @@ class _CadastroState extends State<Cadastro> {
 
   Future<void> _recuperarRascunho() async {
     try {
-      final file = await ArquivosDaConta.arquivo(arquivoRascunho);
+      final file = await ArquivosDaConta.arquivo(arquivoRascunho, uid: _uid);
       if (file == null) return;
       if (await file.exists()) {
         final dados = jsonDecode(await file.readAsString());
@@ -178,7 +180,7 @@ class _CadastroState extends State<Cadastro> {
 
   Future<void> _apagarRascunho() async {
     try {
-      final file = await ArquivosDaConta.arquivo(arquivoRascunho);
+      final file = await ArquivosDaConta.arquivo(arquivoRascunho, uid: _uid);
       if (file == null) return;
       if (await file.exists()) await file.delete();
     } catch (_) {
@@ -249,7 +251,7 @@ class _CadastroState extends State<Cadastro> {
   // Gerenciamento das Unidades de Medida
   Future<void> _carregarUnidadesSalvas() async {
     try {
-      final file = await ArquivosDaConta.arquivo(arquivoUnidades);
+      final file = await ArquivosDaConta.arquivo(arquivoUnidades, uid: _uid);
       if (file == null) return;
       if (await file.exists()) {
         final List<dynamic> dados = jsonDecode(await file.readAsString());
@@ -312,7 +314,7 @@ class _CadastroState extends State<Cadastro> {
       setState(() {
         _unidadesSalvas.add(nomeLimpo);
       });
-      final file = await ArquivosDaConta.arquivo(arquivoUnidades);
+      final file = await ArquivosDaConta.arquivo(arquivoUnidades, uid: _uid);
       if (file == null) return;
       await file.writeAsString(jsonEncode(_unidadesSalvas.toList()));
     } catch (_) {
@@ -325,7 +327,7 @@ class _CadastroState extends State<Cadastro> {
       setState(() {
         _unidadesSalvas.remove(unidade);
       });
-      final file = await ArquivosDaConta.arquivo(arquivoUnidades);
+      final file = await ArquivosDaConta.arquivo(arquivoUnidades, uid: _uid);
       if (file == null) return;
       await file.writeAsString(jsonEncode(_unidadesSalvas.toList()));
     } catch (_) {

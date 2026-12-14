@@ -30,6 +30,7 @@ void main() {
     docs = Directory.systemTemp.createTempSync('rn023_tela_');
     ArquivosDaConta.pastaDoApp = () async => docs;
     ProgressoPreparoStore.reiniciarFila();
+    ArquivosDaConta.reiniciarExcluidas();
     repo = RepositorioDeTeste();
     ReceitaRepository.conectar(repo);
     id = repo.save(receitaExemplo());
@@ -198,5 +199,90 @@ void main() {
     expect(find.byTooltip('Desmarcar tudo e recomeçar o preparo'), findsOneWidget);
     await esperarIo(tester);
     semantics.dispose();
+  });
+
+  testWidgets('M2: botão Recomeçar tem a dica própria no TalkBack', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await abrir(tester);
+    await tester.tap(find.byType(Checkbox).at(0));
+    await tester.pump();
+    expect(
+      tester.getSemantics(find.byType(TextButton)),
+      matchesSemantics(
+        label: 'Recomeçar',
+        hint: 'Desmarca todos os ingredientes e passos',
+        isButton: true,
+        hasTapAction: true,
+        isFocusable: true,
+        hasEnabledState: true,
+        isEnabled: true,
+        hasFocusAction: true,
+      ),
+    );
+    await esperarIo(tester);
+    semantics.dispose();
+  });
+
+  testWidgets('M1: faixa em uma linha com fonte normal num celular de 360dp', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 1600));
+    await tester.pumpWidget(MaterialApp(
+      home: RecipeDetailsPage(title: 'Bolo', imageUrl: '', ingredients: const [], instructions: const [], recipeId: id),
+    ));
+    await esperarIo(tester);
+    await tester.tap(find.byType(Checkbox).at(0));
+    await tester.pump();
+    final texto = tester.getCenter(find.text('Ingredientes: 1 de 2 · Passos: 0 de 2'));
+    final botao = tester.getCenter(find.text('Recomeçar'));
+    expect((texto.dy - botao.dy).abs(), lessThan(4));
+    await esperarIo(tester);
+  });
+
+  testWidgets('M3: fonte em 200% não estoura e o botão mantém 48dp', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 2400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(MaterialApp(
+      home: MediaQuery(
+        data: const MediaQueryData(size: Size(360, 2400), textScaler: TextScaler.linear(2.0)),
+        child: RecipeDetailsPage(title: 'Bolo', imageUrl: '', ingredients: const [], instructions: const [], recipeId: id),
+      ),
+    ));
+    await esperarIo(tester);
+    await tester.tap(find.byType(Checkbox).at(0));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    final tamanho = tester.getSize(find.byType(TextButton));
+    expect(tamanho.height, greaterThanOrEqualTo(48));
+    // Botão embaixo do texto
+    expect(tester.getCenter(find.text('Recomeçar')).dy,
+        greaterThan(tester.getCenter(find.textContaining('Ingredientes: 1 de 2')).dy));
+    await esperarIo(tester);
+  });
+
+  testWidgets('A1: voltar fecha o aviso de Desfazer', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Builder(
+        builder: (context) => TextButton(
+          onPressed: () => Navigator.push(context, MaterialPageRoute<void>(
+            builder: (_) => RecipeDetailsPage(title: 'Bolo', imageUrl: '', ingredients: const [], instructions: const [], recipeId: id),
+          )),
+          child: const Text('abrir'),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('abrir'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await esperarIo(tester);
+    await tester.tap(find.byType(Checkbox).at(0));
+    await tester.pump();
+    await tester.tap(find.text('Recomeçar'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Desfazer'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('abrir'), findsOneWidget);
+    expect(find.text('Desfazer'), findsNothing);
+    await esperarIo(tester);
   });
 }
