@@ -189,7 +189,14 @@ class _CadastroState extends State<Cadastro> {
   // celulares Android que finalizam apps em background: 
   Future<void> _recuperarDeLostData() async {
     final picker = ImagePicker();
-    final response = await picker.retrieveLostData();
+    final LostDataResponse response;
+    try {
+      response = await picker.retrieveLostData();
+    } catch (e) {
+      // BUG-L30: best-effort, como o rascunho; falha aqui não pode travar o cadastro
+      debugPrint('retrieveLostData: ${e.runtimeType}');
+      return;
+    }
     if (response.isEmpty) {
       return;
     }

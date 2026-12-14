@@ -26,6 +26,7 @@ LocalRecipeInterpreter _em({
     ));
 
 void main() {
+  _l29NoPreparo();
   group('BUG-L20/L21 reteste: fogo do passo certo (RN-003, P4)', () {
     const passos = [
       'Refogue a cebola em fogo médio.',
@@ -166,7 +167,7 @@ void main() {
         final r = ing().interpret(fala);
         expect(r.action, isNot('next_step'));
         expect(r.mode, isNot(RecipeAssistantModes.passos));
-      }, skip: 'BUG-L26 (MÉDIO): pergunta fora do preparo ainda muda o modo');
+      });
     }
 
     // BUG-L27 (MÉDIO, já registrado em REGRAS.md como "Falta" da P16):
@@ -176,7 +177,7 @@ void main() {
       expect(r.responseText, contains('Misture tudo'));
       expect(r.stepIndex, 0);
       expect(r.mode, isNot(RecipeAssistantModes.passos));
-    }, skip: 'BUG-L27 (MÉDIO): vai ao passo 2 e muda para o modo passos');
+    }); // BUG-L27 corrigido em 09c3d44
 
     // BUG-L28 (BAIXO, lacuna já registrada em REGRAS.md P26): fora do preparo,
     // "lê o próximo" lê o passo 2 (atual + 1) em vez do passo 1; separando
@@ -185,11 +186,22 @@ void main() {
       final r = ing().interpret('lê o próximo');
       expect(r.responseText, isNot(contains('Leve ao forno')));
       expect(r.mode, isNot(RecipeAssistantModes.passos));
-    }, skip: 'BUG-L28 (BAIXO): lê o passo 2; aguarda o analista (próximo ingrediente ou passo 1?)');
+    }); // BUG-L28 corrigido em 09c3d44 (lê o passo 1)
 
     test('BUG-L29 "o que vem em seguida?" fora do preparo é entendido', () {
       final r = _em(modo: null).interpret('o que vem em seguida?');
       expect(r.action, isNot('general'));
-    }, skip: 'BUG-L29 (BAIXO): cai no "não entendi"');
+    });
+  });
+}
+
+// BUG-L29 no preparo: "o que vem em seguida?" avança (P16)
+void _l29NoPreparo() {
+  test('BUG-L29 no preparo: "o que vem em seguida?" avança', () {
+    final r = LocalRecipeInterpreter(RecipeAssistantService.buildContext(
+      title: 'T', ingredients: const ['x'], instructions: const ['A.', 'B.', 'C.'],
+      currentStepIndex: 0, mode: RecipeAssistantModes.passos,
+    )).interpret('o que vem em seguida?');
+    expect(r.stepIndex, 1);
   });
 }

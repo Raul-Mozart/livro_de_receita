@@ -1,5 +1,31 @@
 # Relatório de testes — Livro de receitas
 
+## 2026-12-13 (5a rodada) · Testador · reteste ce0b74c (BUG-L20..L24, A2, M4) — base a9ab196, HEAD final 09c3d44
+
+**Escopo:** `local_recipe_interpreter.dart` (L20 intensidade no `_temperatureAnswer`, L21 passo de forno, L22 aviso duplicado no `_explainStep`, L23 perguntas fora do preparo, L24 `_wantsReadOther`, termos novos do `_cookingNote`), `cadastro_page.dart` (A2, M4, texto do rascunho, SnackBars), `quantidade.dart`, `backend/src/prompt.js` l.10/l.24. Durante a rodada o agente principal commitou 4956349 e 09c3d44 (L27/L28 abaixo, M4 do rascunho recuperado); a suíte final roda sobre 09c3d44 + testes novos.
+
+**Comandos e resultado (final):**
+- `flutter analyze` → No issues found.
+- `flutter test --reporter failures-only` → **+360, ~8 ignorados, 0 falhas** (eram +302 ~4 em ce0b74c; +58 novos).
+- `cd backend; npm test` → **61/61**. Na 1a execução, `contract-rn005.test.js` falhou inteiro (regex do S-04 com U+2028 literal no commit ce0b74c); corrigido pelo agente principal em 09c3d44.
+- Cobertura: não medida.
+
+**Testes criados:**
+- `test/assistente_reteste_ce0b74c_test.dart`: fogo com "médio/alto/abaixar/diminuo/forte" nos 4 tipos de passo (L20/L21); "qual a temperatura?"; aviso uma vez em carne/frango moído, suíno, asas, microondas, "explica o próximo"/"lê o anterior" (L22); sem aviso em canela/pimenta moída, água fervendo, peixe; "me lê o próximo", "fala pra mim o próximo passo", "leia a próxima etapa" (L24); limites P17 com o texto novo; P25 ("qual o próximo?" separando = próximo ingrediente); L23 com passo concluído.
+- `test/cadastro_reteste_ce0b74c_test.dart`: A2 (nome vazio/só espaços → erro, diálogo aberto, foco no nome; Editar Ingrediente idem); M4 (vazio/só espaços + Galeria não grava; nome com emoji grava; recuperado e esvaziado é apagado; mantido pelo voltar não é apagado); corpo do "Continuar o rascunho?" com nome, sem nome e nome não-texto; SnackBar da galeria sem texto da exceção.
+
+**Bugs anteriores corrigidos (reteste OK):** BUG-L20, L21, L22, L23, L24 (testes ativos e passando). BUG-L27 e BUG-L28 (achados nesta rodada) corrigidos em 09c3d44 e com teste ativo.
+
+**Achados:**
+- **BUG-L26 · MÉDIO** · `assistente_reteste_ce0b74c_test.dart` grupo BUG-L23 (skip). Separando ingredientes, "qual a próxima etapa?" e "qual o passo seguinte?" → `next_step`, modo vira `passos`. Esperado (RN-005, P16): fora do preparo, pergunta só lê o passo, sem mudar o modo. Causa: o regex novo do `_navigationIntent` exige `qual (e )?(o )?(proximo|proxima) (passo|etapa)`: não aceita o artigo "a" nem "passo seguinte". Sugestão: `qual (e )?(o |a )?((proxim[oa]) (passo|etapa)|(passo|etapa) seguinte)`.
+- **BUG-L27 · MÉDIO** (corrigido em 09c3d44) · receita aberta sem modo, "qual o próximo?" ia ao passo 2 e mudava para `passos`, pulando o passo 1.
+- **BUG-L28 · BAIXO** (corrigido em 09c3d44) · fora do preparo, "lê o próximo" lia o passo 2. Observação para o analista: separando ingredientes, "lê o próximo"/"fala o anterior" respondem sobre passos ("Você está no primeiro passo...") enquanto "qual o próximo?" é ingrediente (P25); confirmar se é o esperado.
+- **BUG-L29 · BAIXO** · skip. "o que vem em seguida?" (fora e dentro do preparo) cai em `general` ("não entendi"). Sugestão: incluir `o que vem (depois|em seguida)` nos dois ramos.
+- **BUG-L30 · BAIXO** (anterior a ce0b74c) · `cadastro_reteste_ce0b74c_test.dart` (skip). `_recuperarDeLostData` chama `retrieveLostData()` sem try/catch: `PlatformException` ao abrir o cadastro vira erro não tratado. Sugestão: envolver em try/catch (best-effort, como o rascunho).
+- Nota de documentação: REGRAS.md P17 ainda cita "Este é o primeiro passo, não há anterior."; o app usa "Você está no primeiro passo, não tem passo antes dele." (TEXTOS.md). Alinhar o texto da regra.
+
+**Riscos sem cobertura:** paridade do `SYSTEM_PROMPT` l.24 (fora do preparo só lê) só verificável com a IA real; `_cookingNote` tem falsos positivos aceitos ("Sirva a coxa assada fria" recebe aviso); `_ingredienteValido` com foco só verificado no Adicionar; câmera (mesmo caminho da galeria) sem teste próprio.
+
 ## 2026-12-13 (4a rodada) · Testador · diálogos do cadastro só fecham pelos botões (árvore de trabalho sobre ac1736b)
 
 **Escopo:** `lib/pages/cadastro_page.dart` `_abrirDialogo` (`barrierDismissible: false` + `PopScope(canPop: false)`) e `scrollable: true` nos diálogos Editar Ingrediente, Editar Passo e Importar receita (este último entrou na árvore durante a rodada). Bug do dono: tocar fora do diálogo fechava e apagava o texto digitado.

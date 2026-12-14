@@ -221,6 +221,7 @@ void main() {
   group('SnackBar da galeria sem detalhe técnico', () {
     testWidgets('falha do seletor: mensagem amigável, sem texto da exceção', (tester) async {
       messenger.setMockMethodCallHandler(imagePicker, (call) async {
+        if (call.method == 'retrieve') return null; // lost data na abertura
         throw PlatformException(code: 'no_access', message: 'segredo-tecnico-xyz');
       });
       await abrir(tester, pasta());
@@ -229,6 +230,15 @@ void main() {
       expect(find.textContaining('segredo-tecnico-xyz'), findsNothing);
       expect(find.textContaining('PlatformException'), findsNothing);
     });
+
+    // BUG-L30 (BAIXO, anterior a ce0b74c): _recuperarDeLostData sem try/catch
+    testWidgets('BUG-L30 falha do retrieveLostData ao abrir não vaza exceção', (tester) async {
+      messenger.setMockMethodCallHandler(imagePicker, (call) async {
+        throw PlatformException(code: 'no_access', message: 'falha');
+      });
+      await abrir(tester, pasta());
+      expect(find.text('Cadastro'), findsOneWidget);
+    }); // BUG-L30 corrigido
   });
 }
 

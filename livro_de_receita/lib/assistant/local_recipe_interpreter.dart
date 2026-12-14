@@ -2432,7 +2432,7 @@ class LocalRecipeInterpreter {
     // P16 (ALTO-1): fora do preparo, "o que faço depois/em seguida?" só lê o
     // passo (o 1º do preparo enquanto nenhum foi concluído) e não move
     if (!_cooking &&
-        u.has(r'o que (eu )?(faco|fazer|faz|vou fazer|tenho que fazer|preciso fazer|devo fazer) (depois|em seguida)|o que fazer (depois|em seguida)|qual (e )?(o )?(proximo|proxima) (passo|etapa)|o que (vem|tem) depois')) {
+        u.has(r'o que (eu )?(faco|fazer|faz|vou fazer|tenho que fazer|preciso fazer|devo fazer) (depois|em seguida)|o que fazer (depois|em seguida)|qual (e )?(o |a )?((proxim[oa]) (passo|etapa)|(passo|etapa) seguinte)|o que (vem|tem) (depois|em seguida)')) {
       return _readStep(ctx.instructionChecked.contains(true) ? _currentStep : 0);
     }
     final shortAndNow = RecipeLanguage.re(r'^(e )?(agora|e agora|e ai|e dai|e depois|depois|e entao|e o resto)$').hasMatch(u.text) ||
@@ -2442,7 +2442,7 @@ class LocalRecipeInterpreter {
       r'passo atual|etapa atual|em que (passo|etapa|parte)|em qual (passo|etapa|parte)|onde (eu )?(estou|estamos|parei|paramos|a gente parou|a gente esta)|qual (e )?(o )?passo( agora| atual)?$|qual (e )?a (etapa|parte)( agora| atual)?$|o que (eu )?(faco|devo fazer|tenho que fazer|preciso fazer|vou fazer|e para fazer|era para fazer|eu faco|faz|fazer)\b(?! (com|depois|em seguida|quando|antes))|o que fazer agora|qual e a (etapa|parte) agora|qual (e )?(o )?(passo|etapa) (que )?(eu )?(estou|estamos|a gente esta)|lembra (para mim |me )?(o passo|o que|qual)|me lembra|me perdi|estou perdid[oa]|(faco|fazer|faz) o que( agora)?$',
     );
     final wantsNext = !wantsCurrent && (shortAndNow || u.has(
-      r'proximo|proxima|seguinte|avanca|avancar|avance|adiante|segue|seguir|siga|continua|continuar|continue|prossiga|prosseguir|pode ir|vai em frente|vai la|manda o proximo|manda ver|depois disso|o que vem depois|que vem depois|o que tem depois|vem o que|pula|pular|pule|passa para o|passar para o|bora para o|vamos para o|next|e depois',
+      r'proximo|proxima|seguinte|avanca|avancar|avance|adiante|segue|seguir|siga|continua|continuar|continue|prossiga|prosseguir|pode ir|vai em frente|vai la|manda o proximo|manda ver|depois disso|o que vem depois|o que vem em seguida|que vem depois|o que tem depois|vem o que|pula|pular|pule|passa para o|passar para o|bora para o|vamos para o|next|e depois',
     ) ||
         // P16: durante o preparo, "o que faço depois?" avança
         _cooking &&
