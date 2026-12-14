@@ -51,6 +51,23 @@ class FakeAuthService implements AuthService {
     chamadas.add('signOut');
     emitir(null);
   }
+
+  // Falhas próprias da exclusão de conta (RN-025)
+  AuthFailure? falhaReautenticacao;
+  AuthFailure? falhaExclusao;
+
+  @override
+  Future<void> reauthenticate(String password) async {
+    chamadas.add('reauth:$password');
+    if (falhaReautenticacao != null) throw falhaReautenticacao!;
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    chamadas.add('deleteAccount');
+    if (falhaExclusao != null) throw falhaExclusao!;
+    emitir(null);
+  }
 }
 
 // Repositório sobre o Firestore falso, sem gravações pendentes

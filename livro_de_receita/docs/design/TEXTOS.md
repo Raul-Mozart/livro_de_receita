@@ -44,6 +44,33 @@
 ## Categoria no cadastro (RN-020)
 - Rótulo "Categoria"; dica "Selecione uma categoria"; erro "Escolha a categoria da receita."
 
+## Excluir conta (RN-025 · parecer jurídico 2026-12-13, item A · layout em `TELA-EXCLUIR-CONTA.md`)
+| Elemento | Texto |
+|---|---|
+| Item do menu da conta | Excluir conta |
+| AppBar da tela | Excluir conta |
+| Título | Excluir sua conta? |
+| Abertura da lista | Isto apaga para sempre: |
+| Item 1 | todas as suas receitas, na nuvem e neste celular; |
+| Item 2 | as fotos das receitas guardadas no app (as fotos da galeria do celular não são apagadas); |
+| Item 3 | o rascunho, as unidades salvas e o progresso do preparo; |
+| Item 4 | sua conta (e-mail e senha). |
+| Aviso 1 | Alterações que ainda não foram enviadas à nuvem também se perdem. |
+| Aviso 2 | Se a conta estiver aberta em outro celular, ele sai da conta e apaga as receitas guardadas nele quando se conectar à internet. |
+| Destaque | Não é possível desfazer. |
+| Cópia (só com e-mail definido) | Quer uma cópia das suas receitas antes? Peça por e-mail: {email} |
+| Link (só com URL definida) | O que acontece com os meus dados |
+| Campo | Digite sua senha para confirmar |
+| Tooltip do olho | Mostrar senha · Esconder senha |
+| Botões | Excluir conta (destrutivo, `colorScheme.error`) · Cancelar |
+| Carregando | Excluindo sua conta… Não feche o app. |
+| Sem internet | Excluir a conta precisa de internet. Conecte-se e tente de novo. |
+| Senha errada | Senha incorreta. |
+| Muitas tentativas | Muitas tentativas. Aguarde alguns minutos e tente de novo. |
+| Falha no meio | Não foi possível concluir a exclusão. Tente de novo. |
+| Sucesso (no login) | Sua conta foi excluída. |
+- Não usar "Tem certeza?" nem exclamação; o botão repete o verbo do título ("Excluir conta"), nunca "OK"/"Sim".
+
 ## Assistente (falas em voz alta · RN-002, RN-003, RN-004, RN-005)
 | Situação | Fala |
 |---|---|

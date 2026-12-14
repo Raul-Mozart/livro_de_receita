@@ -5,9 +5,11 @@ final RegExp _emailValido = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
 // Tela de entrada: login, criação de conta e recuperação de senha por e-mail
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key, required this.auth});
+  const LoginPage({super.key, required this.auth, this.aviso});
 
   final AuthService auth;
+  // Aviso fixo acima do formulário (RN-025: "Sua conta foi excluída.")
+  final ValueNotifier<String?>? aviso;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -45,6 +47,7 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _enviar() async {
+    widget.aviso?.value = null;
     if (_enviando || !_formKey.currentState!.validate()) return;
     setState(() {
       _enviando = true;
@@ -143,8 +146,30 @@ class _LoginPageState extends State<LoginPage> {
                       style: TextStyle(color: Colors.grey.shade700, fontSize: 15),
                     ),
                     const SizedBox(height: 24),
+                    if (widget.aviso != null)
+                      ValueListenableBuilder<String?>(
+                        valueListenable: widget.aviso!,
+                        builder: (context, aviso, _) {
+                          if (aviso == null) return const SizedBox.shrink();
+                          final cores = Theme.of(context).colorScheme;
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: Semantics(
+                              liveRegion: true,
+                              child: Card(
+                                color: cores.secondaryContainer,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(12),
+                                  child: Text(aviso, style: TextStyle(color: cores.onSecondaryContainer)),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
                     TextFormField(
                       controller: _emailController,
+                      onChanged: (_) => widget.aviso?.value = null,
                       decoration: _decoracao('E-mail', Icons.email_outlined),
                       keyboardType: TextInputType.emailAddress,
                       autofillHints: const [AutofillHints.email],
@@ -154,6 +179,7 @@ class _LoginPageState extends State<LoginPage> {
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: _senhaController,
+                      onChanged: (_) => widget.aviso?.value = null,
                       decoration: _decoracao(
                         'Senha',
                         Icons.lock_outline,

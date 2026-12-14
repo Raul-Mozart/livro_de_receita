@@ -39,6 +39,26 @@ String mensagemErroAuth(String code) {
   }
 }
 
+// RN-025: mensagens da exclusão de conta
+const String msgExclusaoSemInternet = 'Excluir a conta precisa de internet. Conecte-se e tente de novo.';
+const String msgExclusaoFalhou = 'Não foi possível concluir a exclusão. Tente de novo.';
+
+// Confirmação de senha antes de excluir a conta: a mensagem fala só da senha
+String mensagemErroReautenticacao(String code) {
+  switch (code) {
+    case 'wrong-password':
+    case 'invalid-credential':
+    case 'INVALID_LOGIN_CREDENTIALS':
+      return 'Senha incorreta.';
+    case 'too-many-requests':
+      return 'Muitas tentativas. Aguarde alguns minutos e tente de novo.';
+    case 'network-request-failed':
+      return msgExclusaoSemInternet;
+    default:
+      return msgExclusaoFalhou;
+  }
+}
+
 // Login do app (o Firebase fica atrás desta interface para os testes de tela)
 abstract class AuthService {
   // UID do usuário conectado; null quando ninguém está conectado
@@ -53,6 +73,12 @@ abstract class AuthService {
   Future<void> sendPasswordReset(String email);
 
   Future<void> signOut();
+
+  // Confirma a senha da conta conectada no servidor (RN-025, antes de excluir)
+  Future<void> reauthenticate(String password);
+
+  // Exclui a conta conectada; só depois de apagar as receitas (RN-025)
+  Future<void> deleteAccount();
 }
 
 class FirebaseAuthService implements AuthService {
@@ -84,15 +110,42 @@ class FirebaseAuthService implements AuthService {
   @override
   Future<void> signOut() => _auth.signOut();
 
-  Future<void> _run(Future<Object?> Function() action) async {
+  @override
+  Future<void> reauthenticate(String password) {
+    final user = _auth.currentUser;
+    final email = user?.email;
+    if (user == null || email == null) throw const AuthFailure(msgExclusaoFalhou);
+    return _run(
+      () => user.reauthenticateWithCredential(EmailAuthProvider.credential(email: email, password: password)),
+      mensagem: mensagemErroReautenticacao,
+      msgTimeout: msgExclusaoSemInternet,
+    );
+  }
+
+  @override
+  Future<void> deleteAccount() {
+    final user = _auth.currentUser;
+    if (user == null) throw const AuthFailure(msgExclusaoFalhou);
+    return _run(
+      user.delete,
+      mensagem: (code) => code == 'network-request-failed' ? msgExclusaoSemInternet : msgExclusaoFalhou,
+      msgTimeout: msgExclusaoFalhou,
+    );
+  }
+
+  Future<void> _run(
+    Future<Object?> Function() action, {
+    String Function(String code) mensagem = mensagemErroAuth,
+    String msgTimeout = 'O servidor não respondeu. Confira a internet e tente de novo.',
+  }) async {
     try {
       await action().timeout(timeout);
     } on FirebaseAuthException catch (e) {
       // Só o código no log (a mensagem do Firebase pode conter o e-mail)
       debugPrint('Firebase Auth: falha (${e.code})');
-      throw AuthFailure(mensagemErroAuth(e.code));
+      throw AuthFailure(mensagem(e.code));
     } on TimeoutException {
-      throw const AuthFailure('O servidor não respondeu. Confira a internet e tente de novo.');
+      throw AuthFailure(msgTimeout);
     }
   }
 }

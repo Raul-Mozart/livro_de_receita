@@ -4,6 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:livro_de_receita/data/auth_service.dart';
 import 'package:livro_de_receita/pages/login_page.dart';
 
+// Aviso fixo mostrado no login até a pessoa começar a digitar (ex.: "Sua conta foi
+// excluída.", RN-025). Fica fora do AuthGate porque a conta some antes de a tela
+// de exclusão terminar.
+final ValueNotifier<String?> avisoDoLogin = ValueNotifier<String?>(null);
+
 // Mostra a tela de login sem usuário conectado e a tela inicial com usuário conectado.
 // A sessão fica salva no aparelho: depois do 1º login o app abre direto, mesmo sem internet.
 class AuthGate extends StatefulWidget {
@@ -77,7 +82,7 @@ class _AuthGateState extends State<AuthGate> {
         ),
       );
     }
-    if (uid == null) return LoginPage(auth: widget.auth);
+    if (uid == null) return LoginPage(auth: widget.auth, aviso: avisoDoLogin);
     // Chave por usuário: trocar de conta recria a tela inicial com os dados do novo usuário
     return KeyedSubtree(key: ValueKey(uid), child: widget.home);
   }

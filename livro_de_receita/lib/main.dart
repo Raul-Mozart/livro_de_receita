@@ -3,12 +3,14 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart' as dotenv;
 import 'package:livro_de_receita/data/auth_service.dart';
+import 'package:livro_de_receita/data/exclusao_conta.dart';
 import 'package:livro_de_receita/data/firebase_setup.dart';
 import 'package:livro_de_receita/data/receita_repository.dart';
 import 'package:livro_de_receita/widgets/appbar_customizado.dart';
 import 'package:livro_de_receita/widgets/auth_gate.dart';
 import 'package:livro_de_receita/pages/cadastro_page.dart';
 import 'package:livro_de_receita/pages/categoria_page.dart';
+import 'package:livro_de_receita/pages/excluir_conta_page.dart';
 import 'package:livro_de_receita/pages/recipe_details_page.dart';
 import 'package:livro_de_receita/widgets/recipe_image_widget.dart';
 import 'package:livro_de_receita/models/receita.dart';
@@ -174,6 +176,19 @@ class _LivroDeReceitas extends State<LivroDeReceitas> {
     }
   }
 
+  // RN-025: tela de exclusão de conta
+  void _abrirExcluirConta() {
+    final auth = widget.auth;
+    if (auth == null) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ExcluirContaPage(
+          exclusao: ExclusaoDeConta(auth: auth, repositorio: ReceitaRepository.atual),
+        ),
+      ),
+    );
+  }
+
   // Sai da conta; avisa se ainda há alterações que não chegaram à nuvem
   Future<void> _sair() async {
     final auth = widget.auth;
@@ -260,6 +275,7 @@ class _LivroDeReceitas extends State<LivroDeReceitas> {
         aoCriarReceita: _carregarReceitas,
         emailUsuario: widget.auth?.currentEmail,
         aoSair: widget.auth == null ? null : _sair,
+        aoExcluirConta: widget.auth == null ? null : _abrirExcluirConta,
       ),
       body:
           // Estado 1: Carregando dados

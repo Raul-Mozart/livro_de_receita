@@ -188,6 +188,29 @@ class ReceitaRepository {
     }
   }
 
+  // RN-025: apaga todas as receitas da conta e ESPERA a confirmação do servidor
+  // (a conta só pode ser excluída depois). Devolve as fotos locais dessas receitas.
+  // Sem conexão: FirebaseException(unavailable) ou TimeoutException; nada fica pela metade
+  // que uma nova tentativa não termine.
+  Future<List<String>> excluirTodasNoServidor({Duration timeout = const Duration(seconds: 30)}) async {
+    // Receita criada offline e ainda não enviada também precisa sair da nuvem
+    if (!await waitForPendingWrites(timeout: timeout)) throw TimeoutException('gravações pendentes');
+    final snap = await _receitas.get(const GetOptions(source: Source.server)).timeout(timeout);
+    final fotos = <String>[];
+    final docs = snap.docs;
+    // Lote do Firestore aceita até 500 operações
+    for (var i = 0; i < docs.length; i += 400) {
+      final lote = _firestore.batch();
+      for (final doc in docs.skip(i).take(400)) {
+        final imagem = doc.data()['imagem'];
+        if (imagem is String && isFotoLocal(imagem)) fotos.add(imagem);
+        lote.delete(doc.reference);
+      }
+      await lote.commit().timeout(timeout);
+    }
+    return fotos;
+  }
+
   // Espera o envio do que está pendente; false se não terminou no prazo (ex.: sem internet)
   Future<bool> waitForPendingWrites({Duration timeout = const Duration(seconds: 5)}) async {
     try {

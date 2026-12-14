@@ -9,6 +9,8 @@ class AppbarCustomizado extends StatelessWidget implements PreferredSizeWidget {
   // Menu da conta (só na tela inicial): e-mail conectado e opção de sair
   final String? emailUsuario;
   final VoidCallback? aoSair;
+  // RN-025: abre a tela de exclusão de conta (mesma condição de aoSair)
+  final VoidCallback? aoExcluirConta;
 
   // Construtor
   const AppbarCustomizado({
@@ -18,6 +20,7 @@ class AppbarCustomizado extends StatelessWidget implements PreferredSizeWidget {
     this.aoCriarReceita,
     this.emailUsuario,
     this.aoSair,
+    this.aoExcluirConta,
   });
 
   @override
@@ -68,6 +71,7 @@ class AppbarCustomizado extends StatelessWidget implements PreferredSizeWidget {
             tooltip: 'Conta',
             onSelected: (opcao) {
               if (opcao == 'sair') aoSair!();
+              if (opcao == 'excluir') aoExcluirConta?.call();
             },
             itemBuilder: (context) => [
               if (emailUsuario != null)
@@ -88,6 +92,19 @@ class AppbarCustomizado extends StatelessWidget implements PreferredSizeWidget {
                   ],
                 ),
               ),
+              if (aoExcluirConta != null) ...[
+                const PopupMenuDivider(),
+                PopupMenuItem<String>(
+                  value: 'excluir',
+                  child: Row(
+                    children: [
+                      Icon(Icons.delete_forever, size: 20, color: Theme.of(context).colorScheme.error),
+                      const SizedBox(width: 8),
+                      Text('Excluir conta', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                    ],
+                  ),
+                ),
+              ],
             ],
           ),
       ],
