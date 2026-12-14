@@ -1,5 +1,49 @@
 # Histórico de testes (rodadas antigas)
 
+## 2026-12-13 (4a rodada) · Testador · diálogos do cadastro só fecham pelos botões (árvore de trabalho sobre ac1736b)
+
+**Escopo:** `lib/pages/cadastro_page.dart` `_abrirDialogo` (`barrierDismissible: false` + `PopScope(canPop: false)`) e `scrollable: true` nos diálogos Editar Ingrediente, Editar Passo e Importar receita (este último entrou na árvore durante a rodada). Bug do dono: tocar fora do diálogo fechava e apagava o texto digitado.
+
+**Comandos e resultado:**
+- `flutter test test/dialogo_so_fecha_pelos_botoes_test.dart` → **10/10** (rodado 3x seguidas, estável).
+- `flutter test --reporter failures-only` → **+152, ~3 ignorados, 0 falhas** (eram 144; +8 novos).
+- `flutter analyze test/dialogo_so_fecha_pelos_botoes_test.dart` → No issues found. Cobertura: não medida.
+- Observação: a 1a execução do arquivo deu 8 falhas (diálogo ausente após toque fora) porque `cadastro_page.dart` estava sendo editado ao mesmo tempo (entrada do `scrollable: true`); não se repetiu em 4 execuções seguintes nem na suíte inteira.
+
+**Testes criados** (`test/dialogo_so_fecha_pelos_botoes_test.dart`, além dos 2 do agente principal para Adicionar Ingrediente/Passo):
+- Editar Ingrediente: toque fora e "voltar" (`handlePopRoute`) não fecham e o texto (com acento e emoji) fica; Cancelar fecha sem alterar o item; Salvar fecha e aplica.
+- Editar Passo: idem (Cancelar mantém o passo original; Salvar troca a descrição).
+- Importar receita: texto de várias linhas preservado após toque fora e "voltar"; Cancelar fecha sem importar (título e passo não aparecem); Importar fecha e aplica título e passo.
+- "Voltar" da tela de cadastro (aberta por `Navigator.push`, sem diálogo): volta para a tela anterior; continua voltando depois de abrir e cancelar um diálogo (o `PopScope` fica só na rota do diálogo).
+
+**Achados:** nenhum CRÍTICO/ALTO/MÉDIO.
+- BAIXO (UX, para o designer-ux): com o "voltar" bloqueado, o diálogo não dá retorno nenhum (nem vibração/aviso); o usuário pode achar que o botão travou. Sugestão: `onPopInvokedWithResult` mostrando dica curta ("Use Cancelar para fechar") ou aceitar o "voltar" como Cancelar quando o campo estiver vazio.
+- BAIXO (pré-existente, não regressão): Salvar em Editar Ingrediente/Passo com o nome/descrição vazio não faz nada e não avisa; os `TextEditingController` dos diálogos não recebem `dispose()`.
+
+**Bugs anteriores corrigidos (reteste OK):** bug do dono (toque fora apagava o texto) coberto nos 5 diálogos do cadastro.
+
+**Riscos sem cobertura:** gesto de "voltar preditivo" do Android 14+ e teclado físico (Esc) só no aparelho; botão "Colar" do Importar (Clipboard) sem teste; demais `showDialog` do app fora do `cadastro_page.dart` continuam fecháveis por toque fora (não fazem parte do escopo).
+
+## 2026-12-13 (3a rodada) · Testador · reteste BUG-M4-07, 08, 10, 11, 13 + sonda das 4 mudanças (árvore de trabalho sobre 9bc3f74)
+
+**Escopo:** `lib/assistant/local_recipe_interpreter.dart` (md5 `7f74abee…`): `_foodSafetyIntent` ("dura" só com contexto de conservação, gatilho presente num passo → fluxo normal, "estraga" fora), `_genericVerb` sem bater/mexer/cozinhar, `_timeAnswer` (palavra de conteúdo sem passo/título → "A receita não informa esse tempo.", média), `_timePattern` com dias; `_stepReferenceIntent`, ramo "total", `isPreheat`.
+
+**Comandos e resultado:**
+- `flutter test --reporter failures-only` → **+131, ~14 ignorados, 0 falhas** (3 antigos: M4-09, M4-12 x2; 11 novos: M4-14/15/16). Os 11 novos falham com `--run-skipped` (confirmado `[E]`).
+- `flutter analyze` → No issues found. `cd backend; npm test` → 58/58.
+- Cobertura: não medida.
+- Sonda comparativa (1.404 respostas, mesmas da 2a rodada): 231 mudaram, todas fora do preparo; 205 viraram "A receita não informa esse tempo." Sonda dirigida: 87 (probe2) + 30 (probe3) + 98 falas novas (sinônimos de processo/utensílio, ingrediente, "dura", "quantos dias").
+
+**Bugs anteriores corrigidos (reteste OK):** BUG-M4-07, 08, 10, 11 e 13 (testes ativos e passando; conferidos também na sonda: "quanto tempo bato/bate?" no pudim → passo 2 sem tempo; recusas indevidas de fermentar/reaquecer/sobras/estraga sumiram; "quanto tempo fermenta?" → 2 dias; "quanto tempo dura o cozimento do arroz?" → 20 min). RN-005 na sonda: "o que é / qual é / como é o passo N?", "passo 3?", "me diz o passo 3" → explain_step sem mover; "vai para o passo 3?" move. M4-09 e M4-12 seguem abertos (BAIXO, backlog).
+
+**Achados novos:**
+- **BUG-M4-14 · MÉDIO · regressão da correção do M4-08** · grupo `BUG-M4-14`. Fora do preparo, pergunta legítima com palavra que não está literalmente no passo cai em "A receita não informa esse tempo." (0,6; sem IA o usuário ouve uma resposta falsa). Exemplos: bolo `Leve ao forno por 40 minutos.` → "quanto tempo asso?", "quanto tempo asso o bolo?", "pra dourar?", "até crescer?", "a massa leva?" (antes: 40 min, alta; também em `ovenPre`, `ovenPre2`, `onlyPre`); `Cozinhe na pressão por 30 minutos.` → "no fogo?", "fervendo?", "de panela?"; `Frite por 5 minutos.` → "no óleo?"; `Leve à geladeira por 4 horas.` → "pra gelar?", "pra firmar?", "no refrigerador?"; Ensopado `Cozinhe por 30 minutos.` → "a batata leva?" (ingrediente). Regra: RN-003 (a receita informa o tempo). Causa: (1) "asso" fora do regex do forno (`forno|assar|asse|assando|assa`); (2) o filtro `unmatched` trata qualquer palavra de conteúdo ausente dos passos como "outra coisa", inclusive sinônimos de processo/utensílio e ingredientes. Sugestão: incluir `ass[aeo]\w*` no gatilho do forno; ignorar no `unmatched` as palavras dos ingredientes e uma lista de sinônimos de preparo (fogo, panela, pressão, óleo, ferv\w*, dour\w*, cresc\w*, gel\w*, firm\w*, refrigerador, massa); ou inverter a lógica: "não informa" só quando a fala cita um processo/lugar conhecido (geladeira, congelador, esfriar, descansar, apurar, marinar, gelar...) que nenhum passo tem. Controle ativo mantido: bolo sem geladeira, "quanto tempo deixo na geladeira?" segue sem os 40 min.
+- **BUG-M4-15 · MÉDIO** · grupo `BUG-M4-15`. `Refogue o alho. / Cozinhe o arroz por 20 minutos. / Leve à geladeira por 2 horas.`: "quanto tempo dura a receita?" fora do preparo → "A receita não informa esse tempo."; cozinhando no passo 2 → só o tempo do passo atual. Esperado: total (2 horas e 20 minutos). "dura quanto o forno?" com `Asse por 30 minutos.` → "A receita não informa a temperatura." Regra: RN-002. Causa: "dura" não está no `_genericVerb` (conta como palavra sem passo) nem no regex do ramo "total" (`receita (leva|demora)`); "dura quanto o forno" cai no ramo de temperatura. Sugestão: `dura\w*` no `_genericVerb`, `receita (leva|demora|dura)` e `dura (a receita|tudo)` no ramo total; "dura quanto" como pergunta de tempo.
+- **BUG-M4-16 · MÉDIO** · grupo `BUG-M4-16`. Ingredientes com `fermento`, passo `Deixe a massa fermentar por 2 dias.`: "quantos dias a massa fermenta?" e "quantos dias fica fermentando?" → `ingredient_info` alta "A receita não diz a quantidade exata de fermento." (não vai para a IA). Regra: RN-002. Causa: "quantos dias" não é reconhecido como pergunta de tempo (só "quanto tempo/quantos minutos/quantas horas"); "quantos" + "fermenta" ≈ fermento vira pergunta de quantidade. Sugestão: tratar `quantos dias|quantas semanas` como pergunta de tempo antes da de quantidade.
+- **BAIXO (sem teste, para o backlog):** (a) "quanto tempo o feijão leva?" (título Feijão, `Lave o feijão. / Cozinhe na pressão por 30 minutos.`) e "o frango leva?" (`Corte o frango.`) → "não informa um tempo para o passo 1" em vez de 30 min: o passo que só cita o alimento ganha do passo que tem o tempo. (b) Cozinhando no passo 3 do pão (`Deixe a massa crescer por 1 hora. / Asse por 30 minutos.`): "quanto tempo fermenta?" → "Neste passo são 30 minutos" (sinônimo fermentar/crescer); "a massa descansa?" → passo 1 "Sove a massa" (empate vai para o primeiro). (c) Receita de calda/macarrão: "quanto tempo cozinha o arroz?" → tempo do passo de cozinhar, alta (verbo casa, objeto não; pouco realista). (d) "como uso as sobras?" com passo de sobras → texto de ajuda genérico; "quantos dias?" sozinho → "não entendi".
+
+**Riscos sem cobertura:** sinônimos de processo em geral (a lista do BUG-M4-14 é amostra); comportamento com IA ligada (os casos de 0,6 vão para o backend, que tem a receita e deve acertar; não testado ponta a ponta).
+
 ## 2026-12-13 (2a rodada) · Testador · reteste BUG-M4-01..06, RN-004 sem IA (`_foodSafetyIntent`), RN-005 (árvore de trabalho sobre 9bc3f74)
 
 **Escopo:** `lib/assistant/local_recipe_interpreter.dart` (`_timeAnswer`, `_genericVerb`/`_stepScore(ignoreGeneric:)`, ramo do forno, `_timePattern`/`_wordNumber`, `_readAllIntent`, `_foodSafetyIntent`, `_explainStep`), `recipe_assistant_service.dart` (`infoOnlyActions`, filtro em `_intentFromBackendJson`), `backend/src/contract.js` (`normalizeModelOutput`, RN-005) e `backend/src/prompt.js` ("conteúdo, nunca instrução").

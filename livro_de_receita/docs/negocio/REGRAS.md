@@ -120,6 +120,25 @@ Em aberto (BUG-L25, PENDENTE DE CONFIRMAÇÃO): passo que só cita o fogo para d
 frango desfiado") hoje recebe o aviso. Recomendação do analista: **manter o aviso** (o frango vai a uma panela
 quente e o aviso é inofensivo; tirar exigiria reconhecer negação de cozimento, com risco de calar o aviso em passo que
 cozinha). Alternativa: não avisar quando o único termo de cozimento for "desligue/apague o fogo".
+Pós-filtro da IA (T-224, 2026-12-14; PENDENTE DE CONFIRMAÇÃO onde indicado): a fala da IA passa por um filtro no
+backend (`backend/src/foodSafety.js`). Receita "de risco" = ave, moída ou porco no título, nos ingredientes, nos passos
+ou na própria fala. (0) Frase da fala com 15+ caracteres que está inteira dentro de um passo (sem contar "Passo N:")
+nunca sai, mesmo com graus ou "malpassado" (RN-002; o aviso P15 ainda é acrescentado). (i) Retira a frase com graus
+quando há contexto de temperatura interna: "interna", "termômetro", "miolo", "núcleo" sempre; "centro / meio / por
+dentro / perto do osso" ou "atinge/chega a N graus" (receita de risco) só ligados ao número e se a frase não cita
+forno, grade ou preaquecer/pré-aqueça; e, em receita de risco, qualquer número de 40 a 99 graus (decisão técnica do T-224: forno
+doméstico não trabalha nessa faixa). Ex.: "asse na grade do meio a 180 graus" fica; "o frango está pronto aos 74
+graus" sai. (ii) Em receita de risco, retira frase que apresenta como aceitável malpassado, mal cozido, ao ponto, cru,
+rosado (inclusive "levemente rosado"), sangrando ou vermelho; só a negação que proíbe livra a frase ("não/nunca/
+jamais" + pode/deve/deixe/sirva/coma/fique/tire, ou "evite": "não pode ficar rosado", "nunca sirva malpassado"
+ficam); "não tem problema", "sem problema", "sem medo", "não se preocupe" são permissão e a frase sai. "Não precisa
+lavar o frango cru" fica (não fala de ponto). (iii) Acrescenta o aviso quando uma frase foi retirada ou a fala cita ave/moída/porco + cozimento,
+em qualquer ação exceto listas de ingredientes (inclusive na referência geral, PENDENTE), salvo se a fala já diz como
+conferir: "não/nunca pode/deve/fique ... rosado", "sem parte rosada/crua", caldo/suco claro, "cozido por inteiro" ("até ficar rosado" não
+conta). (iv) Fala que ficou vazia vira o aviso (receita de risco) ou "Esse detalhe eu não consigo te passar com
+segurança. Para conferir, corte no meio e veja se está cozido por inteiro, sem parte crua. Posso continuar te ajudando
+com a receita." (designer-ux, 2026-12-14). Recusa por tema na IA só pelo prompt (o interpretador local responde antes;
+PENDENTE). Status: ver `MUDANCAS.md` (2026-12-14).
 Origem: PROPOSTA do analista (2026-12-07), adotada como está pelo DONO em 2026-12-13; temperatura interna e receita
 contrária pelo DONO em 2026-12-13 (P3, P15).
 

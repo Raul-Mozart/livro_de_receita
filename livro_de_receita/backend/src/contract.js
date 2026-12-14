@@ -1,4 +1,5 @@
 // Contrato entre o app e o backend: validação da entrada e da resposta da IA
+const { applyFoodSafety } = require('./foodSafety');
 
 // Ações que o app sabe executar quando o usuário responde "sim"
 const CONFIRMABLE_ACTIONS = [
@@ -138,6 +139,8 @@ function normalizeModelOutput(parsed, req) {
     const lastSentence = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '));
     responseText = lastSentence > maxLength / 2 ? cut.slice(0, lastSentence + 1) : cut;
   }
+  // RN-004: o mínimo de segurança alimentar vale mesmo que o modelo erre (T-224)
+  responseText = applyFoodSafety(responseText, req, action);
   const ingredientIndex = toInt(parsed.ingredientIndex);
   // Pergunta só de informação não marca nem desmarca nada (a IA às vezes
   // devolvia uncheckSteps junto de um recipe_info e o passo era desmarcado)
