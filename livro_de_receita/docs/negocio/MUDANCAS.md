@@ -35,6 +35,8 @@ Formato: data · regra · antes → depois · motivo · fonte.
 | 2026-12-13 | RN-017 | Rascunho do aparelho | Rascunho por conta | Dado de uma conta em outra | DONO (P21) |
 | 2026-12-13 | RN-020 | "+" da tela inicial pendente (Bebidas) | Sem categoria pré-selecionada | Categoria errada sem perceber | DONO (P20) |
 | 2026-12-13 | RN-023 | Conteúdo guardado e edição da receita em aberto | Guarda marcações, passo atual e modo, por conta; descarta se ingredientes ou passos mudaram | Marcação pela posição apontaria outro passo | DONO (P21, P22) |
+| 2026-12-13 | RN-004 (texto do aviso P15) | "Confira se não há parte rosada no centro e se o suco sai claro." | "Antes de servir, corte um pedaço: por dentro não pode ficar rosado e o caldo deve sair claro." | Clareza na fala (designer-ux, M6); mesmo sentido, sem temperatura interna (P3) | designer-ux; commit `ce0b74c` (`local_recipe_interpreter.dart`, `prompt.js` l. 10) |
+| 2026-12-13 | RN-005 (P16, fora do preparo) | Status parcial, sem definir qual passo é "o próximo" fora do preparo | Passo 1 se nenhum concluído, senão o atual; IA orientada só pelo prompt, sem trava no serviço | Reconferência de `ce0b74c` (voz não distingue pergunta de ordem no serviço) | analista; dedução da P16, PENDENTE DE CONFIRMAÇÃO junto com a P16 |
 | 2026-12-13 | RN-025 | Outro aparelho: cópia ficava | Ao perceber a conta excluída, sai e apaga a cópia local e os dados daquela conta | LGPD (eliminação) | DONO (P24); juridico na Política |
 
 ## Análise de impacto — 2026-12-13 (RN-003, RN-004, RN-005)

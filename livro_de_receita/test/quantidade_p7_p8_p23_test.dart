@@ -71,7 +71,7 @@ void main() {
     expect(lerQuantidade(gigante), isNull);
     expect(lerQuantidade('100001'), isNull);
     expect(lerQuantidade('100000'), 100000);
-    expect(erroQuantidade('100001'), 'Quantidade grande demais.');
+    expect(erroQuantidade('100001'), 'A quantidade máxima é 100.000. Confira o número.');
     expect(formatarQuantidade(double.infinity), '');
   });
 }

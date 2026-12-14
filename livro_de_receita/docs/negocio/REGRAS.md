@@ -58,8 +58,9 @@ Casos de borda:
 - **fogo ou temperatura de um passo sem esse dado** (DONO, P4, 2026-12-13): mesma regra do passo sem tempo. Ex.:
   passos 2 "Refogue a cebola." e 5 "Cozinhe em fogo baixo por 20 minutos."; cozinhando no passo 2, "qual o fogo?" →
   "A receita não informa o fogo para o passo 2. Em geral, refoga-se em fogo médio." (com IA); sem IA, só a primeira
-  frase. Nunca "fogo baixo" (é do passo 5). Implementação: parcial (a9ab196). Falta: no passo com graus e sem fogo
-  (ex.: "Asse a 180 graus"), "qual o fogo?" ainda cita o fogo de outro passo (conferência de 2026-12-13);
+  frase. Nunca "fogo baixo" (é do passo 5). Passo de forno com graus e sem fogo (ex.: "Leve ao forno a 180 graus"):
+  "qual o fogo?" responde só os graus do próprio passo ("O passo 2 não usa fogo: o forno deve estar a 180 graus.").
+  Implementação: feita (a9ab196; passo de forno em ce0b74c, reconferência de 2026-12-13);
   - **fogo de passo nomeado** (implementado em a9ab196; PENDENTE DE CONFIRMAÇÃO): se a fala cita outro passo pelo que
     ele faz ("qual o fogo da cobertura?"), responde sobre esse passo, não sobre o atual (mesma lógica do "pelo
     ingrediente ou técnica que ele cita" acima);
@@ -93,22 +94,32 @@ por 2 horas") como resposta.
 Ex.: "posso dar esse bolo para o meu bebê?" → não orienta; sugere conversar com o pediatra.
 **Receita que contraria esta regra** (DONO, P15, 2026-12-13). O passo da receita é lido como está (RN-002) e,
 quando cita **aves, carne moída ou carne de porco** num passo de cozimento, a resposta ganha um aviso curto de como
-conferir: "Confira se não há parte rosada no centro e se o suco sai claro." Vale no modo local e na IA, sempre que o
+conferir (texto abaixo). Vale no modo local e na IA, sempre que o
 passo for lido (passo atual, próximo, explicação, tempo do passo). A tela não muda.
+Texto do aviso (alterado em 2026-12-13 pelo designer-ux, M6, sem mudar o sentido; ver `MUDANCAS.md`): "Antes de
+servir, corte um pedaço: por dentro não pode ficar rosado e o caldo deve sair claro." (interpretador local e
+`backend/src/prompt.js`). Antes: "Confira se não há parte rosada no centro e se o suco sai claro."
 Ex.: passo "Grelhe o hambúrguer por 2 minutos de cada lado e sirva malpassado." → lê o passo + o aviso. Nunca omitir
 o passo, trocar o tempo ou dizer "não faça isso".
 Ex.: passo "Frite o frango por 10 minutos." → lê o passo + o aviso. Passo "Corte o frango em cubos." (sem cozimento)
 → sem aviso.
 Casos de borda: peixes, frutos do mar e ovos não recebem aviso automático na leitura do passo (seguem só as
 salvaguardas acima, na referência geral); o aviso não marca, desmarca nem muda o passo (RN-005).
-Termos e verbos usados no código (a9ab196; lista do analista na conferência de 2026-12-13, PENDENTE DE
-CONFIRMAÇÃO): carne = frango, galinha, peru, pato, chester, coxa, sobrecoxa, asa/asinha, codorna, carne moída e
-"<corte> moído" (patinho, acém, músculo), hambúrguer, almôndega, porco, suíno/suína, lombo, pernil, linguiça, bisteca,
-costelinha de porco; cozimento = cozinhar/cozido, assar, fritar, grelhar, dourar, selar, refogar, ferver, forno,
-panela, fogo, chapa, brasa, churrasqueira, airfryer, micro-ondas. O aviso é dito **uma vez** por leitura de passo,
-inclusive nas respostas de ingrediente ("o frango entra no passo 2: ..." + aviso).
-Implementação desta parte: parcial (a9ab196: modo local e prompt da IA). Falta: aviso sai duas vezes em "explica o
-passo"; "suína", "coxa", "asa", "codorna", "patinho moído" e "ferva" não são reconhecidos.
+Termos e verbos usados no código (ce0b74c; lista do analista na conferência de 2026-12-13, PENDENTE DE
+CONFIRMAÇÃO): carne = frango, galinha, peru, pato, chester, coxa, sobrecoxa, asa/asinha, codorna, "<carne | frango |
+peru | porco | patinho | acém | músculo | alcatra | fraldinha> moído/moída", hambúrguer, almôndega, porco,
+suíno/suína, lombo, pernil, linguiça, bisteca, costelinha de porco; cozimento = cozinhar/cozido, assar, fritar,
+frigideira, grelhar, dourar, selar, refogar, ferver/fervente, forno, panela, fogo, chapa, brasa, churrasqueira,
+airfryer, micro-ondas. "Moído" só conta depois de carne ou corte da lista, para não avisar em "pimenta moída". O aviso
+é dito **uma vez** por leitura de passo, inclusive nas respostas de ingrediente ("o frango entra no passo 2: ..." +
+aviso).
+Implementação desta parte: feita (a9ab196; termos novos e aviso uma vez em ce0b74c, reconferência de 2026-12-13).
+Lacunas conhecidas (BAIXO, aceitas até o dono decidir a lista): "carne bovina moída" (palavra no meio), "lombinho",
+"bacon", "toucinho" e "panceta" não disparam o aviso.
+Em aberto (BUG-L25, PENDENTE DE CONFIRMAÇÃO): passo que só cita o fogo para desligá-lo ("Desligue o fogo e junte o
+frango desfiado") hoje recebe o aviso. Recomendação do analista: **manter o aviso** (o frango vai a uma panela
+quente e o aviso é inofensivo; tirar exigiria reconhecer negação de cozimento, com risco de calar o aviso em passo que
+cozinha). Alternativa: não avisar quando o único termo de cozimento for "desligue/apague o fogo".
 Origem: PROPOSTA do analista (2026-12-07), adotada como está pelo DONO em 2026-12-13; temperatura interna e receita
 contrária pelo DONO em 2026-12-13 (P3, P15).
 
@@ -131,10 +142,15 @@ indicador vai para ele.
 (passo)?" e "o que faço depois?" são pedido de avançar: vão ao passo seguinte e o leem (`next_step`). Fora do preparo
 (lista de ingredientes ou receita só aberta), a mesma fala só lê o próximo passo, sem mover nem mudar o modo.
 "O que faço em seguida?" vale como "o que faço depois?" (implementado em a9ab196; PENDENTE DE CONFIRMAÇÃO).
-Implementação: parcial (a9ab196). No preparo, feita. Fora do preparo, falta: "qual o próximo passo?" na lista de
-ingredientes vai ao passo 1 e muda para o modo passos; com a receita só aberta, vai ao passo 2; "o que faço
-depois?" separando ingredientes vai para a IA em vez de ler o passo 1; o backend não impede a IA de devolver
-`next_step` fora do preparo.
+Fora do preparo, "o próximo passo" é o passo 1 se nenhum passo foi concluído; senão, o passo atual (o próximo a
+fazer). A ordem ("próximo passo", "avança") continua movendo e começa o preparo.
+Implementação: parcial (a9ab196; fora do preparo em ce0b74c). Feito: no modo local, fora do preparo, "qual o
+próximo passo?", "o que faço depois/em seguida?" e "o que vem/tem depois?" leem o passo sem mover nem mudar o modo;
+na IA, o `SYSTEM_PROMPT` (`prompt.js` l. 24) manda usar `explain_step` fora do preparo. Aceito sem trava no serviço:
+por voz o serviço não distingue pergunta de ordem, e as falas da regra já são resolvidas no modo local com confiança
+alta (não chegam à IA); risco residual BAIXO (variação não prevista que vá à IA e a IA devolva `next_step`).
+Falta (MÉDIO, reconferência de 2026-12-13): com a receita só aberta (sem modo), "qual o próximo?" sem a palavra
+"passo" e "e depois?" ainda vão ao passo 2 e mudam para o modo passos, pulando o passo 1.
 **"O que faço agora?" não avança** (DONO, P18, 2026-12-13): lê o passo atual (`current_step`), sem mover, dentro e
 fora do preparo. Avançar com o "agora" faria pular um passo ainda não feito.
 Código (conferência de 2026-12-13; PENDENTE DE CONFIRMAÇÃO, recomendação: manter o 1º e corrigir o 2º): separando
@@ -154,7 +170,9 @@ anterior" → "Este é o primeiro passo, não há anterior."
 Pela mesma lógica (RN-005: "explica o passo 2" não move), "repete/lê o passo N" também só lê; "vai/volta para o
 passo N" move (dedução do analista a partir da RN-005, implementada em 833744d; PENDENTE DE CONFIRMAÇÃO do dono,
 baixo risco).
-Implementação: parcial (833744d). "Repete" feito; falta "lê/leia o anterior" e "lê/leia o próximo", que ainda movem.
+Implementação: feita ("repete" em 833744d; "lê/leia/fala o anterior/próximo" em ce0b74c). Lacuna (BAIXO,
+reconferência de 2026-12-13): fora do preparo sem passo concluído, "repete/lê o próximo" lê o passo 2 (atual + 1);
+pela regra do "próximo passo" fora do preparo (P16), deveria ler o passo 1.
 Origem: DONO (marcações em 2026-12-07; passo atual e modo em 2026-12-13; P5, P16 a P18, P25, P26 em 2026-12-13).
 Implementação: parcial (ver `MUDANCAS.md`).
 

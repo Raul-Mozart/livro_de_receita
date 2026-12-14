@@ -16,7 +16,9 @@
 | Ajuda (helperText, sempre visível) | Deixe em branco para "a gosto". |
 | Erro: não é número | Use números, como 0,5 ou 2. Para "1/2", digite 0,5. |
 | Erro: negativo | A quantidade não pode ser negativa. |
+| Erro: acima do teto (100.000) | A quantidade máxima é 100.000. Confira o número. |
 | Erro: nome vazio (ao tocar Adicionar/Salvar) | Digite o nome do ingrediente. |
+- Campo nome: `autovalidateMode: onUserInteraction` (como a quantidade), para o erro sumir assim que a pessoa digitar.
 - Teclado: `TextInputType.numberWithOptions(decimal: true)`, sem `inputFormatters` que bloqueiem caracteres (alguns
   teclados só mostram "."; a leitura aceita "." e ",").
 - Toque em Adicionar/Salvar com campo inválido: valida todos os campos, mostra o erro e põe o foco no primeiro inválido

@@ -28,6 +28,7 @@ int _ocorrencias(String texto, String trecho) => trecho.allMatches(texto).length
 
 void main() {
   _correcoesConferencia();
+  _receitaSoAberta();
   group('P4 fogo no preparo (RN-003)', () {
     const passos = [
       'Refogue a cebola em fogo médio.',
@@ -342,4 +343,30 @@ void _correcoesConferencia() {
       expect(r.mode, RecipeAssistantModes.passos);
     });
   });
+}
+
+// Conferência do analista (ce0b74c): receita só aberta, nada concluído
+void _receitaSoAberta() {
+  const passos = ['Misture tudo.', 'Leve ao forno por 30 minutos.', 'Sirva quente.'];
+  LocalRecipeInterpreter em() => _em(ingredientes: const ['farinha'], passos: passos, modo: null);
+  for (final fala in ['qual o próximo?', 'e depois?', 'lê o próximo', 'repete o próximo']) {
+    test('sem modo: "$fala" lê o passo 1 sem mover', () {
+      final r = em().interpret(fala);
+      expect(r.responseText, contains('Misture tudo'));
+      expect(r.responseText, isNot(contains('Leve ao forno')));
+      expect(r.action, isNot('next_step'));
+      expect(r.stepIndex, 0);
+    });
+  }
+  test('sem modo: a ordem "próximo" vai ao passo 1, não ao 2', () {
+    final r = em().interpret('próximo');
+    expect(r.stepIndex, 0);
+    expect(r.mode, RecipeAssistantModes.passos);
+  });
+  for (final passo in ['Refogue a carne bovina moída.', 'Asse o lombinho.']) {
+    test('"$passo" recebe aviso', () {
+      expect(_em(ingredientes: const ['x'], passos: [passo]).interpret('o que faço agora?').responseText,
+          contains('Antes de servir, corte um pedaço'));
+    });
+  }
 }

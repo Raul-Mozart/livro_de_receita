@@ -638,6 +638,7 @@ class LocalRecipeInterpreter {
       return _readStep(_currentStep - 1);
     }
     if (_stepCount > 0 && u.has(r'proximo|proxima|seguinte|que vem depois')) {
+      if (!_cooking && _currentStep == 0 && !ctx.instructionChecked.contains(true)) return _readStep(0);
       if (_currentStep >= _stepCount - 1) return _noOtherStep('Este é o último passo, não há próximo.');
       return _readStep(_currentStep + 1);
     }
@@ -2465,8 +2466,13 @@ class LocalRecipeInterpreter {
       return _goToStep(_currentStep - 1, 'previous_step');
     }
     if (wantsNext) {
-      // Ainda separando ingredientes: o "próximo passo" é o primeiro do preparo
-      if (_gathering && _currentStep == 0 && !ctx.instructionChecked.contains(true)) {
+      final nadaFeito = _currentStep == 0 && !ctx.instructionChecked.contains(true);
+      // Receita só aberta: pergunta ("qual o próximo?", "e depois?") lê o passo 1 sem mover (P16)
+      if (ctx.mode == null && nadaFeito && (shortAndNow || u.has(r'^(e )?qual (e )?(o )?(proximo|proxima|seguinte)\b'))) {
+        return _readStep(0);
+      }
+      // Ainda separando ingredientes ou receita só aberta: o "próximo passo" é o primeiro do preparo
+      if ((_gathering || ctx.mode == null) && nadaFeito) {
         return _goToStep(0, 'next_step');
       }
       if (_currentStep >= _stepCount - 1 && ctx.mode != null) {
@@ -2772,7 +2778,7 @@ class LocalRecipeInterpreter {
     if (index < 0 || index >= _stepCount) return '';
     final text = RecipeLanguage.normalize(ctx.instructions[index]);
     final meat = RecipeLanguage.re(
-      r'\b(frangos?|galinhas?|perus?|patos?|codornas?|chester|coxas?|sobrecoxas?|asas?|asinhas?|(carne|frango|peru|porco|patinho|acem|musculo|alcatra|fraldinha) moid[oa]|hamburguer(es)?|almondegas?|porcos?|suin[oa]s?|lombo|pernil|linguicas?|bistecas?|costelinhas? de porco)\b',
+      r'\b(frangos?|galinhas?|perus?|patos?|codornas?|chester|coxas?|sobrecoxas?|asas?|asinhas?|(carne|carne bovina|carne suina|frango|peru|porco|patinho|acem|musculo|alcatra|fraldinha) moid[oa]|lombinho|hamburguer(es)?|almondegas?|porcos?|suin[oa]s?|lombo|pernil|linguicas?|bistecas?|costelinhas? de porco)\b',
     ).hasMatch(text);
     if (!meat) return '';
     final cooks = RecipeLanguage.re(

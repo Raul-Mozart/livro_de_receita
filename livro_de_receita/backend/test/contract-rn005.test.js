@@ -98,6 +98,6 @@ test('S-04: título, categoria, última fala e histórico sem quebra de linha', 
     instructions: [],
   });
   for (const v of [r.title, r.category, r.lastResponse, r.history[0].text]) {
-    assert.doesNotMatch(v, /[\r\n  ]/);
+    assert.doesNotMatch(v, new RegExp("[\\r\\n\\u2028\\u2029]"));
   }
 });

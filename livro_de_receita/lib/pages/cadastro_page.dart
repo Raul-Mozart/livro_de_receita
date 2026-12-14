@@ -75,6 +75,8 @@ class _CadastroState extends State<Cadastro> {
   }
 
   // MÉTODOS DE BLINDAGEM DE DADOS (RASCUNHO)
+  bool _rascunhoRecuperado = false;
+
   Future<void> _salvarRascunho() async {
     if (_isEditMode) return;
     try {
@@ -86,8 +88,13 @@ class _CadastroState extends State<Cadastro> {
         'ingredientes': _ingredientes.map((i) => {'nome': i.nome, 'quantidade': i.quantidade, 'unidadeMedida': i.unidadeMedida}).toList(),
         'passos': _passos.map((p) => {'ordem': p.ordem, 'descricao': p.descricao}).toList(),
       };
-      // M4: formulário vazio não vira rascunho
-      if (!_rascunhoTemConteudo(dados)) return;
+      // M4: formulário vazio não vira rascunho; se veio de um rascunho
+      // recuperado e a pessoa apagou tudo, o rascunho antigo some também.
+      // Rascunho mantido pelo "voltar" (P10) não é apagado.
+      if (!_rascunhoTemConteudo(dados)) {
+        if (_rascunhoRecuperado) await _apagarRascunho();
+        return;
+      }
       await file.writeAsString(jsonEncode(dados));
     } catch (_) {
       // Rascunho e unidades salvas são best-effort: falha de disco não pode travar o cadastro.
@@ -111,6 +118,7 @@ class _CadastroState extends State<Cadastro> {
           return;
         }
         if (continuar != true) return;
+        _rascunhoRecuperado = true;
         if (mounted) {
           setState(() {
             if (dados['nome'] != null && _nomeController.text.isEmpty) _nomeController.text = dados['nome'];
@@ -444,6 +452,7 @@ class _CadastroState extends State<Cadastro> {
                   controller: nomeController,
                   focusNode: nomeFocus,
                   validator: (v) => (v ?? '').trim().isEmpty ? 'Digite o nome do ingrediente.' : null,
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
                   decoration: InputDecoration(
                     labelText: 'Nome do ingrediente',
                     labelStyle: TextStyle(color: Color(0xFF616161)),
@@ -1169,7 +1178,7 @@ class _CadastroState extends State<Cadastro> {
                             const SizedBox(height: 8),
                             Text(
                               'Nenhuma imagem selecionada',
-                              style: TextStyle(color: Colors.grey.shade600),
+                              style: TextStyle(color: const Color(0xFF616161)),
                             ),
                           ],
                         ),
@@ -1294,6 +1303,7 @@ class _CadastroState extends State<Cadastro> {
                                       controller: nomeController,
                                       focusNode: nomeFocus,
                                       validator: (v) => (v ?? '').trim().isEmpty ? 'Digite o nome do ingrediente.' : null,
+                                      autovalidateMode: AutovalidateMode.onUserInteraction,
                                       decoration: InputDecoration(
                                         labelText: 'Nome do ingrediente',
                                         labelStyle: TextStyle(
@@ -1464,7 +1474,7 @@ class _CadastroState extends State<Cadastro> {
                     if (_passos.isEmpty)
                       Text(
                         'Nenhum passo adicionado',
-                        style: TextStyle(color: Colors.grey.shade600),
+                        style: TextStyle(color: const Color(0xFF616161)),
                       )
                     else
                       ..._passos.asMap().entries.map((entry) {
@@ -1543,7 +1553,7 @@ class _CadastroState extends State<Cadastro> {
                                     child: Text(
                                       'Cancelar',
                                       style: TextStyle(
-                                        color: Colors.grey.shade600,
+                                        color: const Color(0xFF616161),
                                       ),
                                     ),
                                   ),

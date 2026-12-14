@@ -20,7 +20,7 @@ String? erroQuantidade(String texto) {
   if (lerQuantidade(texto) != null) return null;
   if (RegExp(r'^\s*-\s*\d').hasMatch(texto)) return 'A quantidade não pode ser negativa.';
   final valor = double.tryParse(texto.trim().replaceAll(',', '.'));
-  if (valor != null && valor > quantidadeMaxima) return 'Quantidade grande demais.';
+  if (valor != null && valor > quantidadeMaxima) return 'A quantidade máxima é 100.000. Confira o número.';
   return 'Use números, como 0,5 ou 2. Para "1/2", digite 0,5.';
 }
 
