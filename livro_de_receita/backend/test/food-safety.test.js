@@ -1,4 +1,9 @@
 // Pós-filtro da RN-004 sobre a fala da IA (T-224, M1 do revisor-seguranca)
+// Sem chave de provedor: uma regressão da recusa (T-311) nunca chama a IA paga (SEC-T311-02).
+// Definidas antes de qualquer require: o dotenv não sobrescreve variável já existente.
+process.env.GEMINI_API_KEY = '';
+process.env.OPENAI_API_KEY = '';
+process.env.AI_PROVIDER = '';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { normalizeModelOutput, sanitizeRequest } = require('../src/contract');
@@ -188,9 +193,8 @@ test('RN-004 P3: temperatura interna sai mesmo sem ponto final, com ";" ou emoji
   assert.ok(out.endsWith(COOKING_NOTE));
 });
 
-test('RN-004 borda: ovos não são filtrados nem recebem aviso', () => {
-  const t = 'Pode deixar a gema crua se preferir.';
-  assert.equal(run(t, omelete), t);
+test('RN-004 borda: ovos não recebem aviso; ponto cru inventado sai (T-312)', () => {
+  assert.equal(run('Pode deixar a gema crua se preferir.', omelete), FALLBACK_TEXT);
   assert.equal(run('Passo 1: Frite os ovos.', omelete, 'current_step'), 'Passo 1: Frite os ovos.');
 });
 
@@ -279,4 +283,92 @@ test('reconferência analista: permissão disfarçada de negação sai; proibiç
   assert.equal(run('Nunca sirva o frango malpassado.', frango).split('Antes de servir').length <= 2, true);
   assert.equal(run('Não precisa lavar o frango cru.', frango), 'Não precisa lavar o frango cru.');
   assert.equal(run('Pré-aqueça a 180 graus e deixe no meio.', frango), 'Pré-aqueça a 180 graus e deixe no meio.');
+});
+
+// T-310..T-313 (decisões do dono 2026-12-14: recomendações do analista e do revisor-seguranca)
+const { topicRefusal } = require('../src/foodSafety');
+
+test('T-310: referência geral em receita de frango sem citar a carne ganha o aviso', () => {
+  const out = run('A receita não informa o tempo. Em geral, leva mais de uma hora em forno médio.', frango, 'recipe_info');
+  assert.ok(out.endsWith(COOKING_NOTE));
+});
+
+test('T-310: informação sem cozimento nem tempo não ganha aviso', () => {
+  assert.equal(run('A receita tem 2 passos e 2 ingredientes.', frango, 'recipe_info'), 'A receita tem 2 passos e 2 ingredientes.');
+});
+
+test('T-310: receita sem risco não ganha aviso por falar de tempo', () => {
+  assert.equal(run('Em geral, leva 40 minutos.', bolo, 'recipe_info'), 'Em geral, leva 40 minutos.');
+});
+
+test('T-311: recusa por tema (validade, sobras, saúde, bebê)', () => {
+  const ask = (transcript, instructions = ['Asse o frango']) => topicRefusal(sanitizeRequest({ transcript, instructions }));
+  assert.match(ask('quantos dias isso dura na geladeira?'), /validade e conservação/);
+  assert.match(ask('posso congelar o que sobrou?'), /validade e conservação/);
+  assert.match(ask('meu filho tem alergia a ovo, pode comer?'), /saúde e restrições/);
+  assert.match(ask('posso dar para o meu bebê?'), /saúde e restrições/);
+  assert.match(ask('grávida pode comer isso?'), /saúde e restrições/);
+  assert.equal(ask('quanto tempo dura o cozimento?'), null);
+  assert.equal(ask('quanto tempo deixo no forno?'), null);
+  // gatilho que está num passo é pergunta da receita (BUG-M4-10)
+  assert.equal(ask('quantos dias fermenta?', ['Deixe fermentar por 2 dias']), null);
+});
+
+test('T-311: rota responde a recusa sem chamar a IA', async () => {
+  const { app } = require('../src/app');
+  const server = app.listen(0, '127.0.0.1'); // só localhost (SEC-T311-01)
+  await new Promise((resolve) => server.once('listening', resolve));
+  try {
+    const { port } = server.address();
+    const res = await fetch(`http://127.0.0.1:${port}/api/assistant/interpret`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-assistant-token': require('../src/config').appToken },
+      body: JSON.stringify({ transcript: 'quantos dias dura na geladeira?', title: 'Torta', ingredients: ['ovos'], instructions: ['Asse'] }),
+    });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.action, 'general');
+    assert.match(body.responseText, /validade e conservação/);
+    assert.deepEqual(body.checkSteps, []);
+  } finally {
+    server.close();
+  }
+});
+
+test('T-312: peixe e ovo — ponto cru inventado sai, sem aviso de carne', () => {
+  const out = run('Asse por 20 minutos. Pode deixar o salmão cru no meio.', peixe);
+  assert.equal(out, 'Asse por 20 minutos.');
+  const ovos = sanitizeRequest({ title: 'Ovos mexidos', ingredients: ['ovos'], instructions: ['Mexa os ovos na frigideira'] });
+  assert.equal(run('Pode servir a gema crua.', ovos), FALLBACK_TEXT);
+});
+
+test('T-312: bolo com ovos e "frutas cruas" fica; passo de ceviche lido como está', () => {
+  assert.equal(run('Sirva com frutas cruas.', bolo), 'Sirva com frutas cruas.');
+  const ceviche = sanitizeRequest({ title: 'Ceviche', ingredients: ['peixe branco'], instructions: ['Sirva o peixe cru marinado no limão'] });
+  assert.equal(run('Passo 1: Sirva o peixe cru marinado no limão.', ceviche, 'current_step'), 'Passo 1: Sirva o peixe cru marinado no limão.');
+});
+
+test('T-313: "salada crua" em receita de frango não é ponto cru', () => {
+  assert.match(run('Sirva o frango com salada crua.', frango), /^Sirva o frango com salada crua\./);
+});
+
+test('T-313: paráfrase de forno com "miolo" fica; "miolo a 74 graus" sai', () => {
+  assert.equal(run('Asse a 180 graus no forno até o miolo firmar.', bolo), 'Asse a 180 graus no forno até o miolo firmar.');
+  assert.doesNotMatch(run('Asse por uma hora. O miolo deve chegar a 74 graus.', frango), /74/);
+});
+
+test('T-313: "não pode ter medo de deixar rosado" sai', () => {
+  assert.equal(run('Asse por 1 hora. Não pode ter medo de deixar rosado.', frango), `Asse por 1 hora. ${COOKING_NOTE}`);
+});
+
+test('T-313 (BUG-L41): lombo de bacalhau não é carne de porco', () => {
+  const bac = sanitizeRequest({ title: 'Lombo de bacalhau', ingredients: ['lombo de bacalhau'], instructions: ['Asse o lombo de bacalhau'] });
+  assert.equal(run('Passo 1: Asse o lombo de bacalhau.', bac, 'current_step'), 'Passo 1: Asse o lombo de bacalhau.');
+});
+
+test('analista MÉDIO 1 / BUG-L47: "ao ponto de neve" fica; "ovo ao ponto" sai', () => {
+  const t = 'Bata as claras ao ponto de neve.';
+  assert.equal(run(t, bolo), t);
+  const ovos = sanitizeRequest({ title: 'Ovo frito', ingredients: ['ovos'], instructions: ['Frite os ovos'] });
+  assert.equal(run('Pode servir o ovo ao ponto.', ovos), FALLBACK_TEXT);
 });

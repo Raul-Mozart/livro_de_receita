@@ -446,6 +446,7 @@ class _CadastroState extends State<Cadastro> {
     final quantidadeFocus = FocusNode();
 
     await _abrirDialogo(
+      descartar: [nomeController, quantidadeController, unidadeController, nomeFocus, quantidadeFocus],
       builder:
           (context) => AlertDialog(
             // Teclado aberto ou fonte grande: rola em vez de cortar campos
@@ -634,6 +635,7 @@ class _CadastroState extends State<Cadastro> {
   Future<void> _abrirImportacaoReceita() async {
     final textoController = TextEditingController();
     await _abrirDialogo(
+      descartar: [textoController],
       builder:
           (context) => AlertDialog(
             scrollable: true,
@@ -841,8 +843,11 @@ class _CadastroState extends State<Cadastro> {
   Future<void> _editarPasso(int index) async {
     final passo = _passos[index];
     final passoController = TextEditingController(text: passo.descricao);
+    final formKey = GlobalKey<FormState>();
+    final passoFocus = FocusNode();
 
     await _abrirDialogo(
+      descartar: [passoController, passoFocus],
       builder:
           (context) => AlertDialog(
             scrollable: true,
@@ -851,8 +856,11 @@ class _CadastroState extends State<Cadastro> {
               'Editar Passo',
               style: TextStyle(color: Colors.black),
             ),
-            content: TextField(
+            content: Form(key: formKey, child: TextFormField(
               controller: passoController,
+              focusNode: passoFocus,
+              validator: _erroPasso,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
               decoration: InputDecoration(
                 labelText: 'Descrição do passo',
                 labelStyle: TextStyle(color: Color(0xFF616161)),
@@ -865,7 +873,7 @@ class _CadastroState extends State<Cadastro> {
               ),
               maxLines: 3,
               style: const TextStyle(color: Colors.black),
-            ),
+            )),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
@@ -876,15 +884,18 @@ class _CadastroState extends State<Cadastro> {
               ),
               TextButton(
                 onPressed: () {
-                  if (passoController.text.isNotEmpty) {
-                    setState(() {
-                      _passos[index] = PassoPreparo(
-                        ordem: passo.ordem,
-                        descricao: passoController.text,
-                      );
-                    });
-                    Navigator.pop(context);
+                  // Foco no campo: o TalkBack lê o rótulo e o erro (A2, como no ingrediente)
+                  if (!(formKey.currentState?.validate() ?? false)) {
+                    passoFocus.requestFocus();
+                    return;
                   }
+                  setState(() {
+                    _passos[index] = PassoPreparo(
+                      ordem: passo.ordem,
+                      descricao: passoController.text.trim(),
+                    );
+                  });
+                  Navigator.pop(context);
                 },
                 child: Text(
                   'Salvar',
@@ -992,14 +1003,34 @@ class _CadastroState extends State<Cadastro> {
     return false;
   }
 
-  Future<T?> _abrirDialogo<T>({required WidgetBuilder builder}) {
+  /// Abre um diálogo que só fecha pelos botões (T-236). [descartar] recebe os
+  /// controllers e focus nodes do diálogo: são liberados quando a animação de
+  /// saída termina (`route.completed`), não no pop, que ainda redesenha os
+  /// campos (T-238).
+  Future<T?> _abrirDialogo<T>({
+    required WidgetBuilder builder,
+    List<ChangeNotifier> descartar = const [],
+  }) {
     FocusManager.instance.primaryFocus?.unfocus();
-    return showDialog<T>(
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final route = DialogRoute<T>(
       context: context,
       barrierDismissible: false,
+      barrierColor: Colors.black54,
+      themes: InheritedTheme.capture(from: context, to: navigator.context),
       builder: (context) => PopScope(canPop: false, child: builder(context)),
     );
+    route.completed.then((_) {
+      for (final item in descartar) {
+        item.dispose();
+      }
+    });
+    return navigator.push(route);
   }
+
+  /// Validação do campo de passo (T-238): vazio ou só espaços avisa na hora.
+  static String? _erroPasso(String? valor) =>
+      (valor ?? '').trim().isEmpty ? 'Digite a descrição do passo.' : null;
 
   @override
   Widget build(BuildContext context) {
@@ -1294,6 +1325,7 @@ class _CadastroState extends State<Cadastro> {
                         final nomeFocus = FocusNode();
                         final quantidadeFocus = FocusNode();
                         await _abrirDialogo(
+                          descartar: [nomeController, quantidadeController, unidadeController, nomeFocus, quantidadeFocus],
                           builder:
                               (context) => AlertDialog(
                                 scrollable: true,
@@ -1523,7 +1555,10 @@ class _CadastroState extends State<Cadastro> {
                     ElevatedButton.icon(
                       onPressed: () async {
                         final passoController = TextEditingController();
+                        final formKey = GlobalKey<FormState>();
+                        final passoFocus = FocusNode();
                         await _abrirDialogo(
+                          descartar: [passoController, passoFocus],
                           builder:
                               (context) => AlertDialog(
                                 scrollable: true,
@@ -1532,8 +1567,11 @@ class _CadastroState extends State<Cadastro> {
                                   'Adicionar Passo',
                                   style: TextStyle(color: Colors.black),
                                 ),
-                                content: TextField(
+                                content: Form(key: formKey, child: TextFormField(
                                   controller: passoController,
+                                  focusNode: passoFocus,
+                                  validator: _erroPasso,
+                                  autovalidateMode: AutovalidateMode.onUserInteraction,
                                   decoration: InputDecoration(
                                     labelText: 'Descrição do passo',
                                     labelStyle: TextStyle(
@@ -1552,7 +1590,7 @@ class _CadastroState extends State<Cadastro> {
                                   ),
                                   maxLines: 3,
                                   style: const TextStyle(color: Colors.black),
-                                ),
+                                )),
                                 actions: [
                                   TextButton(
                                     onPressed: () => Navigator.pop(context),
@@ -1565,10 +1603,12 @@ class _CadastroState extends State<Cadastro> {
                                   ),
                                   TextButton(
                                     onPressed: () {
-                                      if (passoController.text.isNotEmpty) {
-                                        _adicionarPasso(passoController.text);
-                                        Navigator.pop(context);
+                                      if (!(formKey.currentState?.validate() ?? false)) {
+                                        passoFocus.requestFocus();
+                                        return;
                                       }
+                                      _adicionarPasso(passoController.text);
+                                      Navigator.pop(context);
                                     },
                                     child: Text(
                                       'Adicionar',

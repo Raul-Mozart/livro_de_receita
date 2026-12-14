@@ -13,3 +13,13 @@ Data: 2026-12-14 · Base `080f6a9` · Revisor: revisor-seguranca · Veredito: **
 | SEC-T224-08 | INFO | Recusa por tema só pelo prompt na IA; aviso passa ~100 caracteres do limite | Decisão do dono (recusa) / irrelevante |
 
 M1 (MÉDIO, revisão de 2026-12-13): fechado com a correção do SEC-T224-01. Testes: `backend/test/food-safety.test.js`.
+
+## Rodada T-310..T-313 (2026-12-14, base 415dfbd) · Veredito: **APTO**
+| ID | Sev. | Achado | Situação |
+|---|---|---|---|
+| SEC-T311-01 | BAIXO | Teste HTTP usava `app.listen(0)` (todas as interfaces) com o token real do .env | Corrigido: `app.listen(0, '127.0.0.1')` |
+| SEC-T311-02 | BAIXO | Teste carregava o .env real; regressão da recusa chamaria o provedor pago | Corrigido: chaves do provedor zeradas no teste antes do `require` |
+| SEC-T311-03 | INFO | `topicRefusal` por regex é contornável por paráfrase; cai no fluxo normal (cota + prompt) | Risco aceito |
+
+ReDoS: regex novas sem quantificador aninhado; pior caso medido (transcript 500, passos 60×2000, fala 6000) ≤ 13 ms.
+Ordem na rota: recusa após token e rate limit, sem custo → sem abuso. SEC-T224-01..05: sem regressão.

@@ -128,23 +128,38 @@ class LocalRecipeInterpreter {
   // Conservas e fermentação ficam fora daqui: "deixe a massa fermentar" é
   // passo da receita (RN-002); a IA recusa a referência geral pelo prompt.
   RecipeAssistantIntent? _foodSafetyIntent(_Utterance u) {
-    final storageMatch = RecipeLanguage.re(
+    // Perguntas da receita com palavra de gatilho (BUG-L46): "reaquecer o forno",
+    // "o que sobrou de farinha", "manteiga dura"
+    final text = u.text.replaceAll(
+      RecipeLanguage.re(
+        r'\b(pre ?)?(reaquec\w*|aquec\w*) (o |a )?(forno|frigideira|panela|oleo|agua|airfryer)\b|\b(o que )?sobrou d[eoa]s? \w+|\b(estar|esta|estiver|ficar|fica|bem|meio|mais|tao) dur[ao]s?\b',
+      ),
+      ' ',
+    );
+    final triggers = RecipeLanguage.re(
       r'\b(validade|vencid\w*|estragad\w*|sobras|o que sobrou|quantos dias|dura ate quando|fica bom ate|(posso|pode|da para|da pra) (congelar|guardar|armazenar)|reaquec\w*|requentar|guardar (para|pra|por) (amanha|depois|outro dia))\b',
-    ).firstMatch(u.text);
+    ).allMatches(text).map((m) => m.group(0)!);
     // "dura" só é validade com contexto de conservação; "quanto tempo dura o
     // cozimento?" é pergunta da receita (BUG-M4-13)
-    final lasts = u.has(r'dura|duram|durar|dure') &&
+    final lasts = RecipeLanguage.re(r'\b(dura|duram|durar|dure)\b').hasMatch(text) &&
         u.has(r'geladeira|congelador|freezer|dias?|semanas?|depois de pronto|fora da geladeira|conservad\w*');
     // A palavra do gatilho está num passo ("fermente por 2 dias", "reaqueça o
-    // molho", "use as sobras"): é pergunta da receita, segue o fluxo normal (BUG-M4-10)
-    final inRecipe = storageMatch != null &&
-        ctx.instructions.any((step) {
-          final text = RecipeLanguage.normalize(step);
-          final trigger = storageMatch.group(0)!;
-          final stem = trigger.contains('dias') ? 'dias' : trigger.split(' ').last;
-          return text.contains(stem.length > 5 ? stem.substring(0, 5) : stem);
-        });
-    final storage = (storageMatch != null && !inRecipe) || lasts;
+    // molho", "use as sobras"): é pergunta da receita, segue o fluxo normal (BUG-M4-10).
+    // Só radical de 4+ letras no começo de palavra ("ate" casava com "tomate",
+    // BUG-L44); "validade", "fica bom ate" e "dura ate quando" são sempre validade.
+    final steps = ctx.instructions.map(RecipeLanguage.normalize).toList();
+    bool inRecipe(String trigger) {
+      if (RecipeLanguage.re(r'^(validade|fica bom ate|dura ate quando)$').hasMatch(trigger)) return false;
+      final word = trigger.contains('dias') ? 'dias' : trigger.split(' ').last;
+      final stem = word.length > 5 ? word.substring(0, 5) : word;
+      if (stem.length < 4) return false;
+      final re = RecipeLanguage.re('\\b$stem');
+      return steps.any(re.hasMatch);
+    }
+
+    // Todos os gatilhos contam: "quantos dias posso guardar?" com "2 dias" num
+    // passo ainda é validade (BUG-L45)
+    final storage = triggers.any((t) => !inRecipe(t)) || lasts;
     final health = u.has(
       r'alergi\w*|alergic\w*|intoleran\w*|celiac\w*|diabet\w*|gravida|gestante|gravidez|amamenta\w*|bebes|nenem|recem nascido|(meu|minha|para o|pro|pra|o|um|uma) bebe\b',
     );
@@ -2778,7 +2793,7 @@ class LocalRecipeInterpreter {
     if (index < 0 || index >= _stepCount) return '';
     final text = RecipeLanguage.normalize(ctx.instructions[index]);
     final meat = RecipeLanguage.re(
-      r'\b(frangos?|galinhas?|perus?|patos?|codornas?|chester|coxas?|sobrecoxas?|asas?|asinhas?|(carne|carne bovina|carne suina|frango|peru|porco|patinho|acem|musculo|alcatra|fraldinha) moid[oa]|lombinho|hamburguer(es)?|almondegas?|porcos?|suin[oa]s?|lombo|pernil|linguicas?|bistecas?|costelinhas? de porco)\b',
+      r'\b(frangos?|galinhas?|perus?|patos?|codornas?|chester|coxas?|sobrecoxas?|asas?|asinhas?|(carne|carne bovina|carne suina|frango|peru|porco|patinho|acem|musculo|alcatra|fraldinha) moid[oa]|lombinho|hamburguer(es)?|almondegas?|porcos?|suin[oa]s?|lombo(?! de (bacalhau|salmao|atum|peixe|tilapia|merluza|pescada))|pernil|linguicas?|bistecas?|costelinhas? de porco)\b',
     ).hasMatch(text);
     if (!meat) return '';
     final cooks = RecipeLanguage.re(

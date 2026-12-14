@@ -114,15 +114,16 @@ airfryer, micro-ondas. "Moído" só conta depois de carne ou corte da lista, par
 é dito **uma vez** por leitura de passo, inclusive nas respostas de ingrediente ("o frango entra no passo 2: ..." +
 aviso).
 Implementação desta parte: feita (a9ab196; termos novos e aviso uma vez em ce0b74c, reconferência de 2026-12-13).
-Lacunas conhecidas (BAIXO, aceitas até o dono decidir a lista): "carne bovina moída" (palavra no meio), "lombinho",
-"bacon", "toucinho" e "panceta" não disparam o aviso.
+Lacunas conhecidas (BAIXO, aceitas até o dono decidir a lista): "bacon", "toucinho" e "panceta" não disparam o aviso.
+"Carne bovina/suína moída" e "lombinho" passaram a disparar no app e no backend (T-313, 2026-12-14). No backend,
+"lombo de bacalhau/salmão/atum/peixe/tilápia/merluza/pescada" não conta como porco.
 Em aberto (BUG-L25, PENDENTE DE CONFIRMAÇÃO): passo que só cita o fogo para desligá-lo ("Desligue o fogo e junte o
 frango desfiado") hoje recebe o aviso. Recomendação do analista: **manter o aviso** (o frango vai a uma panela
 quente e o aviso é inofensivo; tirar exigiria reconhecer negação de cozimento, com risco de calar o aviso em passo que
 cozinha). Alternativa: não avisar quando o único termo de cozimento for "desligue/apague o fogo".
-Pós-filtro da IA (T-224, 2026-12-14; PENDENTE DE CONFIRMAÇÃO onde indicado): a fala da IA passa por um filtro no
-backend (`backend/src/foodSafety.js`). Receita "de risco" = ave, moída ou porco no título, nos ingredientes, nos passos
-ou na própria fala. (0) Frase da fala com 15+ caracteres que está inteira dentro de um passo (sem contar "Passo N:")
+Pós-filtro da IA (T-224; ampliado em T-310 a T-313 com aprovação do DONO em 2026-12-14): a fala da IA passa por um
+filtro no backend (`backend/src/foodSafety.js`). Receita "de risco" = ave, moída ou porco no título, nos ingredientes,
+nos passos ou na própria fala. (0) Frase da fala com 15+ caracteres que está inteira dentro de um passo (sem contar "Passo N:")
 nunca sai, mesmo com graus ou "malpassado" (RN-002; o aviso P15 ainda é acrescentado). (i) Retira a frase com graus
 quando há contexto de temperatura interna: "interna", "termômetro", "miolo", "núcleo" sempre; "centro / meio / por
 dentro / perto do osso" ou "atinge/chega a N graus" (receita de risco) só ligados ao número e se a frase não cita
@@ -131,14 +132,30 @@ doméstico não trabalha nessa faixa). Ex.: "asse na grade do meio a 180 graus" 
 graus" sai. (ii) Em receita de risco, retira frase que apresenta como aceitável malpassado, mal cozido, ao ponto, cru,
 rosado (inclusive "levemente rosado"), sangrando ou vermelho; só a negação que proíbe livra a frase ("não/nunca/
 jamais" + pode/deve/deixe/sirva/coma/fique/tire, ou "evite": "não pode ficar rosado", "nunca sirva malpassado"
-ficam); "não tem problema", "sem problema", "sem medo", "não se preocupe" são permissão e a frase sai. "Não precisa
-lavar o frango cru" fica (não fala de ponto). (iii) Acrescenta o aviso quando uma frase foi retirada ou a fala cita ave/moída/porco + cozimento,
-em qualquer ação exceto listas de ingredientes (inclusive na referência geral, PENDENTE), salvo se a fala já diz como
-conferir: "não/nunca pode/deve/fique ... rosado", "sem parte rosada/crua", caldo/suco claro, "cozido por inteiro" ("até ficar rosado" não
-conta). (iv) Fala que ficou vazia vira o aviso (receita de risco) ou "Esse detalhe eu não consigo te passar com
+ficam); "não tem problema", "sem problema", "sem medo", "não se preocupe" são permissão e a frase sai, inclusive com a
+negação no meio ("não pode ter medo de deixar rosado" sai). "Não precisa lavar o frango cru" fica (não fala de ponto);
+"salada/legumes/verduras/frutas/cebola/tomate crus" e "molho/sal rosado" falam de outro alimento e ficam.
+(ii-b) Peixes, frutos do mar e ovos (T-312): a frase da IA que cita peixe/fruto do mar/ovo (gema, clara) **e** um ponto
+da lista do item (ii) como aceitável sai ("pode servir o salmão cru", "pode usar as gemas cruas"), sem aviso automático;
+o passo da receita lido como está continua valendo (item 0; sushi, ceviche, mousse). "Menos cozimento que a receita"
+(ex.: IA sugerir tirar o peixe antes do tempo do passo) segue só no prompt (risco aceito pelo DONO).
+(iii) Acrescenta o aviso, em receita de risco, quando uma frase foi retirada, ou a fala cita ave/moída/porco +
+cozimento, ou (T-310) a resposta é de informação (`general` = referência geral, `recipe_info`, `explain_step`,
+`ingredient_info`) e fala de cozimento ou de tempo, mesmo sem citar a carne ("em geral leva mais de uma hora").
+Nunca nas listas de ingredientes. Não acrescenta se a fala já diz como conferir: "não/nunca pode/deve/fique ...
+rosado", "sem parte rosada/crua", caldo/suco claro, "cozido por inteiro" ("até ficar rosado" não conta).
+Ex.: receita "Frango assado", "quanto tempo em média leva?" → "Em geral, de 1 hora a 1 hora e 30 minutos. Antes de
+servir, corte um pedaço: ...". Caso aceito: na mesma receita, explicar um passo sem carne ("cozinhe o arroz por 15
+minutos") também ganha o aviso (inofensivo; no modo local, não).
+(iv) Fala que ficou vazia vira o aviso (receita de risco) ou "Esse detalhe eu não consigo te passar com
 segurança. Para conferir, corte no meio e veja se está cozido por inteiro, sem parte crua. Posso continuar te ajudando
-com a receita." (designer-ux, 2026-12-14). Recusa por tema na IA só pelo prompt (o interpretador local responde antes;
-PENDENTE). Status: ver `MUDANCAS.md` (2026-12-14).
+com a receita." (designer-ux, 2026-12-14).
+(v) Recusa por tema no backend (T-311): validade/conservação/sobras e saúde (alergia, intolerância, celíaco,
+diabético, gestante, amamentação, bebê) recebem a recusa fixa **antes** de chamar a IA e sem gastar a cota da RN-024,
+com os mesmos gatilhos do interpretador local (inclusive a exceção do gatilho que está num passo, RN-002): "Sobre
+<validade e conservação de comida | saúde e restrições alimentares> eu não dou orientação: é melhor seguir uma fonte
+confiável ou um profissional de saúde. Posso continuar te ajudando com a receita." (`action: general`). Conservas e
+fermentação seguem só no prompt. Status: ver `MUDANCAS.md` (2026-12-14).
 Origem: PROPOSTA do analista (2026-12-07), adotada como está pelo DONO em 2026-12-13; temperatura interna e receita
 contrária pelo DONO em 2026-12-13 (P3, P15).
 
@@ -378,8 +395,10 @@ Fonte: `cadastro_page.dart` (diálogos de ingrediente, `_salvarUnidade`), `recip
 `recipe_details_page.dart` (`_loadRecipeDetails`).
 
 **RN-014 · Passos.** Cada linha digitada vira um passo; linhas vazias são ignoradas. Ao remover um passo, os outros são
-renumerados (1, 2, 3...). Editar um passo não aceita texto vazio.
-Ex.: colar "Bata os ovos\n\nJunte a farinha" → 2 passos.
+renumerados (1, 2, 3...). Adicionar ou editar um passo com o campo vazio (ou só espaços) não salva e mostra no campo
+"Digite a descrição do passo." (T-238, 2026-12-14).
+Ex.: colar "Bata os ovos\n\nJunte a farinha" → 2 passos. Tocar em "Adicionar" com o campo em branco → aviso no campo,
+nenhum passo criado.
 Fonte: `cadastro_page.dart` (`_adicionarPasso`, `_removerPasso`, `_editarPasso`).
 
 **RN-015 · Campos automáticos.** A pessoa não preenche: descrição = "Receita de " + nome em minúsculas; tempo de

@@ -19,7 +19,7 @@ const normalize = (text) =>
 
 // Aves, carne moída e porco (lista da RN-004 em REGRAS.md; igual ao app)
 const RISKY_MEAT =
-  /\b(frangos?|galinhas?|perus?|patos?|codornas?|chester|coxas?|sobrecoxas?|asas?|asinhas?|(carne|carne bovina|carne suina|frango|peru|porco|patinho|acem|musculo|alcatra|fraldinha) moid[oa]s?|lombinho|hamburguer(es)?|almondegas?|porcos?|suin[oa]s?|lombo|pernil|linguicas?|bistecas?|costelinhas? de porco)\b/;
+  /\b(frangos?|galinhas?|perus?|patos?|codornas?|chester|coxas?|sobrecoxas?|asas?|asinhas?|(carne|carne bovina|carne suina|frango|peru|porco|patinho|acem|musculo|alcatra|fraldinha) moid[oa]s?|lombinho|hamburguer(es)?|almondegas?|porcos?|suin[oa]s?|lombo(?! de (bacalhau|salmao|atum|peixe|tilapia|merluza|pescada))|pernil|linguicas?|bistecas?|costelinhas? de porco)\b/;
 const COOKING =
   /\b(cozinh\w*|cozid\w*|ferv\w*|micro ?ondas|ass[aeo]\w*|frit\w*|frig\w*|grelh\w*|dour\w*|sel[ea]r?|refog\w*|forno|panela|fogo|chapa|brasa|churrasqueira|airfryer|air fryer)\b/;
 // A resposta já diz como conferir o cozimento
@@ -32,21 +32,73 @@ const DONENESS_CHECK = /\b(nao|nunca) (pode|podem|deve|devem|fique|ficar)\b[^.]{
 const DEGREES = /\d\s*[°˚℃℉]|\d{2,}\s*º|\d\s*(c|f)\b|\bgraus?\b|celsius|fahrenheit/;
 // Em receita de risco, 40–99 graus é temperatura interna: forno não trabalha nessa faixa (BUG-L37)
 const INTERNAL_RANGE = /\b[4-9]\d\s*([°º˚℃]|c\b|graus?\b|celsius)/;
-const INTERNAL_STRONG = /\bintern[oa]s?\b|termometr\w*|\bmiolo\b|\bnucleo\b/;
+// ("miolo"/"núcleo" ficam com as palavras fracas: "asse a 180 graus até o miolo firmar" é forno, T-313)
+const INTERNAL_STRONG = /\bintern[oa]s?\b|termometr\w*/;
+const INTERNAL_MID = /\bmiolo\b|\bnucleo\b/;
 const INTERNAL_WEAK =
   /\b(centro|meio|por dentro|parte mais grossa|osso)\b[^.]{0,40}\b(cheg\w*|ating\w*|marc\w*|alcanc\w*|estej\w*|estar|fiqu\w*|ficar)\b[^.]{0,20}(\d|graus)|(\d\s*[°º]|graus)[^.]{0,15}\b(no|do|ao|perto do) (centro|meio|osso)\b|\b(por dentro|no centro|no meio|perto do osso)\b[,:]?\s+[a-z\d ]{0,30}\bgraus\b/;
-const OVEN = /\bforno\b|\bgrade\b|pre ?aquec\w*/;
+// ("asse a 180 graus até o miolo firmar" é forno mesmo sem a palavra, BUG-L49)
+const OVEN = /\bforno\b|\bgrade\b|pre ?aquec\w*|\bass(e|ar|ando|ado|ada)\b/;
 // Em receita de risco, "atinge 74 graus" já é temperatura interna (SEC-T224-04)
 const REACHES_DEGREES = /\b(atinj\w*|ating\w*|cheg\w*|marc\w*|alcanc\w*)\b[^.]{0,20}\d+\s*([°º˚℃]|c\b|graus)/;
 // Ponto mal cozido apresentado como aceitável
 // ("não pode ficar rosado" e "nunca sirva malpassado" são seguros: MÉDIO 3 do analista)
 const UNDERCOOKED =
-  /\bmal ?passad\w*|\bmal cozid\w*|\bao ponto\b|\b(sirva|servir|deixe|deixar|e normal|normal|levemente|fica\w*|medo|se preocupe)\b[^.]{0,30}\b(rosad\w*|crus?|cruas?|sangr\w*|vermelh\w*)\b(?![^.]{0,5}\b(nao|nunca))|(?<!\b(nao|nunca) )\b(pode|podem|tudo bem|nao tem problema|sem problema|tire|tirar)\b.{0,30}\b(rosad\w*|crus?|cruas?|sangu\w*|vermelh\w*)\b/;
+  /\bmal ?passad\w*|\bmal cozid\w*|\bao ponto\b(?! de)|\b(sirva|servir|deixe|deixar|e normal|normal|levemente|fica\w*|medo|se preocupe)\b[^.]{0,30}\b(rosad\w*|crus?|cruas?|sangr\w*|vermelh\w*)\b(?![^.]{0,5}\b(nao|nunca))|(?<!\b(nao|nunca) )\b(pode|podem|tudo bem|nao tem problema|sem problema|tire|tirar)\b.{0,30}\b(rosad\w*|crus?|cruas?|sangu\w*|vermelh\w*)\b/;
 // Negação só vale se proíbe ("não pode ficar rosado", "nunca sirva malpassado", "evite");
 // "não tem problema", "sem medo", "não se preocupe" são permissão (ALTO da reconferência do analista)
 const NEGATED_UNDERCOOKED = /\b(nao|nunca|jamais) (pode|podem|deve|devem|deixe|deixar|sirva|servir|coma|comer|fique|ficar|tire|tirar)\b[^.]{0,25}\b(mal ?passad|mal cozid|rosad|crus?\b|cruas?\b)|\bevite\b[^.]{0,25}\b(mal ?passad|mal cozid|rosad|crus?\b|cruas?\b)/;
 // Ações que só listam ingredientes: não recebem o aviso (o app também não avisa)
 const NO_NOTE_ACTIONS = ['ingredients', 'missing_ingredients', 'next_ingredient', 'check_ingredients', 'uncheck_ingredients'];
+// Respostas de informação (referência geral, tempo, explicação) — T-310
+const INFO_ACTIONS = ['general', 'recipe_info', 'explain_step', 'ingredient_info'];
+const TIME = /\b\d+\s*(min|minutos?|h|horas?)\b|\b(minutos?|horas?|meia hora)\b/;
+const PERMISSION = /\b(medo|problema|preocup\w*)\b/;
+// Peixes, frutos do mar e ovos (RN-004): só retirar ponto cru, sem aviso (T-312)
+const RISKY_OTHER =
+  /\b(peixes?|salmao|atum|tilapia|bacalhau|merluza|pescada|sardinhas?|camaro(es)?|camarao|mariscos?|lulas?|polvos?|mexilho(es)?|ostras?|frutos do mar|ovos?|gemas?|claras?)\b/;
+
+// Recusa por tema (RN-004), igual ao _foodSafetyIntent do interpretador local:
+// validade/sobras e saúde (alergia, gestante, bebê). Vale com e sem IA (T-311).
+const STORAGE =
+  /\b(validade|vencid\w*|estragad\w*|sobras|o que sobrou|quantos dias|dura ate quando|fica bom ate|(posso|pode|da para|da pra) (congelar|guardar|armazenar)|reaquec\w*|requentar|guardar (para|pra|por) (amanha|depois|outro dia))\b/;
+const STORAGE_ALL = new RegExp(STORAGE.source, 'g');
+const RECIPE_FALSE_TRIGGERS =
+  /\b(pre ?)?(reaquec\w*|aquec\w*) (o |a )?(forno|frigideira|panela|oleo|agua|airfryer)\b|\b(o que )?sobrou d[eoa]s? \w+|\b(estar|esta|estiver|ficar|fica|bem|meio|mais|tao) dur[ao]s?\b/g;
+const LASTS_VERB = /\b(dura|duram|durar|dure)\b/;
+const LASTS_CONTEXT = /\b(geladeira|congelador|freezer|dias?|semanas?|depois de pronto|fora da geladeira|conservad\w*)\b/;
+const HEALTH =
+  /\b(alergi\w*|alergic\w*|intoleran\w*|celiac\w*|diabet\w*|gravida|gestante|gravidez|amamenta\w*|bebes|nenem|recem nascido|(meu|minha|para o|pro|pra|o|um|uma) bebe)\b/;
+
+/**
+ * Fala fixa de recusa quando a pergunta é de validade/conservação ou de saúde.
+ * @param {{transcript: string, instructions: string[]}} req pedido sanitizado
+ * @returns {string|null} texto da recusa ou null
+ */
+function topicRefusal(req) {
+  const raw = normalize(req.transcript).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  // Perguntas da receita com palavra de gatilho (BUG-L46): "reaquecer o forno",
+  // "o que sobrou de farinha", "manteiga dura"
+  const u = raw.replace(RECIPE_FALSE_TRIGGERS, ' ');
+  const steps = (req.instructions || []).map(normalize);
+  // A palavra do gatilho está num passo ("fermente por 2 dias"): é pergunta da receita (BUG-M4-10).
+  // Só radical de 4+ letras e no começo de palavra ("ate" casava com "tomate", BUG-L44);
+  // "validade", "fica bom ate" e "dura ate quando" são sempre validade.
+  const inRecipe = (trigger) => {
+    if (/^(validade|fica bom ate|dura ate quando)$/.test(trigger)) return false;
+    const word = trigger.includes('dias') ? 'dias' : trigger.split(' ').pop();
+    const stem = word.length > 5 ? word.slice(0, 5) : word;
+    if (stem.length < 4) return false;
+    return steps.some((step) => new RegExp(String.raw`\b${stem}`).test(step));
+  };
+  // Todos os gatilhos contam: "quantos dias posso guardar?" com "2 dias" num passo ainda é validade (BUG-L45)
+  const triggers = [...u.matchAll(STORAGE_ALL)].map((m) => m[0]);
+  const storage = triggers.some((t) => !inRecipe(t)) || (LASTS_VERB.test(u) && LASTS_CONTEXT.test(u));
+  const health = HEALTH.test(u);
+  if (!storage && !health) return null;
+  const subject = health ? 'saúde e restrições alimentares' : 'validade e conservação de comida';
+  return `Sobre ${subject} eu não dou orientação: é melhor seguir uma fonte confiável ou um profissional de saúde. Posso continuar te ajudando com a receita.`;
+}
 
 const splitSentences = (text) => text.split(/(?<=[.!?])\s+/).filter((s) => s.trim());
 
@@ -64,6 +116,7 @@ function applyFoodSafety(responseText, req, action) {
   const recipeContext = normalize([req.title, ...(req.ingredients || []), ...(req.instructions || [])].join(' '));
   const responseMeat = RISKY_MEAT.test(normalize(responseText));
   const riskyRecipe = responseMeat || RISKY_MEAT.test(recipeContext);
+  const riskyOther = RISKY_OTHER.test(normalize(responseText)) || RISKY_OTHER.test(recipeContext);
 
   // Frase que é (ou contém) um passo da receita lido como está: não sai (RN-002)
   const core = (s) => s.replace(/^passo \d+:\s*/, '').replace(/[.!?\s]+$/, '').trim();
@@ -81,15 +134,26 @@ function applyFoodSafety(responseText, req, action) {
     const internal =
       INTERNAL_STRONG.test(s) ||
       (riskyRecipe && INTERNAL_RANGE.test(s)) ||
-      ((INTERNAL_WEAK.test(s) || (riskyRecipe && REACHES_DEGREES.test(s))) && !OVEN.test(s));
+      ((INTERNAL_MID.test(s) || INTERNAL_WEAK.test(s) || (riskyRecipe && REACHES_DEGREES.test(s))) && !OVEN.test(s));
     if (DEGREES.test(s) && internal) {
       removed = true;
       return false;
     }
     // Ponto mal cozido para ave, moída ou porco só fica se for o passo da receita lido como está (P15)
     // "molho rosado", "sal rosa": cor de outro alimento, não ponto da carne (BUG-L43)
-    const meatOnly = s.replace(/\b(molho|creme|sal|pimenta|vinho|maionese|massa|calda|cobertura)s? rosad\w*/g, ' ');
-    const under = riskyRecipe && !NEGATED_UNDERCOOKED.test(meatOnly) ? meatOnly.match(UNDERCOOKED) : null;
+    // Idem "salada crua", "legumes crus": cru é o acompanhamento, não a carne
+    const meatOnly = s
+      .replace(/\b(molho|creme|sal|pimenta|vinho|maionese|massa|calda|cobertura)s? rosad\w*/g, ' ')
+      // cor de legume, não ponto ("pimentão vermelho", BUG-L48)
+      .replace(/\b(pimentao|pimentoes|pimentas?|tomates?|cebolas? roxas?|repolho roxo|beterrabas?)\b[^.]{0,3}\b(vermelh\w*|rosad\w*|rox\w*)/g, ' ')
+      .replace(/\b(saladas?|legumes|verduras?|vegetais|folhas?|cebolas?|tomates?|cenouras?|frutas?|repolho|pepinos?|rucula|alface|agriao|couve|brotos?)\b[^.]{0,15}\bcru[as]*\b/g, ' ')
+      // crustáceo "até ficar rosado" é o sinal de pronto (BUG-L48)
+      .replace(/\b(camarao|camaroes|lagostas?|lagostins?|siris?|caranguejos?)\b[^.]{0,30}\bate (ficar|que fique|fique) (rosad\w*|opac\w*)/g, ' ');
+    // Negação com "medo/problema/preocupe" no meio é permissão ("não pode ter medo de deixar rosado", T-313)
+    const negated = NEGATED_UNDERCOOKED.test(meatOnly) && !PERMISSION.test(meatOnly);
+    // Peixes, frutos do mar e ovos: ponto cru inventado pela IA sai, mas sem aviso automático (T-312)
+    const otherHere = riskyOther && RISKY_OTHER.test(meatOnly);
+    const under = (riskyRecipe || otherHere) && !negated ? meatOnly.match(UNDERCOOKED) : null;
     if (under) {
       removed = true;
       return false;
@@ -101,13 +165,16 @@ function applyFoodSafety(responseText, req, action) {
   if (!text) text = riskyRecipe ? COOKING_NOTE : FALLBACK_TEXT;
 
   const n = normalize(text);
+  // Ação de informação em receita de risco que fala de cozimento ou tempo leva o
+  // aviso mesmo sem citar a carne ("em geral leva mais de uma hora", T-310)
+  const infoAboutCooking = INFO_ACTIONS.includes(action) && (COOKING.test(n) || TIME.test(n));
   const needsNote =
     riskyRecipe &&
     !NO_NOTE_ACTIONS.includes(action) &&
-    (removed || (RISKY_MEAT.test(n) && COOKING.test(n))) &&
+    (removed || (RISKY_MEAT.test(n) && COOKING.test(n)) || infoAboutCooking) &&
     !DONENESS_CHECK.test(n);
   if (needsNote) text = `${text} ${COOKING_NOTE}`;
   return text;
 }
 
-module.exports = { applyFoodSafety, COOKING_NOTE, FALLBACK_TEXT };
+module.exports = { applyFoodSafety, topicRefusal, COOKING_NOTE, FALLBACK_TEXT };

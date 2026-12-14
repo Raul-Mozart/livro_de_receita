@@ -4,6 +4,7 @@ const config = require('./config');
 const { requireAppToken, rateLimit, consumeAiQuota } = require('./security');
 const { sanitizeRequest, parseModelJson, normalizeModelOutput } = require('./contract');
 const { buildUserPrompt } = require('./prompt');
+const { topicRefusal } = require('./foodSafety');
 const { resolveProvider, modelFor, askModel } = require('./providers');
 
 const app = express();
@@ -27,6 +28,12 @@ app.post('/api/assistant/interpret', requireAppToken, rateLimit, async (req, res
   const request = sanitizeRequest(req.body || {});
   if (!request.transcript) {
     return res.status(400).json({ error: 'empty_transcript' });
+  }
+
+  // RN-004: validade/conservação e saúde têm recusa fixa, sem chamar a IA nem gastar cota (T-311)
+  const refusal = topicRefusal(request);
+  if (refusal) {
+    return res.status(200).json(normalizeModelOutput({ action: 'general', responseText: refusal }, request));
   }
 
   const provider = resolveProvider();
