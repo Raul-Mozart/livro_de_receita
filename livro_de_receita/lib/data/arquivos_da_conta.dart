@@ -50,6 +50,18 @@ class ArquivosDaConta {
     return File(p.join(pasta.path, nome));
   }
 
+  /// Pasta das fotos da conta logada (RN-025, T-285): a exclusão da conta
+  /// apaga a pasta da conta inteira, então foto trocada na edição ou de um
+  /// cadastro abandonado não fica no aparelho. Null sem conta ou com a conta
+  /// excluída (o chamador usa a pasta comum, como as versões antigas).
+  static Future<Directory?> pastaDeFotos({String? uid}) async {
+    uid ??= ReceitaRepository.uidConectado;
+    if (uid == null || _excluidas.contains(uid)) return null;
+    final pasta = Directory(p.join((await _pastaDaConta(uid)).path, 'fotos'));
+    if (!await pasta.exists()) await pasta.create(recursive: true);
+    return pasta;
+  }
+
   /// P21: arquivos da versão anterior (na raiz, sem conta) passam para a
   /// primeira conta que entrar depois da atualização (hoje há uma conta por
   /// aparelho). Arquivo que a conta já tem não é sobrescrito: o antigo some.

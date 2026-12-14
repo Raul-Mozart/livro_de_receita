@@ -4,6 +4,32 @@ Não sou advogado; estes pareceres orientam a conformidade e não substituem um 
 
 ---
 
+## 2026-12-14 · T-200: conteúdo gerado por IA no assistente (Gemini) antes da Play
+
+**Pergunta.** O que a Play, os termos da API Gemini, a LGPD e o CDC exigem do assistente com IA, o que bloqueia a
+publicação e quais textos usar. Detalhe, opções de idade e textos T1-T6: `AVALIACAO-T200-IA.md`.
+
+**Resposta curta.** As regras de conteúdo (RN-001, RN-003, RN-004 com pós-filtro e recusa de temas de saúde) estão
+bem desenhadas e cumprem o "não usar para aconselhamento médico" dos termos do Gemini. Bloqueiam a publicação **com
+a IA ligada**: relato de resposta dentro do app (Play), aviso de IA na 1ª ativação (CDC, saúde), decisão sobre a
+idade mínima de 18 anos dos termos do Gemini, backend hospedado para o revisor da Play. Novo achado: `providers.js`
+não define `safetySettings`, e o padrão nos modelos 2.5+ é Off.
+
+### O que fazer agora
+1. Dono: opção de idade (a) app 18+, (b) outro provedor, (c) IA só para 18+ confirmados, (d) lançar sem IA; e plano
+   pago do Gemini (recomendado).
+2. Analista: regras do aviso de IA, do relato e da idade (conforme a opção).
+
+### O que fazer antes de lançar
+Relato (T2) e aviso (T1) no app; `safetySettings` explícitos e bateria adversarial documentada; backend com HTTPS e
+conta de teste na Play Console; Política com T3 e Termos de Uso com T4; formulário de Segurança dos dados com D9 e D13.
+
+### O que monitorar
+Termos do Gemini (idade, uso de dados), política de IA da Play, orientações da ANPD sobre aferição de idade (ECA
+Digital), relatos recebidos (usar para ajustar prompt e filtros).
+
+---
+
 ## 2026-12-13 · Exclusão de conta (P1, P24), exportação (P13), Política de Privacidade e aviso de IA (T-200)
 
 **Pergunta.** O que a Google Play e a LGPD exigem para o desenho decidido (exclusão no app com senha + página web;

@@ -215,6 +215,43 @@ void main() {
       expect(find.text('A categoria "Massas" não existe no app. Escolha uma categoria antes de salvar.'), findsOneWidget);
     });
 
+    testWidgets('T-285 (M5): importar sem categoria marca o campo; escolher tira a marca', (tester) async {
+      await abrir(tester, const Cadastro());
+      await importar(tester, 'Receita: Pudim\nIngredientes:\n- 2 ovos');
+
+      expect(find.text('Escolha a categoria da receita.'), findsOneWidget);
+      expect(find.text('Receita importada. Escolha a categoria antes de salvar.'), findsOneWidget);
+      expect(
+        tester.widget<InputDecorator>(find.descendant(
+          of: find.byType(DropdownButtonFormField<int>),
+          matching: find.byType(InputDecorator),
+        )).decoration.errorText,
+        'Escolha a categoria da receita.',
+      );
+
+      await tocar(tester, find.byType(DropdownButtonFormField<int>));
+      await tocar(tester, find.text('Doces').last);
+      expect(
+        tester.widget<InputDecorator>(find.descendant(
+          of: find.byType(DropdownButtonFormField<int>),
+          matching: find.byType(InputDecorator),
+        )).decoration.errorText,
+        isNull,
+      );
+    });
+
+    testWidgets('T-285 (M5): importar com categoria conhecida não marca erro', (tester) async {
+      await abrir(tester, const Cadastro());
+      await importar(tester, 'Receita: Coxinha\nCategoria: Salgados');
+      expect(
+        tester.widget<InputDecorator>(find.descendant(
+          of: find.byType(DropdownButtonFormField<int>),
+          matching: find.byType(InputDecorator),
+        )).decoration.errorText,
+        isNull,
+      );
+    });
+
     testWidgets('categoria conhecida sem acento e minúscula ("salgados") troca sem aviso', (tester) async {
       await abrir(tester, const Cadastro(categoriaInicial: 2));
       await importar(tester, 'Receita: Coxinha\nCategoria: salgados');

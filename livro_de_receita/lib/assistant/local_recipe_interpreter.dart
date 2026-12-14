@@ -1881,7 +1881,9 @@ class LocalRecipeInterpreter {
 
   static final RegExp _timePattern = RecipeLanguage.re(
     // "vinte e cinco" antes de "vinte"; "1h30" = 1 hora e 30 minutos (BUG-M4-03)
-    r'\b(\d+(?:\.\d+)?|(?:vinte|trinta|quarenta|cinquenta) e (?:um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove)|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|catorze|quatorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta|quarenta|cinquenta|sessenta|meia)\s*(?:a\s*(\d+)\s*)?(segundos?|minutos?|min|horas?|dias?|h)(\d{2})?\b',
+    r'\b(\d+(?:\.\d+)?|(?:vinte|trinta|quarenta|cinquenta) e (?:um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove)|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|catorze|quatorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta|quarenta|cinquenta|sessenta|meia)\s*(?:a\s*(\d+)\s*)?(segundos?|minutos?|min|horas?|dias?|h)(\d{2})?\b'
+    // "1 hora e meia", "1h 30min", "1 hora e 30 minutos" = um tempo só (BUG-M4-12)
+    r'(?:(?<=(?:hora|horas|h)) e meia\b|(?<=(?:hora|horas|h)) (?:e )?(\d{1,2}) ?(?:minutos?|min)\b)?',
   );
 
   static const Map<String, int> _bigNumbers = {
@@ -1897,15 +1899,23 @@ class LocalRecipeInterpreter {
   List<_TimeMention> _timeMentions() {
     final result = <_TimeMention>[];
     for (var s = 0; s < _stepCount; s++) {
-      final text = RecipeLanguage.normalize(ctx.instructions[s]);
+      // "1:30" = 1 hora e 30 minutos; o normalize trocaria ":" por espaço (BUG-M4-12)
+      final raw = ctx.instructions[s].replaceAllMapped(
+        RecipeLanguage.re(r'(?<!(?:^|[^A-Za-zÀ-ÿ])(?:[aAàÀ][sS]|[pP]elas|[dD]as|[aA]t[eé]) )(?<!\d)(\d{1,2}):([0-5]\d)(?!\d)(?:\s*h\b)?'),
+        (m) => '${m[1]}h${m[2]}',
+      );
+      final text = RecipeLanguage.normalize(raw);
       for (final m in _timePattern.allMatches(text)) {
         final token = m.group(1)!;
         final number = token == 'meia' ? 0.5 : (double.tryParse(token) ?? _wordNumber(token));
         final upper = m.group(2) == null ? null : double.tryParse(m.group(2)!);
         final unit = m.group(3)!;
         final factor = unit.startsWith('h') ? 60.0 : unit.startsWith('dia') ? 1440.0 : (unit.startsWith('seg') ? 1 / 60 : 1.0);
-        final extraMinutes = unit == 'h' && m.group(4) != null ? double.parse(m.group(4)!) : 0.0;
+        final isHour = unit.startsWith('h');
         if (unit != 'h' && m.group(4) != null) continue;
+        var extraMinutes = unit == 'h' && m.group(4) != null ? double.parse(m.group(4)!) : 0.0;
+        if (isHour && m.group(0)!.endsWith(' e meia')) extraMinutes += 30;
+        if (isHour && m.group(5) != null) extraMinutes += double.parse(m.group(5)!);
         result.add(_TimeMention(s, (upper ?? number) * factor + extraMinutes, m.group(0)!));
       }
     }
@@ -1948,11 +1958,42 @@ class LocalRecipeInterpreter {
     r'^(deix\w*|dura|duram|durar|dure|leve|levo|leva|levar|levando|coloc\w*|fic\w*|faz\w*|faco|faca|fazer|passe|passo|passa|passar|esper\w*|tempo|quanto|demor\w*|minutos?|horas?)$',
   );
 
-  int _stepScore(_Utterance u, int step, {bool ignoreGeneric = false}) {
+  // Palavras de comida (título e ingredientes): dizem o que é, não qual
+  // processo; "quanto tempo o feijão leva?" não aponta "Lave o feijão" (T-225)
+  late final List<String> _foodWords = [
+    ...RecipeLanguage.contentWords(ctx.title),
+    for (final i in ctx.ingredients) ...RecipeLanguage.contentWords(i),
+  ];
+
+  // Passo que cozinha ou processa (forno, fogo, geladeira, fermentar...)
+  bool _processes(int step) {
+    final text = RecipeLanguage.normalize(ctx.instructions[step]);
+    return RecipeLanguage.re(
+          r'\b(cozinh\w*|cozid\w*|ferv\w*|micro ?ondas|ass[aeo]\w*|frit\w*|frig\w*|grelh\w*|dour\w*|sel[ea]r?|refog\w*|forno|panela|fogo|chapa|brasa|churrasqueira|airfryer|air fryer)\b',
+        ).hasMatch(text) ||
+        _timeConcepts.any((c) => RecipeLanguage.re('\\b(?:$c)').hasMatch(text));
+  }
+
+  int _foodHits(_Utterance u, int step) => u.content
+      .where((w) => w.length >= 3 && _isFoodWord(w) && _stepWords[step].any((sw) => RecipeLanguage.wordsMatch(w, sw)))
+      .length;
+
+  bool _isFoodWord(String w) => _foodWords.any((f) => RecipeLanguage.wordsMatch(w, f));
+
+  int _stepScore(_Utterance u, int step, {bool ignoreGeneric = false, bool ignoreFood = false}) {
     var score = 0;
+    final stepText = RecipeLanguage.normalize(ctx.instructions[step]);
     for (final w in u.content.where((w) => w.length >= 3)) {
       if (ignoreGeneric && _genericVerb.hasMatch(w)) continue;
-      if (_stepWords[step].any((sw) => RecipeLanguage.wordsMatch(w, sw))) score++;
+      if (ignoreFood && _isFoodWord(w)) continue;
+      if (_stepWords[step].any((sw) => RecipeLanguage.wordsMatch(w, sw))) {
+        score++;
+      } else if (ignoreGeneric &&
+          // "fermenta" ↔ "crescer", "gelar" ↔ "geladeira" (T-225)
+          _timeConcepts.any((c) =>
+              RecipeLanguage.re('^(?:$c)\$').hasMatch(w) && RecipeLanguage.re('\\b(?:$c)').hasMatch(stepText))) {
+        score++;
+      }
     }
     return score;
   }
@@ -2064,8 +2105,9 @@ class LocalRecipeInterpreter {
 
     // Forno: o passo de assar responde; preaquecer só quando a pergunta é sobre
     // preaquecer (BUG-M4-01). Passo de assar sem tempo → RN-003.
-    if (u.has(r'forno|ass[aeo]\w*')) {
-      final asksPreheat = u.has(r'preaquec\w*|pre aquec\w*|aquecendo|esquentar');
+    // "quanto tempo preaqueço?" sem dizer "forno" também é do forno (A-T225-03)
+    if (u.has(r'forno|ass[aeo]\w*|preaquec\w*|pre aquec\w*')) {
+      final asksPreheat = u.has(r'preaquec\w*|pre aquec\w*|aquec\w*|esquent\w*'); // BUG-L53
       bool matches(int s) {
         final text = RecipeLanguage.normalize(ctx.instructions[s]);
         final isPreheat = RecipeLanguage.re(r'\b(preaqueca|preaquecer|preaquecendo|pre aqueca|pre aquecer)\b').hasMatch(text);
@@ -2078,6 +2120,22 @@ class LocalRecipeInterpreter {
             ? _currentStep
             : ovenSteps.firstWhere(hasTime, orElse: () => ovenSteps.first);
         return answerStep(target);
+      }
+      // Só "forno preaquecido ... por 40 minutos": os 40 minutos são do forno,
+      // não do preaquecimento (BUG-M4-09, RN-003). Confiança média: a IA pode
+      // completar com a referência geral, marcada como sugestão.
+      if (asksPreheat) {
+        final preheated = [
+          for (var s = 0; s < _stepCount; s++)
+            if (RecipeLanguage.re(r'\b(pre ?aquecid[oa]|aquecid[oa])\b').hasMatch(RecipeLanguage.normalize(ctx.instructions[s]))) s
+        ];
+        return _result(
+          'recipe_info',
+          preheated.isEmpty
+              ? 'A receita não informa um tempo para preaquecer o forno.'
+              : 'A receita não informa um tempo para preaquecer o forno. Ela só pede o forno já quente no passo ${preheated.first + 1}.',
+          confidence: medium,
+        );
       }
     }
 
@@ -2104,12 +2162,23 @@ class LocalRecipeInterpreter {
     if (_cooking) {
       // Cozinhando, o passo atual vale, salvo se a pergunta combina mais com
       // outro passo; empate fica no atual (BUG-M4-02, BUG-M4-06).
-      final current = score(_currentStep);
+      // Passo atual que não cozinha e só cita a comida ("Lave o feijão") não
+      // segura a pergunta (BUG-L54, T-225)
+      final foodOnly = !hasTime(_currentStep) &&
+          !_processes(_currentStep) &&
+          _stepScore(u, _currentStep, ignoreGeneric: true, ignoreFood: true) == 0;
+      final current = foodOnly ? 0 : score(_currentStep);
       final others = [named, specific]
           .whereType<int>()
           .where((s) => s != _currentStep && score(s) > current)
+          .toSet()
           .toList()
-        ..sort((a, b) => score(b).compareTo(score(a)));
+        // empate: o passo que tem tempo responde (T-225)
+        ..sort((a, b) {
+          final byScore = score(b).compareTo(score(a));
+          if (byScore != 0) return byScore;
+          return (hasTime(b) ? 1 : 0).compareTo(hasTime(a) ? 1 : 0);
+        });
       if (others.isNotEmpty) return answerStep(others.first);
       final inCurrent = times.where((t) => t.step == _currentStep).toList();
       if (inCurrent.isNotEmpty) {
@@ -2121,9 +2190,15 @@ class LocalRecipeInterpreter {
       }
       return _stepWithoutTime(_currentStep);
     }
+    // O nome da comida só não aponta passo que não cozinha nem processa
+    // ("Lave o feijão"); "Refogue a cebola" vale (T-225, A-T225-01, RN-003)
     if (named != null &&
         !hasTime(named) &&
-        (specific == null || score(named) > score(specific))) {
+        (_processes(named) || _stepScore(u, named, ignoreGeneric: true, ignoreFood: true) > 0) &&
+        (specific == null ||
+            score(named) > score(specific) ||
+            // "quanto tempo cozinho a cebola?": empate, a comida decide (A-T225-01)
+            (score(named) == score(specific) && _processes(named) && _foodHits(u, named) > _foodHits(u, specific)))) {
       return _stepWithoutTime(named);
     }
     if (specific != null) return answerStep(specific);
@@ -2583,6 +2658,14 @@ class LocalRecipeInterpreter {
         )) {
       return null;
     }
+    // "como uso as sobras?" com um passo de sobras: é pergunta do passo (T-225)
+    if (!strong && !u.has(r'ajuda|socorro|comandos?')) {
+      final step = _bestMatchingStep(u);
+      if (step != null &&
+          u.content.any((w) => w.length >= 5 && _stepWords[step].any((sw) => RecipeLanguage.wordsMatch(w, sw)))) {
+        return null;
+      }
+    }
     return _result(
       'help',
       'Pode falar comigo do seu jeito! Eu digo os ingredientes e as quantidades, marco o que você já pegou, '
@@ -2793,7 +2876,7 @@ class LocalRecipeInterpreter {
     if (index < 0 || index >= _stepCount) return '';
     final text = RecipeLanguage.normalize(ctx.instructions[index]);
     final meat = RecipeLanguage.re(
-      r'\b(frangos?|galinhas?|perus?|patos?|codornas?|chester|coxas?|sobrecoxas?|asas?|asinhas?|(carne|carne bovina|carne suina|frango|peru|porco|patinho|acem|musculo|alcatra|fraldinha) moid[oa]|lombinho|hamburguer(es)?|almondegas?|porcos?|suin[oa]s?|lombo(?! de (bacalhau|salmao|atum|peixe|tilapia|merluza|pescada))|pernil|linguicas?|bistecas?|costelinhas? de porco)\b',
+      r'\b(frangos?|galinhas?|perus?|patos?|codornas?|chester|coxas?|sobrecoxas?|asas?|asinhas?|(carne|carne bovina|carne suina|frango|peru|porco|patinho|acem|musculo|alcatra|fraldinha) moid[oa]s?|lombinho|hamburguer(es)?|almondegas?|porcos?|suin[oa]s?|lombos?(?! (de )?(bacalhau|salmao|atum|peixe|tilapia|merluza|pescada|cordeiro|carneiro|cabrito|boi|vitela|bovino)s?\b)|(pernil|pernis)(?! de (cordeiro|carneiro|cabrito)s?\b)|linguicas?|bistecas?|costelinhas? de porco)\b',
     ).hasMatch(text);
     if (!meat) return '';
     final cooks = RecipeLanguage.re(

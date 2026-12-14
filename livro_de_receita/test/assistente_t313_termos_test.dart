@@ -59,4 +59,15 @@ void main() {
   test('lombo de bacalhau não recebe o aviso de carne (como no backend)', () {
     expect(lerPasso1('Asse o lombo de bacalhau por 20 minutos.'), isNot(contains(aviso)));
   });
+
+  test('T-322: lombo/pernil de cordeiro e lombo bovino sem aviso de porco; lombo e pernil sim', () {
+    for (final nome in ['lombo de cordeiro', 'pernil de cordeiro', 'lombo de carneiro', 'lombo bovino']) {
+      expect(lerPasso1('Asse o $nome por 40 minutos.'), isNot(contains(aviso)), reason: nome);
+    }
+    expect(lerPasso1('Asse o lombo por 40 minutos.'), contains(aviso));
+    expect(lerPasso1('Asse o pernil por 40 minutos.'), contains(aviso));
+    // SEC-T285-02: a exceção exige a palavra inteira
+    expect(lerPasso1('Asse o lombo de boizinho por 40 minutos.'), contains(aviso));
+    expect(lerPasso1('Asse o lombo de porco por 40 minutos.'), contains(aviso));
+  });
 }

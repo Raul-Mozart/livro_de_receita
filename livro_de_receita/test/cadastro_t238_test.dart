@@ -102,6 +102,10 @@ void main() {
   testWidgets('erro no Adicionar Passo leva o foco ao campo', (tester) async {
     await abrir(tester);
     await tocar(tester, find.text('Adicionar Passo'));
+    // T-321: o campo já abre com foco (autofocus); tira o foco para provar o retorno no erro
+    expect(campoComFoco(tester), isTrue);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
     expect(campoComFoco(tester), isFalse);
     await tocar(tester, find.widgetWithText(TextButton, 'Adicionar'));
     expect(campoComFoco(tester), isTrue);

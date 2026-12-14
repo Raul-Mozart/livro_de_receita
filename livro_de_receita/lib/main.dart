@@ -95,15 +95,20 @@ class MainApp extends StatelessWidget {
           ),
         ),
         // Tema dos campos de entrada
+        // T-321 / R-03: canto de 8dp como os campos do cadastro e do login;
+        // contorno cinza #616161 (≥ 3:1), vermelho no foco
         inputDecorationTheme: InputDecorationTheme(
           border: OutlineInputBorder(
-            borderSide: BorderSide(color: Colors.red.shade300),
+            borderRadius: BorderRadius.circular(8),
+            borderSide: const BorderSide(color: Color(0xFF616161)),
           ),
           focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
             borderSide: BorderSide(color: Colors.red.shade600, width: 2),
           ),
           enabledBorder: OutlineInputBorder(
-            borderSide: BorderSide(color: Colors.red.shade300),
+            borderRadius: BorderRadius.circular(8),
+            borderSide: const BorderSide(color: Color(0xFF616161)),
           ),
         ),
         // Tema do botão flutuante
@@ -216,7 +221,7 @@ class _LivroDeReceitas extends State<LivroDeReceitas> {
                   onPressed: () => Navigator.of(context).pop(true),
                   child: Text(
                     'Sair mesmo assim',
-                    style: TextStyle(color: Colors.red.shade600),
+                    style: TextStyle(color: Theme.of(context).colorScheme.error),
                   ),
                 ),
               ],

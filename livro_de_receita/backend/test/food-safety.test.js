@@ -366,6 +366,19 @@ test('T-313 (BUG-L41): lombo de bacalhau não é carne de porco', () => {
   assert.equal(run('Passo 1: Asse o lombo de bacalhau.', bac, 'current_step'), 'Passo 1: Asse o lombo de bacalhau.');
 });
 
+test('T-322: lombo/pernil de cordeiro e lombo bovino não recebem aviso de porco; lombo suíno recebe', () => {
+  for (const nome of ['lombo de cordeiro', 'pernil de cordeiro', 'lombo de carneiro', 'lombo bovino']) {
+    const req = sanitizeRequest({ title: nome, ingredients: [nome], instructions: [`Asse o ${nome}`] });
+    assert.equal(run(`Passo 1: Asse o ${nome} por 40 minutos.`, req, 'current_step'), `Passo 1: Asse o ${nome} por 40 minutos.`, nome);
+  }
+  for (const nome of ['lombo de boizinho', 'lombo de porco', 'pernil de cordeirinho']) {
+    const req = sanitizeRequest({ title: nome, ingredients: [nome], instructions: [`Asse o ${nome}`] });
+    assert.match(run(`Passo 1: Asse o ${nome} por 40 minutos.`, req, 'current_step'), new RegExp(COOKING_NOTE.slice(0, 20)), nome);
+  }
+  const porco = sanitizeRequest({ title: 'Lombo assado', ingredients: ['lombo suíno'], instructions: ['Asse o lombo'] });
+  assert.match(run('Passo 1: Asse o lombo por 40 minutos.', porco, 'current_step'), new RegExp(COOKING_NOTE.slice(0, 20)));
+});
+
 test('analista MÉDIO 1 / BUG-L47: "ao ponto de neve" fica; "ovo ao ponto" sai', () => {
   const t = 'Bata as claras ao ponto de neve.';
   assert.equal(run(t, bolo), t);

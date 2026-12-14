@@ -114,7 +114,9 @@ void main() {
         'quanto tempo preaqueço o forno?',
       );
       expect(r.responseText.contains('40 minutos') && r.confidence >= limite, isFalse);
-    }, skip: 'BUG-M4-09');
+      expect(r.responseText, contains('não informa um tempo para preaquecer'));
+      expect(r.confidence, lessThan(limite));
+    });
 
     test('controle: passo único "forno preaquecido ... 40 minutos" responde ao "fica no forno"', () {
       final r = pergunta(
@@ -215,15 +217,19 @@ void main() {
     test('BUG-M4-12: "1:30" soma 90 minutos no total', () {
       final r = pergunta(const ['Misture.', 'Asse por 1:30.', 'Leve à geladeira por 30 minutos.'], 'qual o tempo total?');
       expect(r.responseText, contains('2 horas'));
-    }, skip: 'BUG-M4-12');
+    });
 
     test('BUG-M4-12: "uma hora e meia" soma 90 minutos no total', () {
       final r = pergunta(const ['Misture.', 'Cozinhe por uma hora e meia.', 'Leve à geladeira por 30 minutos.'],
           'qual o tempo total?');
       expect(r.responseText, contains('2 horas'));
-    }, skip: 'BUG-M4-12');
+    });
 
     for (final entry in {
+      'Asse por 1h 30min.': '2 horas',
+      'Asse por 1 hora e 30 minutos.': '2 horas',
+      'Asse por 1:30 h.': '2 horas',
+      'Cozinhe por duas horas e meia.': '3 horas',
       'Asse por 1h30.': '2 horas',
       'Cozinhe por doze minutos.': '42 minutos',
       'Cozinhe por dezesseis minutos.': '46 minutos',

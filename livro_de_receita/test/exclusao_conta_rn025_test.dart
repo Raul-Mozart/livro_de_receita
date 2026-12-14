@@ -79,6 +79,27 @@ void main() {
     expect(await deOutra.exists(), isTrue);
   });
 
+  test('SEC-T285-01: imagem apontando para outra conta ou para a raiz do app não é apagada', () async {
+    final deOutra = await File('${pasta.path}/contas/u2/fotos/x.jpg').create(recursive: true);
+    final naRaiz = await File('${pasta.path}/outro.jpg').create(recursive: true);
+    final daConta = await File('${pasta.path}/contas/u1/fotos/y.jpg').create(recursive: true);
+    repo.save(receitaExemplo(titulo: 'Adulterada', imagem: deOutra.path));
+    repo.save(receitaExemplo(titulo: 'Raiz', imagem: naRaiz.path));
+    repo.save(receitaExemplo(titulo: 'Da conta', imagem: daConta.path));
+    await exclusao.excluir('segredo');
+    expect(await deOutra.exists(), isTrue);
+    expect(await naRaiz.exists(), isTrue);
+    expect(await daConta.exists(), isFalse);
+  });
+
+  test('T-285: foto sem receita na pasta de fotos da conta também sai; a de outra conta fica', () async {
+    final orfa = await File('${pasta.path}/contas/u1/fotos/3_trocada.jpg').create(recursive: true);
+    final deOutra = await File('${pasta.path}/contas/u2/fotos/4_outra.jpg').create(recursive: true);
+    await exclusao.excluir('segredo');
+    expect(await orfa.exists(), isFalse);
+    expect(await deOutra.exists(), isTrue);
+  });
+
   test('senha incorreta: nada é apagado', () async {
     auth.falhaReautenticacao = falhaReautenticacao('wrong-password');
     await expectLater(exclusao.excluir('errada'), throwsA(isA<AuthFailure>().having((e) => e.message, 'message', 'Senha incorreta.')));

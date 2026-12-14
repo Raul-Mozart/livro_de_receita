@@ -116,9 +116,21 @@ void main() {
       final form = tester.state<FormState>(find.byType(Form));
       expect(form.validate(), isTrue);
       await tester.pump();
-      expect(find.text('Selecione uma categoria'), findsNothing);
+      expect(find.text('Escolha a categoria da receita.'), findsNothing);
     },
   );
+
+  testWidgets('R-01 (T-172): escolher a categoria no menu não recria o campo', (tester) async {
+    await abrir(tester, const Cadastro());
+    final antes = tester.element(find.byType(DropdownButtonFormField<int>));
+    await tester.tap(find.byType(DropdownButton<int>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Doces').last);
+    await tester.pumpAndSettle();
+    expect(valorDoCampo(tester), 2);
+    expect(identical(tester.element(find.byType(DropdownButtonFormField<int>)), antes), isTrue,
+        reason: 'o campo recriado perde o foco do TalkBack');
+  });
 
   testWidgets('T-163 rascunho: categoria salva (Doces) aparece selecionada', (
     tester,

@@ -33,6 +33,11 @@ class _CadastroState extends State<Cadastro> {
   final _formKey = GlobalKey<FormState>();
   final _nomeController = TextEditingController();
   int? _categoriaId;
+  // T-285 (M5): depois de importar sem categoria, o campo já aparece marcado
+  bool _marcarCategoria = false;
+  // R-01 (T-172): recria o campo só quando a categoria muda por código
+  // (rascunho, edição, importação); escolher no menu mantém o campo e o foco
+  int _categoriaCampoVersao = 0;
   String? _imagemAsset;
   DateTime? _dataCadastroOriginal;
   final List<Ingrediente> _ingredientes = [];
@@ -126,7 +131,10 @@ class _CadastroState extends State<Cadastro> {
           setState(() {
             if (dados['nome'] != null && _nomeController.text.isEmpty) _nomeController.text = dados['nome'];
             // Id fora do catálogo quebraria o Dropdown (BUG-L03): fica a categoria atual.
-            if (dados['categoriaId'] case final int id when Categoria.porId(id) != null) _categoriaId = id;
+            if (dados['categoriaId'] case final int id when Categoria.porId(id) != null) {
+              _categoriaId = id;
+              _categoriaCampoVersao++;
+            }
             if (dados['ingredientes'] != null && _ingredientes.isEmpty) {
               for (var i in dados['ingredientes']) {
                 _ingredientes.add(Ingrediente(nome: i['nome'], quantidade: i['quantidade'], unidadeMedida: i['unidadeMedida']));
@@ -244,6 +252,7 @@ class _CadastroState extends State<Cadastro> {
       final inicial = widget.categoriaInicial;
       if (_categoriaId == null && inicial != null && Categoria.porId(inicial) != null) {
         _categoriaId = inicial;
+        _categoriaCampoVersao++;
       }
     });
   }
@@ -283,7 +292,10 @@ class _CadastroState extends State<Cadastro> {
       if (mounted) {
         setState(() {
           _nomeController.text = receita.titulo;
-          if (Categoria.porId(receita.categoriaId) != null) _categoriaId = receita.categoriaId;
+          if (Categoria.porId(receita.categoriaId) != null) {
+            _categoriaId = receita.categoriaId;
+            _categoriaCampoVersao++;
+          }
           _imagemAsset = receita.imagem;
           _dataCadastroOriginal = receita.dataCadastro;
           _ingredientes
@@ -409,9 +421,13 @@ class _CadastroState extends State<Cadastro> {
     final src = File(sourcePath);
     if (!await src.exists()) throw Exception('Arquivo de origem não encontrado');
 
-    final dir = await getApplicationDocumentsDirectory();
-    final imagesDir = Directory('${dir.path}/receitas_images');
-    if (!await imagesDir.exists()) await imagesDir.create(recursive: true);
+    // T-285: na pasta da conta, que a exclusão da conta apaga inteira (RN-025)
+    var imagesDir = await ArquivosDaConta.pastaDeFotos();
+    if (imagesDir == null) {
+      final dir = await getApplicationDocumentsDirectory();
+      imagesDir = Directory('${dir.path}/receitas_images');
+      if (!await imagesDir.exists()) await imagesDir.create(recursive: true);
+    }
 
     final filename = '${DateTime.now().millisecondsSinceEpoch}_${p.basename(sourcePath)}';
     final destPath = '${imagesDir.path}/$filename';
@@ -467,8 +483,9 @@ class _CadastroState extends State<Cadastro> {
                   decoration: InputDecoration(
                     labelText: 'Nome do ingrediente',
                     labelStyle: TextStyle(color: Color(0xFF616161)),
-                    border: OutlineInputBorder(
-                      borderSide: BorderSide(color: Colors.red.shade300),
+                    // T-321: cinza no normal (contraste ≥ 3:1); vermelho no foco, padrão no erro
+                    enabledBorder: const OutlineInputBorder(
+                      borderSide: BorderSide(color: Color(0xFF616161)),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderSide: BorderSide(color: Colors.red.shade600),
@@ -486,8 +503,9 @@ class _CadastroState extends State<Cadastro> {
                     labelText: 'Quantidade',
                     helperText: 'Deixe em branco para "a gosto".',
                     labelStyle: TextStyle(color: Color(0xFF616161)),
-                    border: OutlineInputBorder(
-                      borderSide: BorderSide(color: Colors.red.shade300),
+                    // T-321: cinza no normal (contraste ≥ 3:1); vermelho no foco, padrão no erro
+                    enabledBorder: const OutlineInputBorder(
+                      borderSide: BorderSide(color: Color(0xFF616161)),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderSide: BorderSide(color: Colors.red.shade600),
@@ -507,10 +525,9 @@ class _CadastroState extends State<Cadastro> {
                           decoration: InputDecoration(
                             labelText: 'Unidade (ex: kg, ml, xícaras)',
                             labelStyle: TextStyle(color: Color(0xFF616161)),
-                            border: OutlineInputBorder(
-                              borderSide: BorderSide(
-                                color: Colors.red.shade300,
-                              ),
+                            // T-321: cinza no normal (contraste ≥ 3:1); vermelho no foco, padrão no erro
+                            enabledBorder: const OutlineInputBorder(
+                              borderSide: BorderSide(color: Color(0xFF616161)),
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderSide: BorderSide(
@@ -649,8 +666,9 @@ class _CadastroState extends State<Cadastro> {
               decoration: InputDecoration(
                 labelText: 'Cole a receita aqui',
                 labelStyle: TextStyle(color: Color(0xFF616161)),
-                border: OutlineInputBorder(
-                  borderSide: BorderSide(color: Colors.red.shade300),
+                // T-321: cinza no normal (contraste ≥ 3:1); vermelho no foco, padrão no erro
+                enabledBorder: const OutlineInputBorder(
+                  borderSide: BorderSide(color: Color(0xFF616161)),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderSide: BorderSide(color: Colors.red.shade600),
@@ -821,6 +839,7 @@ class _CadastroState extends State<Cadastro> {
       }
       if (categoriaId != null) {
         _categoriaId = categoriaId;
+        _categoriaCampoVersao++;
       }
       if (ingredientes.isNotEmpty) {
         _ingredientes
@@ -832,7 +851,10 @@ class _CadastroState extends State<Cadastro> {
           ..clear()
           ..addAll(passos);
       }
+      _marcarCategoria = _categoriaId == null;
     });
+    // R-06: sem categoria no texto e nenhuma escolhida, avisa (TalkBack lê)
+    avisoCategoria ??= _categoriaId == null ? 'Receita importada. Escolha a categoria antes de salvar.' : null;
     if (avisoCategoria != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(avisoCategoria), duration: const Duration(seconds: 6)),
@@ -864,8 +886,9 @@ class _CadastroState extends State<Cadastro> {
               decoration: InputDecoration(
                 labelText: 'Descrição do passo',
                 labelStyle: TextStyle(color: Color(0xFF616161)),
-                border: OutlineInputBorder(
-                  borderSide: BorderSide(color: Colors.red.shade300),
+                // T-321: cinza no normal (contraste ≥ 3:1); vermelho no foco, padrão no erro
+                enabledBorder: const OutlineInputBorder(
+                  borderSide: BorderSide(color: Color(0xFF616161)),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderSide: BorderSide(color: Colors.red.shade600),
@@ -1050,7 +1073,7 @@ class _CadastroState extends State<Cadastro> {
                 padding: const EdgeInsets.only(top: 10),
                 child: DropdownButtonFormField<int>(
                   // initialValue só vale na criação: a key recria o campo quando a categoria muda por código (rascunho, edição).
-                  key: ValueKey(_categoriaId),
+                  key: ValueKey(_categoriaCampoVersao),
                   initialValue: _categoriaId,
                   items:
                       _categorias
@@ -1072,7 +1095,9 @@ class _CadastroState extends State<Cadastro> {
                     fillColor: Colors.white,
                   ),
                   validator:
-                      (v) => v == null ? 'Selecione uma categoria' : null,
+                      (v) => v == null ? 'Escolha a categoria da receita.' : null,
+                  forceErrorText:
+                      _marcarCategoria && _categoriaId == null ? 'Escolha a categoria da receita.' : null,
                 ),
               ),
               const SizedBox(height: 16),
@@ -1340,6 +1365,7 @@ class _CadastroState extends State<Cadastro> {
                                     TextFormField(
                                       controller: nomeController,
                                       focusNode: nomeFocus,
+                                      autofocus: true,
                                       validator: (v) => (v ?? '').trim().isEmpty ? 'Digite o nome do ingrediente.' : null,
                                       autovalidateMode: AutovalidateMode.onUserInteraction,
                                       decoration: InputDecoration(
@@ -1347,10 +1373,9 @@ class _CadastroState extends State<Cadastro> {
                                         labelStyle: TextStyle(
                                           color: Colors.grey.shade700,
                                         ),
-                                        border: OutlineInputBorder(
-                                          borderSide: BorderSide(
-                                            color: Colors.red.shade300,
-                                          ),
+                                        // T-321: cinza no normal (contraste ≥ 3:1); vermelho no foco, padrão no erro
+                                        enabledBorder: const OutlineInputBorder(
+                                          borderSide: BorderSide(color: Color(0xFF616161)),
                                         ),
                                         focusedBorder: OutlineInputBorder(
                                           borderSide: BorderSide(
@@ -1374,10 +1399,9 @@ class _CadastroState extends State<Cadastro> {
                                         labelStyle: TextStyle(
                                           color: Colors.grey.shade700,
                                         ),
-                                        border: OutlineInputBorder(
-                                          borderSide: BorderSide(
-                                            color: Colors.red.shade300,
-                                          ),
+                                        // T-321: cinza no normal (contraste ≥ 3:1); vermelho no foco, padrão no erro
+                                        enabledBorder: const OutlineInputBorder(
+                                          borderSide: BorderSide(color: Color(0xFF616161)),
                                         ),
                                         focusedBorder: OutlineInputBorder(
                                           borderSide: BorderSide(
@@ -1403,10 +1427,9 @@ class _CadastroState extends State<Cadastro> {
                                                 labelStyle: TextStyle(
                                                   color: Colors.grey.shade700,
                                                 ),
-                                                border: OutlineInputBorder(
-                                                  borderSide: BorderSide(
-                                                    color: Colors.red.shade300,
-                                                  ),
+                                                // T-321: cinza no normal (contraste ≥ 3:1); vermelho no foco, padrão no erro
+                                                enabledBorder: const OutlineInputBorder(
+                                                  borderSide: BorderSide(color: Color(0xFF616161)),
                                                 ),
                                                 focusedBorder: OutlineInputBorder(
                                                   borderSide: BorderSide(
@@ -1570,6 +1593,7 @@ class _CadastroState extends State<Cadastro> {
                                 content: Form(key: formKey, child: TextFormField(
                                   controller: passoController,
                                   focusNode: passoFocus,
+                                  autofocus: true,
                                   validator: _erroPasso,
                                   autovalidateMode: AutovalidateMode.onUserInteraction,
                                   decoration: InputDecoration(
@@ -1577,10 +1601,9 @@ class _CadastroState extends State<Cadastro> {
                                     labelStyle: TextStyle(
                                       color: Colors.grey.shade700,
                                     ),
-                                    border: OutlineInputBorder(
-                                      borderSide: BorderSide(
-                                        color: Colors.red.shade300,
-                                      ),
+                                    // T-321: cinza no normal (contraste ≥ 3:1); vermelho no foco, padrão no erro
+                                    enabledBorder: const OutlineInputBorder(
+                                      borderSide: BorderSide(color: Color(0xFF616161)),
                                     ),
                                     focusedBorder: OutlineInputBorder(
                                       borderSide: BorderSide(

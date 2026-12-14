@@ -196,3 +196,29 @@ test('apos vencer, nenhum timer pendente segura a chamada (BUG-AS-02 corrigido)'
   const after = process.getActiveResourcesInfo().filter((r) => r === 'Timeout').length;
   assert.ok(after <= before, 'timers antes=' + before + ' depois=' + after);
 });
+
+// T-200 (IA-03): filtros de conteúdo do Gemini ligados; bloqueio não tenta reserva
+test('T-200: corpo da chamada leva safetySettings das 4 categorias', async () => {
+  mockFetch({ 'main-model': () => Promise.resolve(ok()) });
+  await askModel('gemini', 'pergunta');
+  const settings = calls[0].body.safetySettings;
+  assert.equal(settings.length, 4);
+  assert.ok(settings.every((s) => s.threshold && s.threshold !== 'BLOCK_NONE' && s.threshold !== 'OFF'));
+  assert.equal(settings.find((s) => s.category === 'HARM_CATEGORY_DANGEROUS_CONTENT').threshold, 'BLOCK_ONLY_HIGH');
+});
+
+for (const blocked of [
+  { promptFeedback: { blockReason: 'SAFETY' } },
+  { candidates: [{ finishReason: 'SAFETY' }] },
+  { candidates: [{ finishReason: 'PROHIBITED_CONTENT', content: { parts: [{ text: '' }] } }] },
+]) {
+  test(`T-200: resposta bloqueada (${JSON.stringify(blocked).slice(0, 50)}) falha sem chamar reserva`, async () => {
+    mockFetch({
+      'main-model': () => Promise.resolve(new Response(JSON.stringify(blocked), { status: 200 })),
+      fb1: () => Promise.resolve(ok()),
+      fb2: () => Promise.resolve(ok()),
+    });
+    await assert.rejects(askModel('gemini', 'pergunta'), /bloqueado/);
+    assert.deepEqual(calls.map((c) => c.model), ['main-model']);
+  });
+}

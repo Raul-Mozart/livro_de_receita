@@ -1,5 +1,31 @@
 # Histórico de testes (rodadas antigas)
 
+## 2026-12-13 (7a rodada) · Testador · RN-023 progresso do preparo e P21 arquivos por conta (0273b5c; base 0ef5490)
+
+**Escopo:** bordas de `progresso_preparo.dart`, `arquivos_da_conta.dart` (adoção, `apagarDaConta`) e `recipe_details_page.dart` (`_loadRecipeDetails`, `_guardarProgresso`, `_recomecar`/Desfazer, `_excluirReceita`, recarga após editar). Sem Firebase real (Firestore falso + pasta temporária).
+
+**Comandos e resultado:**
+- `flutter analyze test/progresso_preparo_rn023_bordas_test.dart` → No issues found.
+- `flutter test --reporter failures-only` → **494 testes: 488 passaram, 2 falharam, 4 ignorados** (ignorados anteriores). As 2 falhas são BUG-L33 e BUG-L34, deixadas ativas para o reteste.
+- Cobertura: não medida.
+
+**Testes criados (35; antes: 459 ok, 4 ignorados) em `test/progresso_preparo_rn023_bordas_test.dart`:**
+- Store (16): receita sem passos (nunca concluída), sem ingredientes (último passo apaga), sem listas (modo passos guarda; passo atual 1 inválido); passo atual no limite e negativo; modo desconhecido, registro que não é objeto e marcações não booleanas descartados sem aviso de edição; JSON que é lista; impressão (texto movido entre listas, vírgula, emoji); emoji/aspas/quebra de linha/texto de 20 000 caracteres; id com `/../`, aspas e emoji; várias receitas no arquivo; apagar sem registro; `.tmp` antigo e nenhum `.tmp` sobrando; falha de disco não trava a fila; 50 gravações sem await; logout com gravação na fila; troca de conta com gravação na fila (BUG-L33); `apagarDaConta(u1)` mantém u2.
+- Adoção P21 (5): duas contas (1a adota tudo, 2a nada), repetida, parcial, uid inválido (não perde os antigos), sem antigos (não cria pasta).
+- Tela (11 + 1 BUG): sem passos (sem aviso de concluída, volta ao reabrir), sem ingredientes (concluir apaga), concluir e desmarcar antes de sair volta a guardar, duplo toque, excluir a receita pela tela apaga o progresso dela e mantém o de outra (RN-019), sair com a SnackBar = Recomeçar confirmado, Desfazer visível depois de sair (BUG-L34), edição pela própria tela mudando passo (do zero + aviso) e só o título (mantém, sem "Continuando"), sessão encerrada com a tela aberta (não grava, não quebra).
+
+**Falhas:**
+- **BUG-L33 · BAIXO** (P21) · `progresso_preparo_rn023_bordas_test.dart` › "BUG-L33 (BAIXO) P21: troca de conta com gravação na fila grava na conta nova". Passos: conta u1 marca algo (`guardar` entra na fila); antes de a fila rodar, a conta muda para u2 (`ReceitaRepository.conectar`). Esperado: o progresso de u1 não cai na pasta de u2. Obtido: `contas/u2/progresso_preparo.json` criado com o registro de u1. Causa: `_ler`/`_gravar` resolvem a pasta por `ArquivosDaConta.arquivo` (uid lido na hora de rodar, `lib/data/progresso_preparo.dart` linhas 52 e 66), não na hora da ação. Mesmo efeito, com a tela de u1 aberta após troca de conta (AuthGate não fecha as rotas empilhadas), e risco de recriar `contas/<uid>/` depois de `apagarDaConta` se houver gravação pendente (RN-025). Sugestão: capturar `ReceitaRepository.uidConectado` em `guardar/apagar/carregar` (fora da fila) e passar o uid para `_ler/_gravar` (ex.: `ArquivosDaConta.arquivoDe(uid, nome)`); opcional: `apagarDaConta` aguardar a fila do progresso.
+- **BUG-L34 · BAIXO** (spec TELA-PROGRESSO-PREPARO seção 3) · mesmo arquivo › "BUG-L34 (BAIXO) Spec 3: depois de sair, o botão Desfazer não pode continuar na tela inicial". Passos: marcar algo, tocar "Recomeçar", voltar. Esperado: sair = Recomeçar confirmado; o Desfazer some. Obtido: a SnackBar "Preparo recomeçado." com Desfazer migra para a tela inicial (ScaffoldMessenger raiz) e fica até 10 s; o toque não faz nada (`if (!mounted) return`, `recipe_details_page.dart` linha 330), botão morto. Sugestão: no `dispose` (ou no voltar) da tela, `ScaffoldMessenger.of(context).hideCurrentSnackBar()` guardando o messenger em `didChangeDependencies`, só quando a SnackBar atual for a do Recomeçar.
+
+**Observações (sem bug):**
+- Receita não encontrada (excluída em outro aparelho) com progresso guardado abre com o aviso "A receita foi editada…" (listas vazias mudam a impressão). Texto impreciso, mas o caso é raro e o registro sai; levar ao analista/designer se incomodar.
+- Adoção com duas contas: a 2a conta não recebe nada (risco aceito na P21).
+
+**Bugs anteriores (reteste OK):** BUG-L31 e BUG-L32 passam na suíte (testes ativos verdes).
+
+**Riscos sem cobertura:** assistente marcando o último passo por voz (`_applyAssistantIntent` → aviso de concluída) e `_startAssistant` retomando o passo guardado: a tela não liga o assistente nos testes (speech_to_text falso indisponível); a lógica está coberta só por leitura. Corrida real entre gravação pendente e `apagarDaConta` (não determinística). Edição pelo `Cadastro` real (o teste simula o "Salvar" com `pop(true)`).
+
 ## 2026-12-13 (6a rodada) · Testador · RN-025 excluir conta (1e63086 + correções commitadas em 0958d13; HEAD 364b38e)
 
 **Escopo:** `exclusao_conta.dart`, `auth_service.dart` (`mensagemErroReautenticacao`, `falhaReautenticacao`, `TipoFalha`), `receita_repository.dart` (`excluirTodasNoServidor`, `ExclusaoIncompleta`), `excluir_conta_page.dart`, `login_page.dart` (aviso), `appbar_customizado.dart`, `main.dart` (`_abrirExcluirConta`). A suíte rodou sobre o código de 0958d13 (limpeza local antes de `deleteAccount`, trava S-05, `ExclusaoIncompleta`, `TipoFalha`/`aposSenha`), que o agente principal commitou durante a rodada. Emuladores do Firebase não usados (Firestore falso + `FakeAuthService`).

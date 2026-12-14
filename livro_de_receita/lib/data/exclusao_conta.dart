@@ -77,10 +77,16 @@ class ExclusaoDeConta {
   // Best-effort: a conta já não existe; arquivo que sobrar não tem mais dono na nuvem
   Future<void> _apagarFotos(List<String> fotos) async {
     try {
-      final base = p.canonicalize((await _pastaDoApp()).path);
+      final app = (await _pastaDoApp()).path;
+      // S-05 / SEC-T285-01: o campo imagem vem da nuvem; só apaga na pasta comum
+      // de fotos antigas ou na pasta desta conta, nunca na de outra conta
+      final permitidas = [
+        p.canonicalize(p.join(app, 'receitas_images')),
+        p.canonicalize(p.join(app, 'contas', repositorio.uid)),
+      ];
       for (final caminho in fotos) {
-        // S-05: o campo imagem vem da nuvem; só apaga o que está dentro da pasta do app
-        if (p.isWithin(base, p.canonicalize(caminho))) await _apagar(File(caminho));
+        final alvo = p.canonicalize(caminho);
+        if (permitidas.any((base) => p.isWithin(base, alvo))) await _apagar(File(caminho));
       }
     } catch (e) {
       debugPrint('Exclusão de conta: pasta do app indisponível (${e.runtimeType})');

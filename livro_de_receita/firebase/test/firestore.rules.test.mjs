@@ -1,6 +1,7 @@
 // Testes das regras do Firestore no emulador (npm test, dentro de firebase/).
 import { after, before, beforeEach, test } from 'node:test';
 import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
 import {
   assertFails,
   assertSucceeds,
@@ -8,9 +9,12 @@ import {
 } from '@firebase/rules-unit-testing';
 import {
   Timestamp,
+  collection,
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
+  writeBatch,
   serverTimestamp,
   setDoc,
 } from 'firebase/firestore';
@@ -147,4 +151,52 @@ test('nega caminhos fora de users/{uid}/receitas', async () => {
   const db = dbAs('alice');
   await assertFails(setDoc(doc(db, 'receitas/r1'), validRecipe()));
   await assertFails(setDoc(doc(db, 'users/alice'), { nome: 'Alice' }));
+});
+
+// T-285 / RN-025: exclusão da conta como o app faz (excluirTodasNoServidor):
+// lista as próprias receitas e apaga em lotes de até 400.
+async function seedMany(uid, n) {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    for (let i = 0; i < n; i += 400) {
+      const batch = writeBatch(db);
+      for (let j = i; j < Math.min(n, i + 400); j++) {
+        batch.set(recipeOf(db, uid, `r${j}`), validRecipe({ atualizadoEm: Timestamp.now() }));
+      }
+      await batch.commit();
+    }
+  });
+}
+
+test('RN-025: dono apaga todas as receitas em lotes de 400 (450 receitas); as de outra conta ficam', async () => {
+  await seedMany('alice', 450);
+  await seedRecipe('bob');
+  const db = dbAs('alice');
+  const snap = await assertSucceeds(getDocs(collection(db, 'users/alice/receitas')));
+  assert.equal(snap.size, 450);
+  for (let i = 0; i < snap.docs.length; i += 400) {
+    const batch = writeBatch(db);
+    snap.docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
+    await assertSucceeds(batch.commit());
+  }
+  assert.equal((await getDocs(collection(db, 'users/alice/receitas'))).size, 0);
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    assert.equal((await getDocs(collection(ctx.firestore(), 'users/bob/receitas'))).size, 1);
+  });
+});
+
+test('RN-025: lote com receita de outra conta é recusado inteiro (nada sai)', async () => {
+  await seedRecipe('alice');
+  await seedRecipe('bob');
+  const db = dbAs('alice');
+  const batch = writeBatch(db);
+  batch.delete(recipeOf(db, 'alice'));
+  batch.delete(recipeOf(db, 'bob'));
+  await assertFails(batch.commit());
+  assert.equal((await getDocs(collection(db, 'users/alice/receitas'))).size, 1);
+});
+
+test('RN-025: outra conta não lista as receitas', async () => {
+  await seedRecipe('alice');
+  await assertFails(getDocs(collection(dbAs('bob'), 'users/alice/receitas')));
 });

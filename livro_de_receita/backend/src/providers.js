@@ -108,11 +108,22 @@ function callGemini(userPrompt) {
   });
 }
 
+// Filtros de conteúdo do Gemini: nos modelos 2.5+ vêm desligados por padrão
+// (T-200, IA-03). "Perigoso" só no alto, para não barrar faca, fogo ou flambar.
+const GEMINI_SAFETY_SETTINGS = [
+  { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+  { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+  { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+  { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_ONLY_HIGH' },
+];
+const BLOCKED_FINISH = new Set(['SAFETY', 'PROHIBITED_CONTENT', 'BLOCKLIST', 'SPII', 'RECITATION']);
+
 async function callGeminiModel(model, userPrompt, timeoutMs, cancelSignal) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const buildBody = (withSchema) => ({
     systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
     contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+    safetySettings: GEMINI_SAFETY_SETTINGS,
     generationConfig: {
       responseMimeType: 'application/json',
       // Raciocínio mínimo: sem ele os Gemini 3 levavam 5-15 s (medido em 2026-12-07);
@@ -154,6 +165,14 @@ async function callGeminiModel(model, userPrompt, timeoutMs, cancelSignal) {
     throw error;
   }
   const data = await response.json();
+  // Bloqueado pelo filtro: outro modelo não ajuda e gastaria cota; o app
+  // responde com o interpretador local (502)
+  const finishReason = data?.candidates?.[0]?.finishReason;
+  if (data?.promptFeedback?.blockReason || BLOCKED_FINISH.has(finishReason)) {
+    const error = new Error(`gemini bloqueado (${data?.promptFeedback?.blockReason || finishReason})`);
+    error.retryable = false;
+    throw error;
+  }
   const parts = data?.candidates?.[0]?.content?.parts || [];
   return parts.map((part) => part.text || '').join('');
 }
@@ -187,4 +206,4 @@ async function askModel(provider, userPrompt) {
   return provider === 'gemini' ? callGemini(userPrompt) : callOpenAI(userPrompt);
 }
 
-module.exports = { resolveProvider, modelFor, askModel };
+module.exports = { resolveProvider, modelFor, askModel, GEMINI_SAFETY_SETTINGS };

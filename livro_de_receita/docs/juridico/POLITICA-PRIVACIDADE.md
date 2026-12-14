@@ -1,4 +1,4 @@
-RASCUNHO · 2026-12-13 · base legal consultada em 2026-12-13
+RASCUNHO · 2026-12-14 · base legal consultada em 2026-12-13 e 2026-12-14
 
 > Notas para o dono (apagar antes de publicar): preencher tudo entre [colchetes]; publicar numa URL pública e colocar
 > o link na Play Console e dentro do app (tela de login/cadastro e menu). Coerente com `DADOS-PESSOAIS.md`: se o app
@@ -42,12 +42,21 @@ leitura por pessoas da equipe do Google. Por isso, **não fale dados pessoais pa
 endereços ou documentos).
 [SE Gemini pago:] O Google não usa esse conteúdo para treinar a IA; guarda por tempo limitado só para evitar abusos e
 cumprir a lei.
+As respostas que vêm da inteligência artificial são criadas automaticamente e podem conter erros. Elas não usam
+seus dados para tomar decisões sobre você.
+[SE opção de idade (a) ou (c), CHECKLIST J-09:] O assistente com IA é só para maiores de 18 anos, por exigência do
+serviço de IA do Google.
+
+**Relatos de respostas.** Se você usar "Relatar resposta", recebemos a sua pergunta, a resposta do assistente, o
+motivo escolhido, o comentário (se escrever) e a data, sem o seu e-mail. Usamos só para corrigir e melhorar o
+assistente e apagamos em até 90 dias depois de analisar. [Onde fica: preencher com o provedor escolhido.]
 
 Não usamos anúncios, não fazemos rastreamento para publicidade e não vendemos dados.
 
 ## 3. Por que podemos usar esses dados (bases legais)
 - Conta, receitas e assistente: para prestar o serviço que você pediu ao usar o app (LGPD, art. 7º, V).
 - Registro de IP e limite de uso: segurança e prevenção de abuso (legítimo interesse, art. 7º, IX).
+- Relatos de respostas do assistente: corrigir e melhorar as respostas da IA (legítimo interesse, art. 7º, IX).
 - Registro dos seus pedidos de direitos: para cumprir a lei e comprovar o atendimento (art. 7º, II).
 
 ## 4. Com quem compartilhamos

@@ -50,7 +50,22 @@ projeto. Aqui ficam as decisões de produto (fonte entre parênteses). Perguntas
 Fonte das quatro linhas acima: dono, 2026-12-14, "pode fazer o T-238 e os demais pontos" (aprovação das recomendações
 do analista e do revisor-seguranca, repassada pelo agente principal).
 
+| Data | Decisão | Motivo | Alternativas descartadas |
+|---|---|---|---|
+| 2026-12-14 | **(B2, T-285; decisão do analista, sem mudar regra)** Fala local do passo sem fogo/tempo fica como na RN-003 (P4) e no código: "A receita não informa o fogo para o passo {N}. Ele diz: {texto}." e "A receita não informa um tempo para o passo {N}. Ele diz: {texto}." (+ aviso P15 quando couber). O `docs/design/TEXTOS.md` deve ser alinhado pelo designer-ux. Divisão: o **sentido** (dizer que é a receita que não traz o dado, número do passo, texto do passo, nunca dado de outro passo) é regra (RN-003); a **redação** é do designer-ux, que pode propor outra sem mudar o sentido (como na M6 da RN-004), desde que mude a família inteira | Mesma família de todas as falas "A receita não informa..." (tempo específico, temperatura, preaquecer, "esse tempo") e da instrução da IA (`prompt.js`); "A receita" deixa claro que a falta é da receita, não do assistente (RN-003, item 1); o texto do TEXTOS.md não cobre a variante da temperatura, o que deixaria a família incoerente | Texto do TEXTOS.md ("O passo {N} não diz se o fogo é baixo, médio ou alto. O passo diz: {texto}"): bom, mas só para fogo e tempo; adotá-lo exigiria reescrever também temperatura e preaquecer |
+
 ## Perguntas abertas (para o dono)
 Nenhuma aberta em 2026-12-13. As perguntas 1 a 27 foram respondidas (tabela acima: P1 a P27, todas na recomendação
 do analista). Pendências que não dependem do dono: P6/P27 (arquiteto-solucoes), P14 (arquiteto-solucoes,
 revisor-seguranca), página web da P1 e P24 (arquiteto-solucoes, juridico).
+
+Abertas em 2026-12-14 (conferência do T-225; não bloqueiam, ver RN-003):
+- **P28 · "1:30" sem unidade.** Hoje conta como 1 hora e 30 minutos. Em micro-ondas, "1:30" costuma ser 1 minuto e
+  30 segundos. Opções: (a) sempre horas:minutos (hoje); (b) minutos:segundos quando o passo cita micro-ondas, senão
+  horas:minutos; (c) não somar "N:NN" sem unidade no total. Recomendação: (b).
+- **P29 · Nome do alimento sozinho aponta um passo?** RN-003 diz que a pergunta aponta um passo "pelo ingrediente que
+  ele cita". O T-225 passou a ignorar o nome do alimento ("quanto tempo o feijão leva?" com "Lave o feijão." e "Cozinhe
+  na pressão por 30 minutos." → 30 minutos). Opções: (a) o nome do alimento nunca aponta sozinho (hoje; quebra o caso
+  "quanto tempo a cebola leva?", que passa a citar o tempo do macarrão); (b) o alimento sozinho não aponta o passo
+  **que não cozinha nem processa** (lavar, cortar, picar, separar, abrir), mas aponta o passo que refoga, assa, deixa
+  crescer etc.; (c) voltar ao comportamento anterior. Recomendação: (b).

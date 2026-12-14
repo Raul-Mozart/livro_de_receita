@@ -38,7 +38,8 @@ Ex. (com IA): receita sem tempo, "quanto tempo em média demora para cozinhar o 
 o tempo. Em geral, o macarrão seco leva de 8 a 12 minutos; confira a embalagem e prove antes de escorrer."
 Ex. (com IA): "qual a temperatura do forno?" numa receita que só diz "leve ao forno" → "A receita não informa a
 temperatura. Em geral, bolos e assados assam em forno médio, por volta de 180 graus."
-**Sem IA** (backend não configurado, sem internet, cota esgotada, pausa após erro): fica só a parte 1 (e a 2, se
+**Sem IA** (backend não configurado, sem internet, cota esgotada, pausa após erro, resposta da IA bloqueada pelo
+filtro de segurança do provedor, T-200): fica só a parte 1 (e a 2, se
 houver): "A receita não informa um tempo específico." / "A receita não informa a temperatura." O app nunca inventa
 referência no modo local.
 **Escopo** (DONO, 2026-12-13): a referência geral vale só para ingrediente, técnica ou etapa **da receita aberta**.
@@ -55,6 +56,20 @@ sem "os tempos da receita são 10 minutos no passo 3".
 Casos de borda:
 - pergunta sobre a receita inteira ("quanto tempo leva a receita toda?", "quanto falta?") continua somando os tempos
   informados (RN-002); a regra do passo sem tempo vale quando a pergunta aponta um passo;
+  - **um tempo só** (T-225, BUG-M4-12): "1h30", "1h 30min", "1 hora e 30 minutos", "uma hora e meia" e "1:30" = 90
+    minutos, somados uma vez. Horário do relógio ("às 10:30") não é tempo e não entra na soma. "1:30" sem unidade:
+    ver P28 em `DECISOES.md` (PENDENTE DE CONFIRMAÇÃO; micro-ondas);
+  - **nome do alimento sozinho** (T-225; PENDENTE DE CONFIRMAÇÃO, P29): "quanto tempo o feijão leva?" com "Lave o
+    feijão." e "Cozinhe na pressão por 30 minutos." responde o passo com tempo. Recomendação do analista: o nome do
+    alimento sozinho não aponta passo que não cozinha nem processa (lavar, cortar, picar, separar), mas continua
+    apontando passo que cozinha ou processa: "quanto tempo a cebola leva?" com "Refogue a cebola." e "Cozinhe o
+    macarrão por 10 minutos." → "A receita não informa um tempo para o passo 1...". Nunca o tempo do macarrão;
+  - **empate** (T-225, PENDENTE DE CONFIRMAÇÃO, recomendação: manter): a pergunta combina igualmente com dois passos
+    (ex.: "a massa descansa quanto tempo?" com "Sove a massa." e "Deixe a massa crescer por 1 hora.") → responde o que
+    tem tempo; sinônimos de processo contam (fermentar = crescer, gelar = geladeira);
+  - **preaquecer** (BUG-M4-09): receita sem passo que mande preaquecer, só "forno preaquecido ... por 40 minutos" →
+    "A receita não informa um tempo para preaquecer o forno. Ela só pede o forno já quente no passo N." (vai à IA);
+    nunca os 40 minutos, que são do assar;
 - **fogo ou temperatura de um passo sem esse dado** (DONO, P4, 2026-12-13): mesma regra do passo sem tempo. Ex.:
   passos 2 "Refogue a cebola." e 5 "Cozinhe em fogo baixo por 20 minutos."; cozinhando no passo 2, "qual o fogo?" →
   "A receita não informa o fogo para o passo 2. Em geral, refoga-se em fogo médio." (com IA); sem IA, só a primeira
@@ -71,6 +86,9 @@ Casos de borda:
     atual, como o fogo: graus do passo, ou fogo do passo, ou "A receita não informa a temperatura para o passo N".
     Hoje o código responde a temperatura do forno também na fala sem "forno";
 - dado de segurança alimentar: ver RN-004.
+**Texto exato da fala local** (B2, 2026-12-14, ver `DECISOES.md`): "A receita não informa um tempo para o passo {N}.
+Ele diz: {texto}." e "A receita não informa o fogo para o passo {N}. Ele diz: {texto}." (+ aviso da RN-004 P15 quando
+couber). A redação é do designer-ux, que pode trocá-la sem mudar o sentido, para a família toda.
 Origem: DONO (2026-12-07; escopo e passo sem tempo em 2026-12-13; fogo/temperatura em 2026-12-13, P4).
 Implementação: parcial (ver `MUDANCAS.md`).
 
@@ -116,7 +134,10 @@ aviso).
 Implementação desta parte: feita (a9ab196; termos novos e aviso uma vez em ce0b74c, reconferência de 2026-12-13).
 Lacunas conhecidas (BAIXO, aceitas até o dono decidir a lista): "bacon", "toucinho" e "panceta" não disparam o aviso.
 "Carne bovina/suína moída" e "lombinho" passaram a disparar no app e no backend (T-313, 2026-12-14). No backend,
-"lombo de bacalhau/salmão/atum/peixe/tilápia/merluza/pescada" não conta como porco.
+"lombo de bacalhau/salmão/atum/peixe/tilápia/merluza/pescada" não conta como porco. Desde o T-322 (parcial,
+2026-12-14), no app e no backend: "lombo de cordeiro/carneiro/cabrito/boi/vitela" e "lombo bovino", "pernil de
+cordeiro/carneiro/cabrito" também não (não são porco nem estão na P15); "lombo" e "pernil" sozinhos continuam
+disparando. Lacuna (BAIXO): plurais "lombos"/"pernis" não disparam.
 Em aberto (BUG-L25, PENDENTE DE CONFIRMAÇÃO): passo que só cita o fogo para desligá-lo ("Desligue o fogo e junte o
 frango desfiado") hoje recebe o aviso. Recomendação do analista: **manter o aviso** (o frango vai a uma panela
 quente e o aviso é inofensivo; tirar exigiria reconhecer negação de cozimento, com risco de calar o aviso em passo que
@@ -325,8 +346,12 @@ Implementação (conferência de 2026-12-13, commit 1e63086; `lib/data/exclusao_
   pede a senha de uma conta que não existe mais e mostra "Senha incorreta." ou "Não foi possível concluir..."; os
   dados do aparelho ficam. Sugestão: nesse caso tratar como conta já excluída (apagar os dados do aparelho e voltar
   ao login com "Sua conta foi excluída."); a detecção da P24 resolve o mesmo caso.
-- A verificar (BAIXO): só são apagadas as fotos citadas nas receitas da nuvem; foto que ficou no aparelho sem receita
-  (trocada na edição ou de um cadastro abandonado, se o app não a apagou na hora) continua no aparelho.
+- Fotos sem receita (T-285, 2026-12-14): fotos novas tiradas ou escolhidas no app são gravadas em
+  `contas/<uid>/fotos/` (`ArquivosDaConta.pastaDeFotos`), que a exclusão apaga junto com a pasta da conta; assim, foto
+  trocada na edição ou de cadastro abandonado também sai. Sem conta logada, vai para a pasta comum `receitas_images/`.
+  Lacuna aceita (BAIXO): fotos gravadas antes do T-285 em `receitas_images/` só saem se citadas por uma receita da
+  conta; a pasta comum não é apagada inteira porque pode ter fotos de outra conta do mesmo aparelho (P21).
+  Foto órfã continua ocupando espaço enquanto a conta existe (sem efeito na LGPD: é da própria conta).
 - Fora do escopo do commit (pendentes): "outro aparelho" (P24) e a página web.
 
 ## Receitas: cadastro e edição
@@ -417,6 +442,9 @@ Se o texto trouxer ingredientes, eles **substituem** os já digitados (o mesmo p
 ficam.
 **Categoria desconhecida** (alterada, P9 ii, 2026-12-13): mantém a categoria que já estava selecionada e avisa
 (sugestão: "Categoria "Massas" não encontrada. A receita continua em Doces."). Antes ia para Bebidas sem aviso.
+**Sem categoria depois de importar** (T-285 M5, 2026-12-14; comportamento de tela, sem mudar a regra): se, após a
+importação, nenhuma categoria estiver selecionada (texto sem "Categoria:" ou com categoria desconhecida), o campo
+Categoria já aparece com "Selecione uma categoria"; o erro some ao escolher. Salvar sem categoria continua barrado.
 **Separação unidade/nome** (alterada, P9 iii, 2026-12-13): pelo **primeiro** " de " da linha (antes, o último).
 Ex.: "2,5 xícaras de açúcar" → quantidade 2,5; unidade "xícaras"; nome "açúcar".
 Ex.: "2 xícaras de farinha de trigo" → unidade "xícaras", nome "farinha de trigo" (antes: "xícaras de farinha" /

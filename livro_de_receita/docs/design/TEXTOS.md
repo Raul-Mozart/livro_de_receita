@@ -40,6 +40,7 @@
 - Com categoria atual: A categoria "{X}" não existe no app. A receita ficou em {Atual}; troque se quiser.
 - Sem categoria: A categoria "{X}" não existe no app. Escolha uma categoria antes de salvar.
   (junto, marcar o campo Categoria com o erro de validação, para a instrução não sumir com a SnackBar)
+- Texto sem categoria e nenhuma escolhida: Receita importada. Escolha a categoria antes de salvar. (mesmo erro no campo)
 
 ## Categoria no cadastro (RN-020)
 - Rótulo "Categoria"; dica "Selecione uma categoria"; erro "Escolha a categoria da receita."
@@ -89,8 +90,10 @@
 ## Assistente (falas em voz alta · RN-002, RN-003, RN-004, RN-005)
 | Situação | Fala |
 |---|---|
-| Passo sem fogo | O passo {N} não diz se o fogo é baixo, médio ou alto. O passo diz: {texto} |
-| Passo sem tempo | O passo {N} não diz quanto tempo leva. O passo diz: {texto} |
+| Passo sem fogo | A receita não informa o fogo para o passo {N}. Ele diz: {texto}. |
+| Passo sem tempo | A receita não informa um tempo para o passo {N}. Ele diz: {texto}. |
+| Preaquecer sem tempo | A receita não informa um tempo para preaquecer o forno. Ela só pede o forno já quente no passo {N}. |
+- Família "A receita não informa..." decidida pelo analista (B2, 2026-12-14, `docs/negocio/DECISOES.md`): mesma redação da RN-003 e do prompt da IA; mudar a redação = mudar a família toda.
 | Anterior no passo 1 | Você está no primeiro passo, não tem passo antes dele. Quer que eu repita o passo 1? |
 | Ler passo | O passo {N} é: {texto} |
 | Aviso de cozimento (ave, carne moída, porco) | Antes de servir, corte um pedaço: por dentro não pode ficar rosado e o caldo deve sair claro. |
