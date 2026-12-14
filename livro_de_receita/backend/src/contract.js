@@ -56,10 +56,9 @@ const INFO_ONLY_ACTIONS = [
 const asString = (value, max = 500) => String(value ?? '').slice(0, max);
 // Cada item numa linha só: um passo com quebras de linha não imita as linhas
 // fixas do prompt ("Fala do usuário agora:" etc.) (S-01)
+const asLine = (value, max = 500) => asString(value, max).replace(/[\r\n\u2028\u2029]+/g, ' ');
 const asStringList = (value, maxItems = 60, maxLength = 400) =>
-  Array.isArray(value)
-    ? value.slice(0, maxItems).map((item) => asString(item, maxLength).replace(/[\r\n\u2028\u2029]+/g, ' '))
-    : [];
+  Array.isArray(value) ? value.slice(0, maxItems).map((item) => asLine(item, maxLength)) : [];
 const asBoolList = (value, length) =>
   Array.from({ length }, (_, i) => Array.isArray(value) && value[i] === true);
 const asIndex = (value, fallback = 0) => (Number.isInteger(value) ? value : fallback);
@@ -71,13 +70,13 @@ function sanitizeRequest(body) {
   const history = Array.isArray(body.history)
     ? body.history.slice(-12).map((turn) => ({
         role: turn && turn.role === 'assistant' ? 'assistant' : 'user',
-        text: asString(turn && turn.text, 600),
+        text: asLine(turn && turn.text, 600),
       }))
     : [];
   return {
     transcript: asString(body.transcript, 500).trim(),
-    title: asString(body.title, 200),
-    category: body.category ? asString(body.category, 100) : '',
+    title: asLine(body.title, 200),
+    category: body.category ? asLine(body.category, 100) : '',
     ingredients,
     instructions,
     ingredientChecked: asBoolList(body.ingredientChecked, ingredients.length),
@@ -85,7 +84,7 @@ function sanitizeRequest(body) {
     currentStepIndex: Math.min(Math.max(asIndex(body.currentStepIndex), 0), Math.max(instructions.length - 1, 0)),
     currentIngredientIndex: Math.min(Math.max(asIndex(body.currentIngredientIndex), 0), Math.max(ingredients.length - 1, 0)),
     mode: body.mode === 'passos' || body.mode === 'ingredientes' ? body.mode : 'desconhecido',
-    lastResponse: asString(body.lastResponse, 800),
+    lastResponse: asLine(body.lastResponse, 800),
     pendingAction: ACTIONS.includes(body.pendingAction) ? body.pendingAction : null,
     history,
   };
