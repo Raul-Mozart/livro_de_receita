@@ -86,6 +86,8 @@ class _CadastroState extends State<Cadastro> {
         'ingredientes': _ingredientes.map((i) => {'nome': i.nome, 'quantidade': i.quantidade, 'unidadeMedida': i.unidadeMedida}).toList(),
         'passos': _passos.map((p) => {'ordem': p.ordem, 'descricao': p.descricao}).toList(),
       };
+      // M4: formulário vazio não vira rascunho
+      if (!_rascunhoTemConteudo(dados)) return;
       await file.writeAsString(jsonEncode(dados));
     } catch (_) {
       // Rascunho e unidades salvas são best-effort: falha de disco não pode travar o cadastro.
@@ -102,7 +104,8 @@ class _CadastroState extends State<Cadastro> {
         // P10: pergunta antes de restaurar. "Descartar" apaga; fechar pelo voltar
         // abre vazio e mantém o rascunho para a próxima vez
         if (!mounted) return;
-        final continuar = await _perguntarContinuarRascunho();
+        final nomeRascunho = (dados as Map)['nome'];
+        final continuar = await _perguntarContinuarRascunho(nomeRascunho is String ? nomeRascunho.trim() : '');
         if (continuar == false) {
           await _apagarRascunho();
           return;
@@ -141,13 +144,15 @@ class _CadastroState extends State<Cadastro> {
         (passos is List && passos.isNotEmpty);
   }
 
-  Future<bool?> _perguntarContinuarRascunho() {
+  Future<bool?> _perguntarContinuarRascunho(String nome) {
     return showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (context) => AlertDialog(
         title: const Text('Continuar o rascunho?'),
-        content: const Text('Você começou uma receita e não salvou.'),
+        content: Text(nome.isEmpty
+            ? 'Você começou uma receita e não salvou. Se descartar, o rascunho será apagado.'
+            : 'Você começou "$nome" e não salvou. Se descartar, o rascunho será apagado.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -345,7 +350,7 @@ class _CadastroState extends State<Cadastro> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Erro ao capturar foto: $e'),
+            content: Text('Não foi possível tirar a foto. Tente de novo.'),
             backgroundColor: Colors.red.shade600,
           ),
         );
@@ -373,7 +378,7 @@ class _CadastroState extends State<Cadastro> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Erro ao abrir a galeria: $e'),
+            content: Text('Não foi possível abrir a galeria. Tente de novo.'),
             backgroundColor: Colors.red.shade600,
           ),
         );
@@ -417,6 +422,10 @@ class _CadastroState extends State<Cadastro> {
     final unidadeController = TextEditingController(
       text: ingrediente.unidadeMedida,
     );
+    // A2: Form para mostrar o erro e levar o foco ao campo inválido
+    final formKey = GlobalKey<FormState>();
+    final nomeFocus = FocusNode();
+    final quantidadeFocus = FocusNode();
 
     await _abrirDialogo(
       builder:
@@ -428,14 +437,16 @@ class _CadastroState extends State<Cadastro> {
               'Editar Ingrediente',
               style: TextStyle(color: Colors.black),
             ),
-            content: Column(
+            content: Form(key: formKey, child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                TextField(
+                TextFormField(
                   controller: nomeController,
+                  focusNode: nomeFocus,
+                  validator: (v) => (v ?? '').trim().isEmpty ? 'Digite o nome do ingrediente.' : null,
                   decoration: InputDecoration(
                     labelText: 'Nome do ingrediente',
-                    labelStyle: TextStyle(color: Colors.grey.shade700),
+                    labelStyle: TextStyle(color: Color(0xFF616161)),
                     border: OutlineInputBorder(
                       borderSide: BorderSide(color: Colors.red.shade300),
                     ),
@@ -448,11 +459,13 @@ class _CadastroState extends State<Cadastro> {
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: quantidadeController,
+                  focusNode: quantidadeFocus,
                   autovalidateMode: AutovalidateMode.onUserInteraction,
                   validator: (v) => erroQuantidade(v ?? ''),
                   decoration: InputDecoration(
                     labelText: 'Quantidade',
-                    labelStyle: TextStyle(color: Colors.grey.shade700),
+                    helperText: 'Deixe em branco para "a gosto".',
+                    labelStyle: TextStyle(color: Color(0xFF616161)),
                     border: OutlineInputBorder(
                       borderSide: BorderSide(color: Colors.red.shade300),
                     ),
@@ -473,7 +486,7 @@ class _CadastroState extends State<Cadastro> {
                           controller: unidadeController,
                           decoration: InputDecoration(
                             labelText: 'Unidade (ex: kg, ml, xícaras)',
-                            labelStyle: TextStyle(color: Colors.grey.shade700),
+                            labelStyle: TextStyle(color: Color(0xFF616161)),
                             border: OutlineInputBorder(
                               borderSide: BorderSide(
                                 color: Colors.red.shade300,
@@ -491,7 +504,7 @@ class _CadastroState extends State<Cadastro> {
                           const SizedBox(height: 8),
                           const Text(
                             'Unidades recentes:',
-                            style: TextStyle(fontSize: 12, color: Colors.grey),
+                            style: TextStyle(fontSize: 12, color: Color(0xFF616161)),
                           ),
                           const SizedBox(height: 4),
                           Wrap(
@@ -526,7 +539,7 @@ class _CadastroState extends State<Cadastro> {
                   },
                 ),
               ],
-            ),
+            )),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
@@ -537,6 +550,7 @@ class _CadastroState extends State<Cadastro> {
               ),
               TextButton(
                 onPressed: () {
+                  if (!_ingredienteValido(formKey, nomeFocus, quantidadeFocus)) return;
                   final quantidade = lerQuantidade(quantidadeController.text);
                   if (nomeController.text.isNotEmpty && quantidade != null) {
                     _salvarUnidade(unidadeController.text);
@@ -615,7 +629,7 @@ class _CadastroState extends State<Cadastro> {
               controller: textoController,
               decoration: InputDecoration(
                 labelText: 'Cole a receita aqui',
-                labelStyle: TextStyle(color: Colors.grey.shade700),
+                labelStyle: TextStyle(color: Color(0xFF616161)),
                 border: OutlineInputBorder(
                   borderSide: BorderSide(color: Colors.red.shade300),
                 ),
@@ -687,8 +701,11 @@ class _CadastroState extends State<Cadastro> {
         textoItem,
       );
       if (match != null) {
-        final quantidade =
-            double.tryParse(match.group(1)!.replaceAll(',', '.')) ?? 0;
+        // Mesma validação da digitação (S-02): número gigante não entra
+        final quantidade = lerQuantidade(match.group(1)!);
+        if (quantidade == null) {
+          return Ingrediente(nome: textoItem, quantidade: 0, unidadeMedida: '');
+        }
         // Primeiro " de ", ou unidade composta da lista (P9 iii, P19)
         final partes = separarUnidadeENome(match.group(2)!);
         return Ingrediente(
@@ -775,8 +792,8 @@ class _CadastroState extends State<Cadastro> {
       } else {
         final atual = _categoriaId == null ? null : Categoria.porId(_categoriaId!);
         avisoCategoria = atual == null
-            ? 'Categoria "$categoriaNome" não encontrada. Selecione uma categoria.'
-            : 'Categoria "$categoriaNome" não encontrada. A receita continua em ${atual.nome}.';
+            ? 'A categoria "$categoriaNome" não existe no app. Escolha uma categoria antes de salvar.'
+            : 'A categoria "$categoriaNome" não existe no app. A receita ficou em ${atual.nome}; troque se quiser.';
       }
     }
 
@@ -800,7 +817,7 @@ class _CadastroState extends State<Cadastro> {
     });
     if (avisoCategoria != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(avisoCategoria), duration: const Duration(seconds: 4)),
+        SnackBar(content: Text(avisoCategoria), duration: const Duration(seconds: 6)),
       );
     }
   }
@@ -822,7 +839,7 @@ class _CadastroState extends State<Cadastro> {
               controller: passoController,
               decoration: InputDecoration(
                 labelText: 'Descrição do passo',
-                labelStyle: TextStyle(color: Colors.grey.shade700),
+                labelStyle: TextStyle(color: Color(0xFF616161)),
                 border: OutlineInputBorder(
                   borderSide: BorderSide(color: Colors.red.shade300),
                 ),
@@ -907,11 +924,9 @@ class _CadastroState extends State<Cadastro> {
       // vai para a nuvem quando houver conexão
       ReceitaRepository.atual.save(receita);
 
-      if (!_isEditMode) {
-        await _apagarRascunho(); // Limpa rascunho após salvar receita com sucesso
-      } else {
-        await _apagarRascunho();
-      }
+      // Só a receita nova limpa o rascunho; salvar uma edição não apaga o
+      // rascunho de uma receita nova guardado (A1, RN-017)
+      if (!_isEditMode) await _apagarRascunho();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -951,6 +966,17 @@ class _CadastroState extends State<Cadastro> {
   // campo (o nome), reabrindo o teclado e rolando a página até o topo (B-001)
   // Fecha só pelos botões (Cancelar/Salvar): toque fora ou "voltar" do Android
   // apagavam o que foi digitado
+  // A2: valida o diálogo de ingrediente; com erro, leva o foco ao primeiro
+  // campo inválido (o TalkBack lê rótulo e erro)
+  bool _ingredienteValido(GlobalKey<FormState> key, FocusNode nome, FocusNode quantidade) {
+    final form = key.currentState;
+    if (form == null || form.validate()) return true;
+    final invalidos = form.validateGranularly();
+    final nomeInvalido = invalidos.any((c) => c.errorText == 'Digite o nome do ingrediente.');
+    (nomeInvalido ? nome : quantidade).requestFocus();
+    return false;
+  }
+
   Future<T?> _abrirDialogo<T>({required WidgetBuilder builder}) {
     FocusManager.instance.primaryFocus?.unfocus();
     return showDialog<T>(
@@ -1248,6 +1274,10 @@ class _CadastroState extends State<Cadastro> {
                         final nomeController = TextEditingController();
                         final quantidadeController = TextEditingController();
                         final unidadeController = TextEditingController();
+                        // A2: Form para mostrar o erro e levar o foco ao campo inválido
+                        final formKey = GlobalKey<FormState>();
+                        final nomeFocus = FocusNode();
+                        final quantidadeFocus = FocusNode();
                         await _abrirDialogo(
                           builder:
                               (context) => AlertDialog(
@@ -1257,11 +1287,13 @@ class _CadastroState extends State<Cadastro> {
                                   'Adicionar Ingrediente',
                                   style: TextStyle(color: Colors.black),
                                 ),
-                                content: Column(
+                                content: Form(key: formKey, child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    TextField(
+                                    TextFormField(
                                       controller: nomeController,
+                                      focusNode: nomeFocus,
+                                      validator: (v) => (v ?? '').trim().isEmpty ? 'Digite o nome do ingrediente.' : null,
                                       decoration: InputDecoration(
                                         labelText: 'Nome do ingrediente',
                                         labelStyle: TextStyle(
@@ -1285,10 +1317,12 @@ class _CadastroState extends State<Cadastro> {
                                     const SizedBox(height: 8),
                                     TextFormField(
                                       controller: quantidadeController,
+                                      focusNode: quantidadeFocus,
                                       autovalidateMode: AutovalidateMode.onUserInteraction,
                                       validator: (v) => erroQuantidade(v ?? ''),
                                       decoration: InputDecoration(
                                         labelText: 'Quantidade',
+                                        helperText: 'Deixe em branco para "a gosto".',
                                         labelStyle: TextStyle(
                                           color: Colors.grey.shade700,
                                         ),
@@ -1338,7 +1372,7 @@ class _CadastroState extends State<Cadastro> {
                                             ),
                                             if (_unidadesSalvas.isNotEmpty) ...[
                                               const SizedBox(height: 8),
-                                              const Text('Unidades recentes:', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                                              const Text('Unidades recentes:', style: TextStyle(fontSize: 12, color: Color(0xFF616161))),
                                               const SizedBox(height: 4),
                                               Wrap(
                                                 spacing: 8,
@@ -1361,7 +1395,7 @@ class _CadastroState extends State<Cadastro> {
                                       }
                                     ),
                                   ],
-                                ),
+                                )),
                                 actions: [
                                   TextButton(
                                     onPressed: () => Navigator.pop(context),
@@ -1374,6 +1408,7 @@ class _CadastroState extends State<Cadastro> {
                                   ),
                                   TextButton(
                                     onPressed: () {
+                                      if (!_ingredienteValido(formKey, nomeFocus, quantidadeFocus)) return;
                                       final quantidade = lerQuantidade(quantidadeController.text);
                                       if (nomeController.text.isNotEmpty && quantidade != null) {
                                         _salvarUnidade(unidadeController.text);

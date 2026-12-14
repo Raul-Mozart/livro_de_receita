@@ -54,8 +54,12 @@ const INFO_ONLY_ACTIONS = [
 ];
 
 const asString = (value, max = 500) => String(value ?? '').slice(0, max);
+// Cada item numa linha só: um passo com quebras de linha não imita as linhas
+// fixas do prompt ("Fala do usuário agora:" etc.) (S-01)
 const asStringList = (value, maxItems = 60, maxLength = 400) =>
-  Array.isArray(value) ? value.slice(0, maxItems).map((item) => asString(item, maxLength)) : [];
+  Array.isArray(value)
+    ? value.slice(0, maxItems).map((item) => asString(item, maxLength).replace(/[\r\n\u2028\u2029]+/g, ' '))
+    : [];
 const asBoolList = (value, length) =>
   Array.from({ length }, (_, i) => Array.isArray(value) && value[i] === true);
 const asIndex = (value, fallback = 0) => (Number.isInteger(value) ? value : fallback);

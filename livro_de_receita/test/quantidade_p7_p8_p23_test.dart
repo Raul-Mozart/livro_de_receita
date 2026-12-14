@@ -20,7 +20,7 @@ void main() {
     }
     test('negativo tem mensagem própria (P23)', () {
       expect(erroQuantidade('-2'), 'A quantidade não pode ser negativa.');
-      expect(erroQuantidade('abc'), 'Use só números, como 1,5 ou 2.');
+      expect(erroQuantidade('abc'), 'Use números, como 0,5 ou 2. Para "1/2", digite 0,5.');
       expect(erroQuantidade('1,5'), isNull);
     });
   });
@@ -64,5 +64,14 @@ void main() {
       expect(p.name, 'sal');
       expect(p.spoken, 'sal a gosto');
     });
+  });
+
+  test('S-02: número gigante é recusado e nunca vira Infinity', () {
+    final gigante = '1' * 400;
+    expect(lerQuantidade(gigante), isNull);
+    expect(lerQuantidade('100001'), isNull);
+    expect(lerQuantidade('100000'), 100000);
+    expect(erroQuantidade('100001'), 'Quantidade grande demais.');
+    expect(formatarQuantidade(double.infinity), '');
   });
 }

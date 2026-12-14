@@ -5,7 +5,7 @@ import 'package:livro_de_receita/assistant/local_recipe_interpreter.dart';
 import 'package:livro_de_receita/assistant/recipe_assistant_service.dart';
 
 void main() {
-  const aviso = 'Confira se não há parte rosada no centro e se o suco sai claro.';
+  const aviso = 'Antes de servir, corte um pedaço: por dentro não pode ficar rosado e o caldo deve sair claro.';
   const passos = [
     'Corte o frango em cubos.',
     'Frite o frango por 10 minutos.',

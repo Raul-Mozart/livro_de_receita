@@ -1,0 +1,53 @@
+# TEXTOS.md · Livro de Receitas (microcopy)
+
+> Dono: designer-ux. Fonte das regras: `docs/negocio/REGRAS.md`. Os textos vivem no código; este arquivo é a
+> referência aprovada. Criado em 2026-12-13 na revisão do diff `4b49702..a9ab196` (RN-005, RN-013, RN-016, RN-017, RN-020).
+
+## Tom de voz
+- Frases curtas, voz ativa, "você". Sem jargão técnico, sem culpar a pessoa, sem exclamação em erro.
+- Erro diz o que aconteceu e como resolver. Mensagem com ponto final (inclusive validação de campo).
+- Assistente de voz: frase falada curta, uma ideia por frase; evitar pronome ambíguo ("ele") e parênteses.
+- Impessoal na interface ("Não foi possível..."); 1ª pessoa só no assistente ("Quer que eu repita...").
+
+## Cadastro · diálogo "Adicionar/Editar Ingrediente" (RN-013)
+| Elemento | Texto |
+|---|---|
+| Campo | Quantidade |
+| Ajuda (helperText, sempre visível) | Deixe em branco para "a gosto". |
+| Erro: não é número | Use números, como 0,5 ou 2. Para "1/2", digite 0,5. |
+| Erro: negativo | A quantidade não pode ser negativa. |
+| Erro: nome vazio (ao tocar Adicionar/Salvar) | Digite o nome do ingrediente. |
+- Teclado: `TextInputType.numberWithOptions(decimal: true)`, sem `inputFormatters` que bloqueiem caracteres (alguns
+  teclados só mostram "."; a leitura aceita "." e ",").
+- Toque em Adicionar/Salvar com campo inválido: valida todos os campos, mostra o erro e põe o foco no primeiro inválido
+  (o TalkBack lê rótulo + erro). Nunca ficar sem resposta.
+
+## Linha do ingrediente (cadastro e detalhes · RN-013)
+- "sal a gosto" · "2 ovos" · "1,5 xícara de leite". Decimal com vírgula; inteiro sem ",0".
+
+## Diálogo de rascunho (RN-017)
+| Elemento | Texto |
+|---|---|
+| Título | Continuar o rascunho? |
+| Corpo (com nome) | Você começou "{nome}" e não salvou. Se descartar, o rascunho será apagado. |
+| Corpo (sem nome) | Você começou uma receita e não salvou. Se descartar, o rascunho será apagado. |
+| Botões | Descartar · Continuar (ação principal à direita) |
+- Não fecha ao tocar fora. Voltar = decidir depois: abre o cadastro vazio e mantém o rascunho.
+
+## Importação de texto · categoria desconhecida (RN-016) · SnackBar 6 s
+- Com categoria atual: A categoria "{X}" não existe no app. A receita ficou em {Atual}; troque se quiser.
+- Sem categoria: A categoria "{X}" não existe no app. Escolha uma categoria antes de salvar.
+  (junto, marcar o campo Categoria com o erro de validação, para a instrução não sumir com a SnackBar)
+
+## Categoria no cadastro (RN-020)
+- Rótulo "Categoria"; dica "Selecione uma categoria"; erro "Escolha a categoria da receita."
+
+## Assistente (falas em voz alta · RN-002, RN-003, RN-004, RN-005)
+| Situação | Fala |
+|---|---|
+| Passo sem fogo | O passo {N} não diz se o fogo é baixo, médio ou alto. O passo diz: {texto} |
+| Passo sem tempo | O passo {N} não diz quanto tempo leva. O passo diz: {texto} |
+| Anterior no passo 1 | Você está no primeiro passo, não tem passo antes dele. Quer que eu repita o passo 1? |
+| Ler passo | O passo {N} é: {texto} |
+| Aviso de cozimento (ave, carne moída, porco) | Antes de servir, corte um pedaço: por dentro não pode ficar rosado e o caldo deve sair claro. |
+- `{texto}` sem ponto final duplicado (se o passo já termina em ".", "!" ou "?", não acrescentar ".").

@@ -1,6 +1,9 @@
 // Quantidade do ingrediente: leitura do que a pessoa digita e texto da tela
 // (RN-013, decisões P7, P8 e P23 de 2026-12-13).
 
+/// Teto da quantidade: acima disso é erro de digitação (S-02).
+const double quantidadeMaxima = 100000;
+
 /// Lê a quantidade digitada. Aceita vírgula ou ponto; vazio = 0 ("a gosto").
 /// Texto que não é número ou número negativo devolve null (nunca vira 0).
 double? lerQuantidade(String texto) {
@@ -8,7 +11,7 @@ double? lerQuantidade(String texto) {
   if (t.isEmpty) return 0;
   if (!RegExp(r'^-?\d+([.,]\d+)?$').hasMatch(t)) return null;
   final valor = double.tryParse(t.replaceAll(',', '.'));
-  if (valor == null || !valor.isFinite || valor < 0) return null;
+  if (valor == null || !valor.isFinite || valor < 0 || valor > quantidadeMaxima) return null;
   return valor;
 }
 
@@ -16,11 +19,14 @@ double? lerQuantidade(String texto) {
 String? erroQuantidade(String texto) {
   if (lerQuantidade(texto) != null) return null;
   if (RegExp(r'^\s*-\s*\d').hasMatch(texto)) return 'A quantidade não pode ser negativa.';
-  return 'Use só números, como 1,5 ou 2.';
+  final valor = double.tryParse(texto.trim().replaceAll(',', '.'));
+  if (valor != null && valor > quantidadeMaxima) return 'Quantidade grande demais.';
+  return 'Use números, como 0,5 ou 2. Para "1/2", digite 0,5.';
 }
 
 /// Número com vírgula decimal e sem ".0": 2 → "2", 1.5 → "1,5".
 String formatarQuantidade(double quantidade) {
+  if (!quantidade.isFinite) return '';
   if (quantidade == quantidade.roundToDouble()) return quantidade.toInt().toString();
   var texto = quantidade.toStringAsFixed(3);
   texto = texto.replaceFirst(RegExp(r'0+$'), '');

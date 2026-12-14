@@ -31,4 +31,9 @@ void main() {
     expect(chaveDeTexto('Açúcar Éclair'), 'acucar eclair');
     expect(chaveDeTexto('Açúcar Éclair').length, 'Açúcar Éclair'.length);
   });
+  test('S-03: minúscula que muda de tamanho não desalinha o corte', () {
+    final r = separarUnidadeENome('İxícaras de farinha');
+    expect(r.unidade, 'İxícaras');
+    expect(r.nome, 'farinha');
+  });
 }

@@ -624,13 +624,17 @@ class LocalRecipeInterpreter {
     );
   }
 
+  // P26: "lê/leia/fala o próximo (passo)" também só lê
+  bool _wantsReadOther(_Utterance u) =>
+      u.has(r'^(me )?(le|leia|ler|fala|fale|falar)( (para|pra) mim)?( de novo)? (o|a) (passo |etapa )?(proximo|proxima|seguinte|anterior)( passo| etapa)?$');
+
   RecipeAssistantIntent? _repeatIntent(_Utterance u) {
-    if (!_wantsRepeat(u)) return null;
+    if (!_wantsRepeat(u) && !_wantsReadOther(u)) return null;
     if (_wantsExplanation(u)) return null;
 
     if (_stepCount > 0 && u.has(r'anterior|de antes|antes desse|antes deste|que era antes|o de antes')) {
       // P26: "repete o anterior" só lê, sem mudar o passo atual
-      if (_currentStep == 0) return _noOtherStep('Este é o primeiro passo, não há anterior.');
+      if (_currentStep == 0) return _noOtherStep('Você está no primeiro passo, não tem passo antes dele.');
       return _readStep(_currentStep - 1);
     }
     if (_stepCount > 0 && u.has(r'proximo|proxima|seguinte|que vem depois')) {
@@ -674,7 +678,7 @@ class LocalRecipeInterpreter {
     // "não entendi o passo anterior" / "explica o próximo"
     // Nos limites não há outro passo: avisa sem mover (P17)
     if (u.has(r'anterior|de antes|antes desse|antes deste')) {
-      if (_currentStep == 0) return _noOtherStep('Este é o primeiro passo, não há anterior.');
+      if (_currentStep == 0) return _noOtherStep('Você está no primeiro passo, não tem passo antes dele.');
       return _explainStep(_currentStep - 1);
     }
     if (u.has(r'proximo|proxima|seguinte|que vem depois')) {
@@ -2161,7 +2165,7 @@ class LocalRecipeInterpreter {
     int? heatStep = onlyStep;
     if (heatStep == null && _cooking && asksHeat) {
       final named = _bestMatchingStep(_Utterance.parse(
-        u.text.replaceAll(RecipeLanguage.re(r'\b(fogo|chama|fogao|panela|temperatura|intensidade|potencia|usar|uso)\b'), ' '),
+        u.text.replaceAll(RecipeLanguage.re(r'\b(fogo|chama|fogao|panela|temperatura|intensidade|potencia|usar|uso|baix[oa]|medi[oa]|alt[oa]|brand[oa]|aument\w*|diminu\w*|abaix\w*|baixar|subir|forte|fraco)\b'), ' '),
         alreadyNormalized: true,
       ));
       heatStep = named ?? _currentStep;
@@ -2169,7 +2173,9 @@ class LocalRecipeInterpreter {
     if (asksHeat && heatStep != null) {
       final v = heat[heatStep];
       if (v != null) return _result('recipe_info', 'Use $v no passo ${heatStep + 1}: ${_stepText(heatStep)}.${_cookingNote(heatStep)}', confidence: high);
-      if (!degrees.containsKey(heatStep)) return _stepWithoutInfo(heatStep, 'o fogo');
+      final g = degrees[heatStep];
+      if (g == null) return _stepWithoutInfo(heatStep, 'o fogo');
+      return _result('recipe_info', 'O passo ${heatStep + 1} não usa fogo: o forno deve estar a $g. Ele diz: ${_stepText(heatStep)}.${_cookingNote(heatStep)}', confidence: high);
     }
     final parts = <String>[];
     if (!asksHeat || heat.isEmpty) {
@@ -2422,6 +2428,12 @@ class LocalRecipeInterpreter {
 
   RecipeAssistantIntent? _navigationIntent(_Utterance u) {
     if (_stepCount == 0) return null;
+    // P16 (ALTO-1): fora do preparo, "o que faço depois/em seguida?" só lê o
+    // passo (o 1º do preparo enquanto nenhum foi concluído) e não move
+    if (!_cooking &&
+        u.has(r'o que (eu )?(faco|fazer|faz|vou fazer|tenho que fazer|preciso fazer|devo fazer) (depois|em seguida)|o que fazer (depois|em seguida)|qual (e )?(o )?(proximo|proxima) (passo|etapa)|o que (vem|tem) depois')) {
+      return _readStep(ctx.instructionChecked.contains(true) ? _currentStep : 0);
+    }
     final shortAndNow = RecipeLanguage.re(r'^(e )?(agora|e agora|e ai|e dai|e depois|depois|e entao|e o resto)$').hasMatch(u.text) ||
         RecipeLanguage.re(r'^e (agora|depois|ai|dai)\b').hasMatch(u.text) && u.words.length <= 5;
 
@@ -2506,7 +2518,6 @@ class LocalRecipeInterpreter {
   RecipeAssistantIntent _explainStep(int index) {
     final step = _clampStep(index);
     final buffer = StringBuffer('No passo ${step + 1}: ${_stepText(step)}.${_cookingNote(step)}');
-    buffer.write(_cookingNote(step));
     final used = <String>[];
     for (var i = 0; i < _ingredientCount; i++) {
       if (_stepsUsingIngredient(i).contains(step)) used.add(_ingredients[i].spoken);
@@ -2755,17 +2766,17 @@ class LocalRecipeInterpreter {
 
   // RN-004 × RN-002 (P15): passo que cozinha ave, carne moída ou porco é lido
   // como está, com um aviso curto de como conferir. A tela não muda.
-  static const String _cookingNoteText = ' Confira se não há parte rosada no centro e se o suco sai claro.';
+  static const String _cookingNoteText = ' Antes de servir, corte um pedaço: por dentro não pode ficar rosado e o caldo deve sair claro.';
 
   String _cookingNote(int index) {
     if (index < 0 || index >= _stepCount) return '';
     final text = RecipeLanguage.normalize(ctx.instructions[index]);
     final meat = RecipeLanguage.re(
-      r'\b(frangos?|galinhas?|perus?|patos?|chester|sobrecoxas?|carne moida|hamburguer(es)?|almondegas?|porco|suino|lombo|pernil|linguicas?|bistecas?|costelinhas? de porco)\b',
+      r'\b(frangos?|galinhas?|perus?|patos?|codornas?|chester|coxas?|sobrecoxas?|asas?|asinhas?|(carne|frango|peru|porco|patinho|acem|musculo|alcatra|fraldinha) moid[oa]|hamburguer(es)?|almondegas?|porcos?|suin[oa]s?|lombo|pernil|linguicas?|bistecas?|costelinhas? de porco)\b',
     ).hasMatch(text);
     if (!meat) return '';
     final cooks = RecipeLanguage.re(
-      r'\b(cozinh\w*|cozid\w*|ass[aeo]\w*|frit\w*|frig\w*|grelh\w*|dour\w*|sel[ea]r?|refog\w*|forno|panela|fogo|chapa|brasa|churrasqueira|airfryer|air fryer)\b',
+      r'\b(cozinh\w*|cozid\w*|ferv\w*|micro ?ondas|ass[aeo]\w*|frit\w*|frig\w*|grelh\w*|dour\w*|sel[ea]r?|refog\w*|forno|panela|fogo|chapa|brasa|churrasqueira|airfryer|air fryer)\b',
     ).hasMatch(text);
     return cooks ? _cookingNoteText : '';
   }

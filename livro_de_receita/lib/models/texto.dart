@@ -7,7 +7,11 @@ const _semAcento = 'aaaaaeeeeiiiiooooouuuucn';
 /// (cada letra vira uma letra), para comparar e ordenar.
 String chaveDeTexto(String texto) {
   final buffer = StringBuffer();
-  for (final c in texto.toLowerCase().split('')) {
+  // Caractere a caractere: minúscula que muda de tamanho ("İ") fica como está,
+  // para os índices da chave valerem no texto original (S-03)
+  for (final original in texto.split('')) {
+    final lower = original.toLowerCase();
+    final c = lower.length == original.length ? lower : original;
     final i = _comAcento.indexOf(c);
     buffer.write(i >= 0 ? _semAcento[i] : c);
   }

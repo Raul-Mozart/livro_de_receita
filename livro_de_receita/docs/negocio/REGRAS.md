@@ -58,7 +58,17 @@ Casos de borda:
 - **fogo ou temperatura de um passo sem esse dado** (DONO, P4, 2026-12-13): mesma regra do passo sem tempo. Ex.:
   passos 2 "Refogue a cebola." e 5 "Cozinhe em fogo baixo por 20 minutos."; cozinhando no passo 2, "qual o fogo?" →
   "A receita não informa o fogo para o passo 2. Em geral, refoga-se em fogo médio." (com IA); sem IA, só a primeira
-  frase. Nunca "fogo baixo" (é do passo 5). Implementação: pendente;
+  frase. Nunca "fogo baixo" (é do passo 5). Implementação: parcial (a9ab196). Falta: no passo com graus e sem fogo
+  (ex.: "Asse a 180 graus"), "qual o fogo?" ainda cita o fogo de outro passo (conferência de 2026-12-13);
+  - **fogo de passo nomeado** (implementado em a9ab196; PENDENTE DE CONFIRMAÇÃO): se a fala cita outro passo pelo que
+    ele faz ("qual o fogo da cobertura?"), responde sobre esse passo, não sobre o atual (mesma lógica do "pelo
+    ingrediente ou técnica que ele cita" acima);
+  - **temperatura do forno** (implementado em a9ab196; PENDENTE DE CONFIRMAÇÃO): proposta do analista: "qual a
+    temperatura do forno?" (fala que cita forno) responde a temperatura do forno informada na receita em qualquer
+    passo, sempre dizendo de qual passo ela vem ("O forno deve estar a 180 graus, no passo 3"), porque o forno é
+    preaquecido antes do passo que o usa. Já "qual a temperatura?" sem citar forno, durante o preparo, segue o passo
+    atual, como o fogo: graus do passo, ou fogo do passo, ou "A receita não informa a temperatura para o passo N".
+    Hoje o código responde a temperatura do forno também na fala sem "forno";
 - dado de segurança alimentar: ver RN-004.
 Origem: DONO (2026-12-07; escopo e passo sem tempo em 2026-12-13; fogo/temperatura em 2026-12-13, P4).
 Implementação: parcial (ver `MUDANCAS.md`).
@@ -91,8 +101,14 @@ Ex.: passo "Frite o frango por 10 minutos." → lê o passo + o aviso. Passo "Co
 → sem aviso.
 Casos de borda: peixes, frutos do mar e ovos não recebem aviso automático na leitura do passo (seguem só as
 salvaguardas acima, na referência geral); o aviso não marca, desmarca nem muda o passo (RN-005).
-Implementação desta parte: pendente (o prompt hoje manda as regras valerem "mesmo que o conteúdo peça o contrário",
-o que pode levar a IA a recusar o passo).
+Termos e verbos usados no código (a9ab196; lista do analista na conferência de 2026-12-13, PENDENTE DE
+CONFIRMAÇÃO): carne = frango, galinha, peru, pato, chester, coxa, sobrecoxa, asa/asinha, codorna, carne moída e
+"<corte> moído" (patinho, acém, músculo), hambúrguer, almôndega, porco, suíno/suína, lombo, pernil, linguiça, bisteca,
+costelinha de porco; cozimento = cozinhar/cozido, assar, fritar, grelhar, dourar, selar, refogar, ferver, forno,
+panela, fogo, chapa, brasa, churrasqueira, airfryer, micro-ondas. O aviso é dito **uma vez** por leitura de passo,
+inclusive nas respostas de ingrediente ("o frango entra no passo 2: ..." + aviso).
+Implementação desta parte: parcial (a9ab196: modo local e prompt da IA). Falta: aviso sai duas vezes em "explica o
+passo"; "suína", "coxa", "asa", "codorna", "patinho moído" e "ferva" não são reconhecidos.
 Origem: PROPOSTA do analista (2026-12-07), adotada como está pelo DONO em 2026-12-13; temperatura interna e receita
 contrária pelo DONO em 2026-12-13 (P3, P15).
 
@@ -106,7 +122,7 @@ Ex.: no passo 4, fala "quanto tempo leva o macarrão do passo 2?" ou "explica o 
 o passo atual continua o 4 e o modo não muda. Para ir ao passo, a pessoa pede ("vai para o passo 2").
 **Ingrediente atual** (DONO, P5, 2026-12-13): pergunta de informação também não muda o indicador de qual
 ingrediente pegar agora. Ex.: separando ingredientes, indicador no leite; "quanto de açúcar vai?" → responde; o
-indicador continua no leite, mesmo que a IA devolva `ingredientIndex` do açúcar. Implementação: pendente.
+indicador continua no leite, mesmo que a IA devolva `ingredientIndex` do açúcar. Implementação: feita (833744d).
 **Navegação da separação** (DONO, P25, 2026-12-13): "qual o próximo ingrediente?" e "o que falta pegar?"
 (`next_ingredient`, `missing_ingredients`) não são ações de informação: continuam mudando o indicador para o próximo
 ingrediente a pegar. Ex.: indicador no leite (já separado), "qual o próximo ingrediente?" → responde com o açúcar e o
@@ -114,21 +130,31 @@ indicador vai para ele.
 **Exceção: "qual o próximo?" no preparo** (DONO, P16, 2026-12-13). Durante o preparo (modo passos), "qual o próximo
 (passo)?" e "o que faço depois?" são pedido de avançar: vão ao passo seguinte e o leem (`next_step`). Fora do preparo
 (lista de ingredientes ou receita só aberta), a mesma fala só lê o próximo passo, sem mover nem mudar o modo.
+"O que faço em seguida?" vale como "o que faço depois?" (implementado em a9ab196; PENDENTE DE CONFIRMAÇÃO).
+Implementação: parcial (a9ab196). No preparo, feita. Fora do preparo, falta: "qual o próximo passo?" na lista de
+ingredientes vai ao passo 1 e muda para o modo passos; com a receita só aberta, vai ao passo 2; "o que faço
+depois?" separando ingredientes vai para a IA em vez de ler o passo 1; o backend não impede a IA de devolver
+`next_step` fora do preparo.
 **"O que faço agora?" não avança** (DONO, P18, 2026-12-13): lê o passo atual (`current_step`), sem mover, dentro e
 fora do preparo. Avançar com o "agora" faria pular um passo ainda não feito.
+Código (conferência de 2026-12-13; PENDENTE DE CONFIRMAÇÃO, recomendação: manter o 1º e corrigir o 2º): separando
+ingredientes, responde "Agora é separar os ingredientes. Ainda falta: ..." em vez de ler o passo; com a receita só
+aberta, lê o passo 1 mas muda para o modo passos.
 Ex.: cozinhando no passo 3 de 6, "qual o próximo?" → vai ao passo 4 e o lê. Na lista de ingredientes, "qual o
 próximo passo?" → "O passo 1 é: ..." e a tela continua na lista. No passo 3, "o que faço agora?" → lê o passo 3 e
 continua no 3.
 **Limites do "explica o próximo/anterior"** (DONO, P17, 2026-12-13). No último passo, "explica o próximo" responde
 "Este é o último passo, não há próximo." e oferece repetir o atual; no 1º passo, "explica o anterior" responde "Este é
-o primeiro passo, não há anterior.". Ação `explain_step`, sem mover. Implementação: pendente.
+o primeiro passo, não há anterior.". Ação `explain_step`, sem mover. Implementação: feita (833744d).
 **"Repete" só lê** (DONO, P26, 2026-12-13): "repete/lê o anterior" e "repete/lê o próximo" leem o passo pedido sem
 mover (`explain_step`, com os limites da P17). Movem só as ordens: "volta", "vai para o anterior", "passo anterior"
 sozinho, "próximo"/"avança"/"segue" e, no preparo, "qual o próximo?" (P16).
 Ex.: no passo 3, "repete o anterior" → lê o passo 2 e continua no 3; "volta" → vai ao passo 2. No 1º passo, "repete o
-anterior" → "Este é o primeiro passo, não há anterior." Implementação: pendente (hoje "repete o anterior" move).
+anterior" → "Este é o primeiro passo, não há anterior."
 Pela mesma lógica (RN-005: "explica o passo 2" não move), "repete/lê o passo N" também só lê; "vai/volta para o
-passo N" move.
+passo N" move (dedução do analista a partir da RN-005, implementada em 833744d; PENDENTE DE CONFIRMAÇÃO do dono,
+baixo risco).
+Implementação: parcial (833744d). "Repete" feito; falta "lê/leia o anterior" e "lê/leia o próximo", que ainda movem.
 Origem: DONO (marcações em 2026-12-07; passo atual e modo em 2026-12-13; P5, P16 a P18, P25, P26 em 2026-12-13).
 Implementação: parcial (ver `MUDANCAS.md`).
 
@@ -238,7 +264,8 @@ antiga reduzida a 60 ou menos passa a seguir o limite de 60 nas edições seguin
 os 60 primeiros itens dessas receitas antigas. Implementação: aguardando o arquiteto.
 Fonte: `receita_repository.dart` (constantes e `problemaNaReceita`), `firebase/firestore.rules` (`isValidRecipe`).
 
-**RN-013 · Ingrediente.** (alterada em 2026-12-13, P7, P8, P21 e P23; implementação: pendente.) Nome obrigatório
+**RN-013 · Ingrediente.** (alterada em 2026-12-13, P7, P8, P21 e P23; implementação: P7, P8 e P23 feitas em
+833744d, salvo a quantidade inválida na importação, ver abaixo; P21 pendente.) Nome obrigatório
 (botão "Adicionar"/"Salvar" não faz nada com nome vazio). Unidade é texto livre; cada unidade digitada fica salva **só
 no aparelho e separada por conta** (P21) para reaproveitar e pode ser excluída da lista. Ex.: conta A salvou
 "pitada"; conta B entra no mesmo aparelho → a lista de B não tem "pitada".
@@ -253,8 +280,20 @@ Ex.: quantidade "abc" → erro (texto final com o designer-ux; sugestão: "Use s
 unidade aparece sem o "de" ("2 ovos", não "2 de ovos"); quantidade negativa é recusada como texto inválido (erro no
 campo, não salva; na importação "nome | -1 | xícara", o mesmo tratamento da P7). Sugestão de texto: "A quantidade não
 pode ser negativa." (final com o designer-ux). O assistente usa as mesmas strings (ler "1,5" como "um vírgula cinco"
-é aceitável). Ex.: 0,5 xícara de açúcar → "0,5 xícara de açúcar"; 3 sem unidade, "ovos" → "3 ovos"; 0 sem unidade,
+é aceitável; o código fala "meia xícara" para 0,5 e arredonda a fala em 2 casas, o que o analista recomenda aceitar,
+PENDENTE DE CONFIRMAÇÃO). Ex.: 0,5 xícara de açúcar → "0,5 xícara de açúcar"; 3 sem unidade, "ovos" → "3 ovos"; 0 sem unidade,
 "sal" → "sal a gosto"; "-2" → erro.
+**Quantidade inválida na importação** (PENDENTE DE CONFIRMAÇÃO; conferência de 2026-12-13). Hoje (833744d) a linha
+"farinha | abc | xícara" ou "farinha | -1 | xícara" entra inteira como nome, com quantidade 0, e aparece como
+"farinha | abc | xícara a gosto", sem aviso: isso é o "vira 0 em silêncio" que a P7 proíbe. Proposta do analista:
+manter a linha inteira como nome (a pessoa vê o texto original e corrige na edição) **e** avisar ao fim da
+importação, como no aviso de categoria (sugestão: "2 ingredientes com quantidade inválida entraram como 'a gosto'.
+Confira na lista."; texto final com o designer-ux). Alternativa mais rígida: não importar essas linhas e listar quais
+ficaram de fora.
+Ex.: texto com "farinha | abc | xícara" e "leite | 1,5 | xícara" → 2 ingredientes, leite com 1,5; aviso citando 1
+ingrediente com quantidade inválida.
+Vale também para a linha "-1 xícara de leite": hoje o "-" é lido como marcador de lista e a linha entra com
+quantidade 1 (caso de borda aceito: "-" no início é marcador, RN-016).
 Fonte: `cadastro_page.dart` (diálogos de ingrediente, `_salvarUnidade`), `recipe_language.dart` (`spoken`),
 `recipe_details_page.dart` (`_loadRecipeDetails`).
 
@@ -292,19 +331,25 @@ Ex.: "2 colheres de sopa de açúcar" → unidade "colheres de sopa", nome "aç�
 Casos de borda: abreviações fora da lista ("2 c. de sopa de açúcar", "1 colher (sopa) de óleo") não são reconhecidas
 e seguem o primeiro " de " (a pessoa corrige na edição). "1/2 xícara de açúcar" → não reconhece a fração: nome =
 linha inteira, quantidade 0 (sem mudança).
-Implementação de P9 ii, P9 iii e P19: pendente.
+Comportamentos do código sem regra anterior (833744d; PENDENTE DE CONFIRMAÇÃO, recomendação: manter):
+"<quantidade> <nome>" sem " de " ("2 ovos") → quantidade 2, sem unidade, nome "ovos" (não a linha inteira com 0);
+o nome da categoria é comparado também sem acentos ("Salgados" = "salgados" = "SALGADOS").
+Implementação de P9 ii, P9 iii e P19: feita (833744d).
 Fonte: `cadastro_page.dart` (`_importarReceitaTexto`).
 
 **RN-017 · Rascunho de receita nova.** Só para receita nova (não na edição). Ao abrir a câmera ou a galeria, o app
 guarda no aparelho nome, categoria, ingredientes e passos (não a foto). Ao abrir de novo o cadastro de receita nova, o
 rascunho volta. É apagado ao salvar a receita. Falha de disco no rascunho não trava o cadastro.
-**Pergunta ao abrir** (alterada, P10, 2026-12-13; implementação: pendente): se houver rascunho ao abrir uma receita
+**Pergunta ao abrir** (alterada, P10, 2026-12-13; implementação: feita em a9ab196): se houver rascunho ao abrir uma receita
 nova, o app pergunta "Continuar o rascunho?" com "Continuar" (restaura) e "Descartar" (apaga e abre vazio).
 Ex.: abriu a câmera com nome "Pudim" e desistiu; depois toca "+" → "Continuar o rascunho?"; "Descartar" → cadastro
 vazio e o rascunho "Pudim" não volta mais.
 Casos de borda (PROPOSTA, PENDENTE DE CONFIRMAÇÃO): fechar a pergunta pelo "voltar" do aparelho abre o cadastro vazio
 **sem** apagar o rascunho (pergunta de novo na próxima vez); "Continuar" traz a categoria do rascunho, não a da página
-de origem (RN-020).
+de origem (RN-020); rascunho sem categoria + "Continuar" mantém a categoria da página de origem. O código (a9ab196)
+segue esta proposta; tocar fora do diálogo não o fecha.
+Risco enquanto a P21 não estiver no código: o rascunho é um arquivo só por aparelho, então a conta B vê "Continuar o
+rascunho?" com a receita da conta A.
 **Por conta** (DONO, P21, 2026-12-13): o rascunho é guardado separado por conta. Ex.: conta A deixou o rascunho
 "Pudim"; conta B entra no mesmo aparelho e toca "+" → cadastro vazio, sem pergunta; A volta → "Continuar o rascunho?"
 com "Pudim". Implementação: pendente.
@@ -328,7 +373,7 @@ Fonte: `recipe_details_page.dart` (`_mostrarDialogoConfirmacao`, `_excluirReceit
 **RN-020 · Categorias fixas.** Três categorias, definidas no app: 1 Salgados, 2 Doces, 3 Bebidas. A pessoa não cria,
 renomeia nem exclui categoria. Toda receita tem exatamente uma. No cadastro, a lista aparece em ordem alfabética
 (Bebidas, Doces, Salgados). Receita lida do banco com categoria fora do catálogo é tratada como Salgados na leitura.
-**Categoria inicial da receita nova** (alterada, P9 i e P20, 2026-12-13; implementação: pendente): aberta pelo "+" da
+**Categoria inicial da receita nova** (alterada, P9 i e P20, 2026-12-13; implementação: feita em 833744d): aberta pelo "+" da
 página de uma categoria, começa nessa categoria. Ex.: "+" na página Doces → Doces (antes: Bebidas). Pelo "+" da tela
 inicial, que não tem categoria de origem: **nenhuma categoria pré-selecionada** (DONO, P20, 2026-12-13); salvar sem
 escolher mostra "Selecione uma categoria" (RN-011). A pessoa pode trocar a categoria antes de salvar.
@@ -342,7 +387,7 @@ Fonte: `lib/models/categoria.dart`, `cadastro_page.dart` (`_carregarCategorias`)
 receitas da categoria em lista horizontal e o botão "Ver Todos" (página da categoria, em grade de 2 colunas, com
 "puxar para atualizar"). Sem receitas: "Nenhuma receita cadastrada" (tela inicial) e "Nenhuma receita de <categoria>
 cadastrada" (página da categoria).
-**Ordem** (alterada, P11, 2026-12-13; implementação: pendente): alfabética pelo nome, **sem diferenciar maiúsculas e
+**Ordem** (alterada, P11, 2026-12-13; implementação: feita em 833744d): alfabética pelo nome, **sem diferenciar maiúsculas e
 acentos**; empate desempata pelo nome como foi escrito. Vale na tela inicial e na página da categoria.
 Ex.: "abacaxi", "Bolo", "Água" → "abacaxi", "Água", "Bolo" (antes, na ordem do banco: "Bolo", "abacaxi", "Água").
 Ex.: "Pão de queijo" e "pao doce" → "Pão de queijo", "pao doce" ("pao d**e**" vem antes de "pao d**o**").
