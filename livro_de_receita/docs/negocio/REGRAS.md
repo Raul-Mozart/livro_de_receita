@@ -138,6 +138,15 @@ indicador continua no leite, mesmo que a IA devolva `ingredientIndex` do açúca
 (`next_ingredient`, `missing_ingredients`) não são ações de informação: continuam mudando o indicador para o próximo
 ingrediente a pegar. Ex.: indicador no leite (já separado), "qual o próximo ingrediente?" → responde com o açúcar e o
 indicador vai para ele.
+"Próximo" **sem dizer passo nem ingrediente**, separando ingredientes (PENDENTE DE CONFIRMAÇÃO, conferência de
+2026-12-13): hoje "qual o próximo?" fala do ingrediente e move o indicador (como a P25), mas "lê/repete o próximo" fala
+do passo (P26). A P16 ("fora do preparo, a mesma fala só lê o próximo passo") e a P25 se sobrepõem nesse caso.
+Opções: (A, recomendação do analista) sem a palavra, "próximo" segue o modo: separando ingredientes, "qual o
+próximo?" fala do ingrediente e move o indicador; "lê/repete o próximo" lê o próximo ingrediente a pegar sem mover;
+com a palavra "passo" ou "ingrediente", a palavra manda. (B) manter o código como está. (C) P16 ao pé da letra: as
+duas falas leem o próximo passo. Risco BAIXO em qualquer opção (nada é marcado nem pulado).
+Ex. (opção A): indicador no leite, "qual o próximo?" → "Agora o açúcar: ..." e o indicador vai ao açúcar; "lê o
+próximo" → "O próximo é o açúcar: ..." e o indicador fica no leite; "lê o próximo passo" → "O passo 1 é: ...".
 **Exceção: "qual o próximo?" no preparo** (DONO, P16, 2026-12-13). Durante o preparo (modo passos), "qual o próximo
 (passo)?" e "o que faço depois?" são pedido de avançar: vão ao passo seguinte e o leem (`next_step`). Fora do preparo
 (lista de ingredientes ou receita só aberta), a mesma fala só lê o próximo passo, sem mover nem mudar o modo.
@@ -160,13 +169,15 @@ Ex.: cozinhando no passo 3 de 6, "qual o próximo?" → vai ao passo 4 e o lê. 
 próximo passo?" → "O passo 1 é: ..." e a tela continua na lista. No passo 3, "o que faço agora?" → lê o passo 3 e
 continua no 3.
 **Limites do "explica o próximo/anterior"** (DONO, P17, 2026-12-13). No último passo, "explica o próximo" responde
-"Este é o último passo, não há próximo." e oferece repetir o atual; no 1º passo, "explica o anterior" responde "Este é
-o primeiro passo, não há anterior.". Ação `explain_step`, sem mover. Implementação: feita (833744d).
+"Este é o último passo, não há próximo." e oferece repetir o atual; no 1º passo, "explica o anterior" responde "Você
+está no primeiro passo, não tem passo antes dele." e oferece repetir o passo 1 (texto do designer-ux, `TEXTOS.md`;
+antes: "Este é o primeiro passo, não há anterior."). Ação `explain_step`, sem mover. Implementação: feita (833744d;
+texto novo em ce0b74c).
 **"Repete" só lê** (DONO, P26, 2026-12-13): "repete/lê o anterior" e "repete/lê o próximo" leem o passo pedido sem
 mover (`explain_step`, com os limites da P17). Movem só as ordens: "volta", "vai para o anterior", "passo anterior"
 sozinho, "próximo"/"avança"/"segue" e, no preparo, "qual o próximo?" (P16).
 Ex.: no passo 3, "repete o anterior" → lê o passo 2 e continua no 3; "volta" → vai ao passo 2. No 1º passo, "repete o
-anterior" → "Este é o primeiro passo, não há anterior."
+anterior" → "Você está no primeiro passo, não tem passo antes dele."
 Pela mesma lógica (RN-005: "explica o passo 2" não move), "repete/lê o passo N" também só lê; "vai/volta para o
 passo N" move (dedução do analista a partir da RN-005, implementada em 833744d; PENDENTE DE CONFIRMAÇÃO do dono,
 baixo risco).
@@ -215,7 +226,7 @@ tela inicial com os dados da nova conta.
 Caso de borda: "Sair mesmo assim" pode perder as alterações não enviadas (o aviso diz isso).
 Fonte: `lib/main.dart` (`_sair`), `receita_repository.dart` (`waitForPendingWrites`), `auth_gate.dart`.
 
-**RN-025 · Excluir conta.** (nova; DONO, P1, 2026-12-13; implementação: pendente.) A pessoa exclui a própria conta
+**RN-025 · Excluir conta.** (nova; DONO, P1, 2026-12-13; implementação: parcial, ver "Implementação" no fim.) A pessoa exclui a própria conta
 **pelo app** e **por uma página na web** (exigência da Google Play para app que cria conta; direito de eliminação da
 LGPD).
 No app (menu da tela inicial, junto de "Sair"; posição e textos finais com o designer-ux):
@@ -234,7 +245,16 @@ Ex.: conta com 11 receitas, 7 com foto tirada no app → depois: nenhuma receita
 arquivos de foto apagados, rascunho/unidades/progresso apagados; entrar com o mesmo e-mail e senha → "E-mail ou senha
 incorretos."; o mesmo e-mail pode criar uma conta nova, vazia.
 Casos de borda:
-- alterações ainda não enviadas à nuvem são descartadas (a conta vai ser apagada de qualquer jeito);
+- alterações ainda não enviadas à nuvem se perdem (a conta vai ser apagada de qualquer jeito). Como o app chega a
+  esse resultado (esclarecimento do analista, 2026-12-13, conferência de 1e63086): **antes** de listar as receitas a
+  apagar, o app espera o envio do que está pendente (até 30 s) e só então apaga tudo na nuvem. Assim, receita criada
+  sem internet e enviada no meio do processo não fica na nuvem sem dono. Se o envio não terminar (sem internet),
+  "Excluir a conta precisa de internet. Conecte-se e tente de novo." e nada é apagado;
+- **várias contas no mesmo aparelho, enquanto a P21 não estiver no código**: rascunho e unidades salvas ainda são um
+  arquivo só por aparelho; excluir a conta A apaga também o rascunho e as unidades deixados pela conta B. Aceito
+  como transitório (analista, 2026-12-13): o arquivo pode conter dado da conta A, e apagar é o lado seguro da LGPD;
+  a perda para B é pequena (rascunho e atalhos de unidade). Quando a P21 entrar, a exclusão apaga só os arquivos da
+  conta excluída (a P21 deve atualizar a lista de arquivos da exclusão no mesmo commit);
 - imagens prontas do app e endereços da web não são "fotos do usuário" e não são apagados (como na RN-019);
 - **outro aparelho** em que a conta estava aberta (DONO, P24, 2026-12-13): quando o app perceber que a conta não
   existe mais (ao abrir ou ao renovar o login, com internet), sai da conta, apaga a cópia local das receitas e os
@@ -249,6 +269,26 @@ Casos de borda:
   link exista na ficha da Play Store e na Política de Privacidade;
 - conta do dono usada na apresentação do TCC: excluir uma conta não remove o login nem a configuração do Firebase do
   app; testes da exclusão só nos emuladores ou em conta de teste, nunca na conta real do dono.
+Implementação (conferência de 2026-12-13, commit 1e63086; `lib/data/exclusao_conta.dart`,
+`lib/data/receita_repository.dart` `excluirTodasNoServidor`, `lib/data/auth_service.dart`,
+`lib/pages/excluir_conta_page.dart`):
+- Feito no app: itens 1 a 5 (ordem senha → receitas na nuvem com confirmação do servidor → conta → aparelho; textos de
+  sem internet, senha incorreta, muitas tentativas, falha no meio e "Sua conta foi excluída."); tela diz o que é
+  apagado e que não pode ser desfeito; apaga as fotos tiradas no app das receitas da conta, `rascunho_receita.json` e
+  `unidades_salvas.json`. Progresso do preparo: nada a apagar, a RN-023/P12 ainda não existe; quando existir, entra na
+  lista de arquivos da exclusão.
+- Lacuna (BAIXO): se a internet cair **durante** o envio do lote de exclusão (ou entre dois lotes, conta com mais de
+  400 receitas), a pessoa vê "Excluir a conta precisa de internet... " (que, pelo item 1, promete "nada é apagado"),
+  mas parte ou todas as receitas já saíram, ou sairão sozinhas quando a conexão voltar (o lote fica na fila do
+  aparelho). Pelo item 5, depois que a primeira exclusão foi enviada, a mensagem deve ser "Não foi possível concluir a
+  exclusão. Tente de novo."
+- Lacuna (BAIXO): se a conta for apagada no servidor mas a resposta não chegar (tempo esgotado), a nova tentativa
+  pede a senha de uma conta que não existe mais e mostra "Senha incorreta." ou "Não foi possível concluir..."; os
+  dados do aparelho ficam. Sugestão: nesse caso tratar como conta já excluída (apagar os dados do aparelho e voltar
+  ao login com "Sua conta foi excluída."); a detecção da P24 resolve o mesmo caso.
+- A verificar (BAIXO): só são apagadas as fotos citadas nas receitas da nuvem; foto que ficou no aparelho sem receita
+  (trocada na edição ou de um cadastro abandonado, se o app não a apagou na hora) continua no aparelho.
+- Fora do escopo do commit (pendentes): "outro aparelho" (P24) e a página web.
 
 ## Receitas: cadastro e edição
 

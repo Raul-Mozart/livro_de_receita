@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:livro_de_receita/data/auth_service.dart';
 import 'package:livro_de_receita/data/exclusao_conta.dart';
 import 'package:livro_de_receita/data/receita_repository.dart';
+import 'package:path/path.dart' as p;
 
 import 'fakes.dart';
 
@@ -69,7 +70,7 @@ void main() {
   });
 
   test('senha incorreta: nada é apagado', () async {
-    auth.falhaReautenticacao = const AuthFailure('Senha incorreta.');
+    auth.falhaReautenticacao = falhaReautenticacao('wrong-password');
     await expectLater(exclusao.excluir('errada'), throwsA(isA<AuthFailure>().having((e) => e.message, 'message', 'Senha incorreta.')));
     expect(auth.chamadas, ['reauth:errada']);
     expect(await receitasDe('u1'), 2);
@@ -90,21 +91,53 @@ void main() {
     expect(auth.chamadas, isNot(contains('deleteAccount')));
   });
 
+  test('queda de conexão depois de enviar um lote: "Não foi possível concluir", não "sem internet"', () async {
+    repo.falha = ExclusaoIncompleta(TimeoutException('x'));
+    await expectLater(exclusao.excluir('s'), throwsA(isA<AuthFailure>().having((e) => e.message, 'message', msgExclusaoFalhou)));
+    expect(auth.chamadas, isNot(contains('deleteAccount')));
+  });
+
   test('outro erro ao apagar receitas: "Não foi possível concluir a exclusão."', () async {
     repo.falha = FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied');
     await expectLater(exclusao.excluir('s'), throwsA(isA<AuthFailure>().having((e) => e.message, 'message', msgExclusaoFalhou)));
     expect(auth.chamadas, isNot(contains('deleteAccount')));
   });
 
-  test('falha ao excluir a conta: receitas já apagadas, aparelho intacto; nova tentativa termina', () async {
-    auth.falhaExclusao = const AuthFailure(msgExclusaoFalhou);
-    await expectLater(exclusao.excluir('s'), throwsA(isA<AuthFailure>()));
+  test('falha ao excluir a conta: receitas e aparelho já limpos (S-03); nova tentativa termina', () async {
+    auth.falhaExclusao = falhaExclusao;
+    await expectLater(
+        exclusao.excluir('s'), throwsA(isA<AuthFailure>().having((e) => e.aposSenha, 'aposSenha', isTrue)));
     expect(await receitasDe('u1'), 0);
-    expect(await rascunho.exists(), isTrue);
+    expect(await rascunho.exists(), isFalse);
+    expect(await foto.exists(), isFalse);
     auth.falhaExclusao = null;
     await exclusao.excluir('s');
     expect(auth.chamadas.last, 'deleteAccount');
-    expect(await rascunho.exists(), isFalse);
+  });
+
+  test('B3: exclusão da conta estourou o tempo mas terminou no servidor: nova tentativa conclui', () async {
+    auth.falhaExclusao = falhaExclusao;
+    await expectLater(exclusao.excluir('s'), throwsA(isA<AuthFailure>()));
+    auth.email = null; // o Firebase tirou a sessão: a conta não existe mais
+    await exclusao.excluir('s');
+    expect(auth.chamadas.where((c) => c.startsWith('reauth')).length, 1, reason: 'não pede a senha de uma conta que sumiu');
+  });
+
+  test('conta sumiu sem a exclusão ter sido pedida: não conclui sozinho', () async {
+    auth.email = null;
+    auth.falhaReautenticacao = falhaExclusao;
+    await expectLater(exclusao.excluir('s'), throwsA(isA<AuthFailure>()));
+    expect(await receitasDe('u1'), 2);
+  });
+
+  test('S-05: foto com caminho fora da pasta do app não é apagada', () async {
+    final fora = await Directory.systemTemp.createTemp('rn025_fora_');
+    final alheio = await File('${fora.path}/nao_apagar.txt').writeAsString('x');
+    repo.save(receitaExemplo(titulo: 'Torta', imagem: alheio.path));
+    repo.save(receitaExemplo(titulo: 'Pão', imagem: '${pasta.path}/../${p.basename(fora.path)}/nao_apagar.txt'));
+    await exclusao.excluir('s');
+    expect(await alheio.exists(), isTrue);
+    await fora.delete(recursive: true);
   });
 
   test('conta sem receitas e sem arquivos locais: conclui sem erro', () async {

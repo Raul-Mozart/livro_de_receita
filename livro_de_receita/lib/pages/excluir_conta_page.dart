@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:livro_de_receita/data/auth_service.dart';
 import 'package:livro_de_receita/data/exclusao_conta.dart';
 import 'package:livro_de_receita/widgets/auth_gate.dart';
@@ -56,26 +57,39 @@ class _ExcluirContaPageState extends State<ExcluirContaPage> {
     });
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    final view = View.of(context);
     try {
       await widget.exclusao.excluir(senha);
       avisoDoLogin.value = ExcluirContaPage.msgSucesso;
       navigator.popUntil((route) => route.isFirst);
+      // O cartão do login nasce junto com a tela; o anúncio garante a leitura (TalkBack)
+      SemanticsService.sendAnnouncement(view, ExcluirContaPage.msgSucesso, TextDirection.ltr);
     } on AuthFailure catch (e) {
       if (!mounted) return;
       setState(() {
         _excluindo = false;
-        if (e.message == 'Senha incorreta.') {
-          _erroSenha = e.message;
-          _senhaController.clear();
-        } else if (e.message.startsWith('Muitas tentativas')) {
-          _erroSenha = e.message;
-        } else if (e.message == msgExclusaoSemInternet) {
-          messenger.showSnackBar(SnackBar(content: Text(e.message)));
-        } else {
-          _falha = e.message;
+        switch (e.tipo) {
+          case TipoFalha.senhaIncorreta:
+            _erroSenha = e.message;
+            _senhaController.clear();
+          case TipoFalha.muitasTentativas:
+            _erroSenha = e.message;
+          // Antes da senha confirmada nada foi apagado: aviso passageiro basta
+          case TipoFalha.semInternet when !e.aposSenha:
+            messenger.showSnackBar(SnackBar(content: Text(e.message)));
+          default:
+            _falha = e.message;
         }
       });
       if (_erroSenha != null) _senhaFocus.requestFocus();
+    } catch (e) {
+      // Erro inesperado (plugin, plataforma): nunca deixar a tela presa em "Excluindo…"
+      debugPrint('Exclusão de conta: erro inesperado (${e.runtimeType})');
+      if (!mounted) return;
+      setState(() {
+        _excluindo = false;
+        _falha = msgExclusaoFalhou;
+      });
     }
   }
 
@@ -193,6 +207,9 @@ class _ExcluirContaPageState extends State<ExcluirContaPage> {
                   style: FilledButton.styleFrom(
                     backgroundColor: cores.error,
                     foregroundColor: cores.onError,
+                    // Excluindo: o botão fica desabilitado, mas o estado precisa ser legível
+                    disabledBackgroundColor: _excluindo ? cores.error : null,
+                    disabledForegroundColor: _excluindo ? cores.onError : null,
                     minimumSize: const Size.fromHeight(48),
                   ),
                   child: _excluindo

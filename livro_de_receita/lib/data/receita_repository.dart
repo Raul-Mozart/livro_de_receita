@@ -94,6 +94,13 @@ bool isFotoLocal(String? imagem) =>
     !imagem.startsWith('http://') &&
     !imagem.startsWith('https://');
 
+// RN-025: a exclusão em massa falhou depois de enviar ao menos um lote; parte das
+// receitas pode já ter saído da nuvem (não dá para dizer "nada foi apagado")
+class ExclusaoIncompleta implements Exception {
+  const ExclusaoIncompleta(this.causa);
+  final Object causa;
+}
+
 // Receitas do usuário no Firestore: users/{uid}/receitas/{id}.
 // Lê e grava no banco local do Firestore; o próprio Firestore envia para a nuvem quando há conexão.
 class ReceitaRepository {
@@ -199,14 +206,19 @@ class ReceitaRepository {
     final fotos = <String>[];
     final docs = snap.docs;
     // Lote do Firestore aceita até 500 operações
-    for (var i = 0; i < docs.length; i += 400) {
-      final lote = _firestore.batch();
-      for (final doc in docs.skip(i).take(400)) {
-        final imagem = doc.data()['imagem'];
-        if (imagem is String && isFotoLocal(imagem)) fotos.add(imagem);
-        lote.delete(doc.reference);
+    try {
+      for (var i = 0; i < docs.length; i += 400) {
+        final lote = _firestore.batch();
+        for (final doc in docs.skip(i).take(400)) {
+          final imagem = doc.data()['imagem'];
+          if (imagem is String && isFotoLocal(imagem)) fotos.add(imagem);
+          lote.delete(doc.reference);
+        }
+        await lote.commit().timeout(timeout);
       }
-      await lote.commit().timeout(timeout);
+    } catch (e) {
+      // Um lote enviado (mesmo sem resposta) pode ter apagado receitas
+      throw ExclusaoIncompleta(e);
     }
     return fotos;
   }

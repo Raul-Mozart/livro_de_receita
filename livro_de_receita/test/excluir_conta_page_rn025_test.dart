@@ -18,14 +18,14 @@ class _ExclusaoFalsa extends ExclusaoDeConta {
   _ExclusaoFalsa(FakeAuthService auth)
       : super(auth: auth, repositorio: RepositorioDeTeste(), pastaDoApp: () async => Directory.systemTemp);
   final List<String> senhas = [];
-  String? falha;
+  AuthFailure? falha;
   Completer<void>? segurar;
 
   @override
   Future<void> excluir(String senha) async {
     senhas.add(senha);
     if (segurar != null) await segurar!.future;
-    if (falha != null) throw AuthFailure(falha!);
+    if (falha != null) throw falha!;
   }
 }
 
@@ -88,7 +88,7 @@ void main() {
   });
 
   testWidgets('senha incorreta: erro no campo, campo limpo, continua na tela', (tester) async {
-    exclusao.falha = 'Senha incorreta.';
+    exclusao.falha = falhaReautenticacao('wrong-password');
     await abrir(tester);
     await tester.enterText(find.byType(TextField), 'errada');
     await tester.pump();
@@ -102,7 +102,7 @@ void main() {
   });
 
   testWidgets('muitas tentativas: erro no campo', (tester) async {
-    exclusao.falha = 'Muitas tentativas. Aguarde alguns minutos e tente de novo.';
+    exclusao.falha = falhaReautenticacao('too-many-requests');
     await abrir(tester);
     await tester.enterText(find.byType(TextField), 's');
     await tester.pump();
@@ -113,7 +113,7 @@ void main() {
   });
 
   testWidgets('sem internet: SnackBar e senha mantida', (tester) async {
-    exclusao.falha = msgExclusaoSemInternet;
+    exclusao.falha = falhaSemInternet;
     await abrir(tester);
     await tester.enterText(find.byType(TextField), 's');
     await tester.pump();
@@ -125,7 +125,7 @@ void main() {
   });
 
   testWidgets('falha no meio: aviso acima dos botões e o mesmo botão tenta de novo', (tester) async {
-    exclusao.falha = msgExclusaoFalhou;
+    exclusao.falha = const AuthFailure(msgExclusaoFalhou, tipo: TipoFalha.falha, aposSenha: true);
     await abrir(tester);
     await tester.enterText(find.byType(TextField), 's');
     await tester.pump();
