@@ -1,5 +1,30 @@
 # Relatório de testes — Livro de receitas
 
+## 2026-12-13 (6a rodada) · Testador · RN-025 excluir conta (1e63086 + correções commitadas em 0958d13; HEAD 364b38e)
+
+**Escopo:** `exclusao_conta.dart`, `auth_service.dart` (`mensagemErroReautenticacao`, `falhaReautenticacao`, `TipoFalha`), `receita_repository.dart` (`excluirTodasNoServidor`, `ExclusaoIncompleta`), `excluir_conta_page.dart`, `login_page.dart` (aviso), `appbar_customizado.dart`, `main.dart` (`_abrirExcluirConta`). A suíte rodou sobre o código de 0958d13 (limpeza local antes de `deleteAccount`, trava S-05, `ExclusaoIncompleta`, `TipoFalha`/`aposSenha`), que o agente principal commitou durante a rodada. Emuladores do Firebase não usados (Firestore falso + `FakeAuthService`).
+
+**Comandos e resultado:**
+- `flutter analyze` → No issues found (com os testes novos).
+- `flutter test --reporter failures-only` → **433 testes: 429 passaram, 4 falharam, 4 ignorados** (os 4 ignorados são anteriores). As 4 falhas são os BUG-L31 e BUG-L32, testes deixados ativos para o reteste.
+- Cobertura: não medida.
+
+**Testes criados (43; antes da rodada: 390 passando, 4 ignorados):**
+- `test/exclusao_conta_rn025_bordas_test.dart` (25): lotes com 0/1/399/400/401/800/801/1203 receitas (lotes ≤ 400, soma exata, outra conta intacta, RN-009); falha no 2º lote → "Não foi possível concluir", `aposSenha`, conta mantida e nova tentativa termina; foto inexistente; caminho de pasta/vazio/inválido com emoji/não-texto; mesma foto em 2 receitas; asset e URL; pasta do app indisponível; S-05 (foto fora da pasta e com `..` não é apagada); arquivos de outro nome intactos; falha no `deleteAccount` + nova tentativa apaga a foto; pendências não enviadas → mensagem de internet e nada apagado; senha com espaços/acentos/emoji e com 5000 caracteres; `INVALID_LOGIN_CREDENTIALS`, código vazio/desconhecido; BUG-L31 (2 testes).
+- `test/excluir_conta_page_rn025_bordas_test.dart` (18): duplo toque (mesmo quadro e quadro seguinte) roda 1 vez; "concluído" do teclado não exclui; BUG-L32 (2 testes); erro da senha some ao digitar; sem internet antes da senha = SnackBar, depois da senha = aviso fixo; erro inesperado não prende em "Excluindo…"; sem seta de voltar durante o processo; fonte 200% em 360x640 (inicial, senha errada, carregando, falha, login com aviso) sem overflow; aviso do login some ao digitar e-mail/senha ou tocar "Entrar" e não volta ao apagar o texto nem ao reabrir o login; alternar "Criar conta" sem digitar mantém o aviso; integração `MainApp` real → menu Conta → tela → Cancelar; fluxo completo até o login com "Sua conta foi excluída." e receitas apagadas; senha errada no app real mantém conta e receitas.
+
+**Falhas:**
+- **BUG-L31 · MÉDIO** · `exclusao_conta_rn025_bordas_test.dart` › "BUG-L31 lote único aplicado sem resposta (timeout)…" e "BUG-L31 falha no 2º lote…". Passos: conta com receitas com foto tirada no app; o `commit` de um lote é aplicado no servidor mas a resposta não chega (ou um lote seguinte falha); a tela mostra "Não foi possível concluir"; a pessoa toca de novo e a exclusão termina. Esperado (RN-025 passo 4 e exemplo "os 7 arquivos de foto apagados"): todas as fotos apagadas. Obtido: as fotos das receitas que já saíram da nuvem ficam no aparelho (3 de 3 no lote único; 400 de 401 no caso de 2 lotes). Causa: as fotos só são conhecidas pela leitura das receitas; `excluirTodasNoServidor` lança `ExclusaoIncompleta` e descarta a lista `fotos`, e na nova tentativa esses documentos não existem mais. Sugestão: levar as fotos lidas em `ExclusaoIncompleta` (ex.: `ExclusaoIncompleta(causa, fotos)`) e apagá-las em `ExclusaoDeConta` antes de relançar (a pessoa já confirmou a exclusão; receita que sobrar fica com a imagem de reserva), ou ler as fotos de todas as receitas antes do 1º lote e apagá-las se qualquer lote foi enviado.
+- **BUG-L32 · MÉDIO** (acessibilidade) · `excluir_conta_page_rn025_bordas_test.dart` › "BUG-L32 senha incorreta depois de 'Excluindo…'…" e "BUG-L32 muitas tentativas…". Passos: digitar senha errada, tocar "Excluir conta"; a confirmação demora o suficiente para a tela desenhar "Excluindo…" (caso real, com rede); servidor recusa. Esperado (TELA-EXCLUIR-CONTA seção 4 e 5): foco volta ao campo de senha. Obtido: campo sem foco. Causa: durante "Excluindo…" o `TextField` está `enabled: false`, o que deixa `canRequestFocus = false` no `FocusNode`; `_senhaFocus.requestFocus()` é chamado logo após o `setState` que reabilita o campo, antes do rebuild, e é ignorado. Os testes antigos não pegaram porque a falha falsa termina antes do 1º quadro. Sugestão: pedir o foco depois do quadro (`WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _senhaFocus.requestFocus(); })`) ou usar `readOnly` em vez de `enabled: false` durante o processo.
+
+**Observações (sem bug):**
+- Pasta do app indisponível: com a trava S-05 nenhuma foto é apagada (só a conta); risco BAIXO, `getApplicationDocumentsDirectory` não falha no Android na prática.
+- No teste de integração o fluxo real só conclui com `runAsync` (E/S de verdade do `path_provider`); é limitação do FakeAsync, não do app.
+
+**Bugs anteriores:** nenhum dos BUG-L26, L29, L30 foi retestado nesta rodada (fora do escopo).
+
+**Riscos sem cobertura:** `FirebaseAuthService.reauthenticate/deleteAccount` com Firebase de verdade (`requires-recent-login`, `user-mismatch`, `user-token-expired`) e com os emuladores; outro aparelho com a conta aberta (RN-025, P24, implementação pendente); TalkBack real (anúncio de sucesso via `sendAnnouncement`, `liveRegion`); página web de exclusão (pendente); 8.3 x caminho longo no Windows na trava S-05 (irrelevante no Android).
+
 > Rodadas mais antigas: `RELATORIO-HISTORICO.md` (rotate-report.js).
 
 ## 2026-12-13 (5a rodada) · Testador · reteste ce0b74c (BUG-L20..L24, A2, M4) — base a9ab196, HEAD final 09c3d44

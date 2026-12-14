@@ -81,7 +81,12 @@ class _ExcluirContaPageState extends State<ExcluirContaPage> {
             _falha = e.message;
         }
       });
-      if (_erroSenha != null) _senhaFocus.requestFocus();
+      // BUG-L32: o campo só aceita foco depois de redesenhado habilitado
+      if (_erroSenha != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _senhaFocus.requestFocus();
+        });
+      }
     } catch (e) {
       // Erro inesperado (plugin, plataforma): nunca deixar a tela presa em "Excluindo…"
       debugPrint('Exclusão de conta: erro inesperado (${e.runtimeType})');

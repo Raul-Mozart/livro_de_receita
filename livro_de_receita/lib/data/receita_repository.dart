@@ -97,8 +97,11 @@ bool isFotoLocal(String? imagem) =>
 // RN-025: a exclusão em massa falhou depois de enviar ao menos um lote; parte das
 // receitas pode já ter saído da nuvem (não dá para dizer "nada foi apagado")
 class ExclusaoIncompleta implements Exception {
-  const ExclusaoIncompleta(this.causa);
+  const ExclusaoIncompleta(this.causa, [this.fotos = const []]);
   final Object causa;
+  // Fotos das receitas dos lotes já enviados (BUG-L31): na nova tentativa essas
+  // receitas não existem mais, então as fotos precisam sair agora
+  final List<String> fotos;
 }
 
 // Receitas do usuário no Firestore: users/{uid}/receitas/{id}.
@@ -218,7 +221,7 @@ class ReceitaRepository {
       }
     } catch (e) {
       // Um lote enviado (mesmo sem resposta) pode ter apagado receitas
-      throw ExclusaoIncompleta(e);
+      throw ExclusaoIncompleta(e, List.unmodifiable(fotos));
     }
     return fotos;
   }

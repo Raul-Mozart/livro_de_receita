@@ -50,6 +50,7 @@ class ExclusaoDeConta {
     } on ExclusaoIncompleta catch (e) {
       final causa = e.causa;
       debugPrint('Exclusão de conta: exclusão incompleta (${causa is FirebaseException ? causa.code : causa.runtimeType})');
+      await _apagarFotos(e.fotos);
       throw const AuthFailure(msgExclusaoFalhou, tipo: TipoFalha.falha, aposSenha: true);
     } on FirebaseException catch (e) {
       debugPrint('Exclusão de conta: falha ao apagar receitas (${e.code})');
@@ -76,14 +77,22 @@ class ExclusaoDeConta {
   }
 
   // Best-effort: a conta já não existe; arquivo que sobrar não tem mais dono na nuvem
-  Future<void> _apagarDadosLocais(List<String> fotos) async {
+  Future<void> _apagarFotos(List<String> fotos) async {
     try {
-      final pasta = await _pastaDoApp();
-      final base = p.canonicalize(pasta.path);
+      final base = p.canonicalize((await _pastaDoApp()).path);
       for (final caminho in fotos) {
         // S-05: o campo imagem vem da nuvem; só apaga o que está dentro da pasta do app
         if (p.isWithin(base, p.canonicalize(caminho))) await _apagar(File(caminho));
       }
+    } catch (e) {
+      debugPrint('Exclusão de conta: pasta do app indisponível (${e.runtimeType})');
+    }
+  }
+
+  Future<void> _apagarDadosLocais(List<String> fotos) async {
+    await _apagarFotos(fotos);
+    try {
+      final pasta = await _pastaDoApp();
       for (final nome in arquivosLocaisDaConta) {
         await _apagar(File('${pasta.path}/$nome'));
       }
