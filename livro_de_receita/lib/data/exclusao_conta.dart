@@ -3,14 +3,11 @@ import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
+import 'package:livro_de_receita/data/arquivos_da_conta.dart';
 import 'package:livro_de_receita/data/auth_service.dart';
 import 'package:livro_de_receita/data/receita_repository.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-
-// Arquivos do app no aparelho que pertencem à conta (RN-025). O progresso do
-// preparo (RN-023) entra aqui quando for implementado.
-const List<String> arquivosLocaisDaConta = ['rascunho_receita.json', 'unidades_salvas.json'];
 
 // RN-025 · Excluir conta, nesta ordem obrigatória:
 // 1. confirmar a senha no servidor;
@@ -91,14 +88,8 @@ class ExclusaoDeConta {
 
   Future<void> _apagarDadosLocais(List<String> fotos) async {
     await _apagarFotos(fotos);
-    try {
-      final pasta = await _pastaDoApp();
-      for (final nome in arquivosLocaisDaConta) {
-        await _apagar(File('${pasta.path}/$nome'));
-      }
-    } catch (e) {
-      debugPrint('Exclusão de conta: pasta do app indisponível (${e.runtimeType})');
-    }
+    // P21: só os arquivos desta conta; os de outras contas do aparelho ficam
+    await ArquivosDaConta.apagarDaConta(repositorio.uid, pastaDoApp: _pastaDoApp);
   }
 
   Future<void> _apagar(File arquivo) async {

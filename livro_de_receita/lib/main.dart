@@ -5,6 +5,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart' as dotenv;
 import 'package:livro_de_receita/data/auth_service.dart';
 import 'package:livro_de_receita/data/exclusao_conta.dart';
 import 'package:livro_de_receita/data/firebase_setup.dart';
+import 'package:livro_de_receita/data/arquivos_da_conta.dart';
 import 'package:livro_de_receita/data/receita_repository.dart';
 import 'package:livro_de_receita/widgets/appbar_customizado.dart';
 import 'package:livro_de_receita/widgets/auth_gate.dart';
@@ -40,6 +41,7 @@ Future<void> _conectarUsuarioFirebase(String uid) async {
     uid: uid,
   );
   ReceitaRepository.conectar(repo);
+  await ArquivosDaConta.adotarArquivosAntigos(uid);
 }
 
 class MainApp extends StatelessWidget {

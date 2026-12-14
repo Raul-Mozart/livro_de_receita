@@ -127,6 +127,8 @@ class ReceitaRepository {
     return repo;
   }
 
+  static String? get uidConectado => _atual?.uid;
+
   static void conectar(ReceitaRepository repo) => _atual = repo;
 
   static void desconectar() => _atual = null;

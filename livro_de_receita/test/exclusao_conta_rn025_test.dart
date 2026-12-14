@@ -69,6 +69,16 @@ void main() {
     expect(await unidades.exists(), isFalse);
   });
 
+  test('P21: apaga a pasta desta conta (progresso incluído), não a de outra conta', () async {
+    final daConta = await File('${pasta.path}/contas/u1/progresso_preparo.json').create(recursive: true);
+    final rascunhoDaConta = await File('${pasta.path}/contas/u1/rascunho_receita.json').create(recursive: true);
+    final deOutra = await File('${pasta.path}/contas/u2/progresso_preparo.json').create(recursive: true);
+    await exclusao.excluir('segredo');
+    expect(await daConta.exists(), isFalse);
+    expect(await rascunhoDaConta.exists(), isFalse);
+    expect(await deOutra.exists(), isTrue);
+  });
+
   test('senha incorreta: nada é apagado', () async {
     auth.falhaReautenticacao = falhaReautenticacao('wrong-password');
     await expectLater(exclusao.excluir('errada'), throwsA(isA<AuthFailure>().having((e) => e.message, 'message', 'Senha incorreta.')));

@@ -30,6 +30,8 @@ void main() {
 
   setUp(() {
     messenger.setMockMethodCallHandler(imagePicker, (call) async => null);
+    // P21: rascunho e unidades ficam na pasta da conta logada (u1)
+    ReceitaRepository.conectar(RepositorioDeTeste());
   });
 
   tearDown(() {
@@ -123,7 +125,7 @@ void main() {
   ) async {
     final dir = Directory.systemTemp.createTempSync('t163_');
     addTearDown(() => dir.deleteSync(recursive: true));
-    File('${dir.path}/rascunho_receita.json').writeAsStringSync(
+    _arquivoDaConta(dir, 'rascunho_receita.json').writeAsStringSync(
       jsonEncode({
         'nome': 'Brigadeiro',
         'categoriaId': 2,
@@ -152,7 +154,7 @@ void main() {
   testWidgets('P10 rascunho: "Descartar" apaga e abre o cadastro vazio', (tester) async {
     final dir = Directory.systemTemp.createTempSync('t163_');
     addTearDown(() => dir.deleteSync(recursive: true));
-    final arquivo = File('${dir.path}/rascunho_receita.json')
+    final arquivo = _arquivoDaConta(dir, 'rascunho_receita.json')
       ..writeAsStringSync(jsonEncode({'nome': 'Pudim', 'categoriaId': 2, 'ingredientes': [], 'passos': []}));
     await abrir(tester, const Cadastro(), docs: dir);
 
@@ -173,7 +175,7 @@ void main() {
   testWidgets('P10 rascunho vazio não pergunta', (tester) async {
     final dir = Directory.systemTemp.createTempSync('t163_');
     addTearDown(() => dir.deleteSync(recursive: true));
-    File('${dir.path}/rascunho_receita.json')
+    _arquivoDaConta(dir, 'rascunho_receita.json')
         .writeAsStringSync(jsonEncode({'nome': ' ', 'categoriaId': 2, 'ingredientes': [], 'passos': []}));
     await abrir(tester, const Cadastro(), docs: dir);
     expect(find.text('Continuar o rascunho?'), findsNothing);
@@ -192,4 +194,10 @@ void main() {
       expect(find.text('Editar Receita'), findsOneWidget);
     },
   );
+}
+
+// P21: arquivo da conta "u1" dentro da pasta de documentos do teste
+File _arquivoDaConta(Directory dir, String nome) {
+  final pasta = Directory('${dir.path}/contas/u1')..createSync(recursive: true);
+  return File('${pasta.path}/$nome');
 }

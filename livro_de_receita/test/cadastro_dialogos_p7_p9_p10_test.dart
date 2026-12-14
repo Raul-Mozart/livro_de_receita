@@ -12,6 +12,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:livro_de_receita/data/receita_repository.dart';
+
+import 'fakes.dart';
 import 'package:livro_de_receita/pages/cadastro_page.dart';
 
 void main() {
@@ -23,6 +25,8 @@ void main() {
 
   setUp(() {
     messenger.setMockMethodCallHandler(imagePicker, (call) async => null);
+    // P21: rascunho e unidades ficam na pasta da conta logada (u1)
+    ReceitaRepository.conectar(RepositorioDeTeste());
   });
 
   tearDown(() {
@@ -261,7 +265,7 @@ void main() {
     Directory comRascunho(Map<String, Object?> dados) {
       final dir = Directory.systemTemp.createTempSync('cad_p10_');
       addTearDown(() => _apagar(dir));
-      File('${dir.path}/rascunho_receita.json').writeAsStringSync(jsonEncode(dados));
+      _arquivoDaConta(dir, 'rascunho_receita.json').writeAsStringSync(jsonEncode(dados));
       return dir;
     }
 
@@ -277,7 +281,7 @@ void main() {
       expect(find.text('Cadastro'), findsOneWidget, reason: 'o voltar fecha só a pergunta, não a tela');
       expect(find.text('Pudim'), findsNothing);
       expect(categoriaSelecionada(tester), isNull);
-      expect(File('${dir.path}/rascunho_receita.json').existsSync(), isTrue);
+      expect(_arquivoDaConta(dir, 'rascunho_receita.json').existsSync(), isTrue);
     });
 
     testWidgets('depois do voltar, abrir de novo pergunta de novo', (tester) async {
@@ -316,7 +320,7 @@ void main() {
       await deixarIoTerminar(tester);
 
       expect(categoriaSelecionada(tester), 1);
-      expect(File('${dir.path}/rascunho_receita.json').existsSync(), isTrue);
+      expect(_arquivoDaConta(dir, 'rascunho_receita.json').existsSync(), isTrue);
     });
 
     testWidgets('rascunho só com ingredientes (sem nome) pergunta e restaura com vírgula', (tester) async {
@@ -338,7 +342,7 @@ void main() {
     testWidgets('rascunho corrompido: não pergunta e não quebra a tela', (tester) async {
       final dir = Directory.systemTemp.createTempSync('cad_p10_');
       addTearDown(() => _apagar(dir));
-      File('${dir.path}/rascunho_receita.json').writeAsStringSync('{"nome": "Pud');
+      _arquivoDaConta(dir, 'rascunho_receita.json').writeAsStringSync('{"nome": "Pud');
       await abrir(tester, const Cadastro(), docs: dir);
 
       expect(tester.takeException(), isNull);
@@ -356,4 +360,10 @@ void _apagar(Directory dir) {
   } on FileSystemException {
     // fica para a limpeza do sistema
   }
+}
+
+// P21: arquivo da conta "u1" dentro da pasta de documentos do teste
+File _arquivoDaConta(Directory dir, String nome) {
+  final pasta = Directory('${dir.path}/contas/u1')..createSync(recursive: true);
+  return File('${pasta.path}/$nome');
 }

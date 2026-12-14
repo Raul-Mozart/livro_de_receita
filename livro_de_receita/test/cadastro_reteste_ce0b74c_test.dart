@@ -11,6 +11,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:livro_de_receita/data/receita_repository.dart';
+
+import 'fakes.dart';
 import 'package:livro_de_receita/pages/cadastro_page.dart';
 
 void main() {
@@ -22,6 +24,8 @@ void main() {
 
   setUp(() {
     messenger.setMockMethodCallHandler(imagePicker, (call) async => null);
+    // P21: rascunho e unidades ficam na pasta da conta logada (u1)
+    ReceitaRepository.conectar(RepositorioDeTeste());
   });
 
   tearDown(() {
@@ -44,12 +48,12 @@ void main() {
     final dir = Directory.systemTemp.createTempSync('cad_ce0b_');
     addTearDown(() => _apagar(dir));
     if (rascunho != null) {
-      File('${dir.path}/rascunho_receita.json').writeAsStringSync(jsonEncode(rascunho));
+      _arquivoDaConta(dir, 'rascunho_receita.json').writeAsStringSync(jsonEncode(rascunho));
     }
     return dir;
   }
 
-  File arquivoRascunho(Directory dir) => File('${dir.path}/rascunho_receita.json');
+  File arquivoRascunho(Directory dir) => _arquivoDaConta(dir, 'rascunho_receita.json');
 
   Future<void> abrir(WidgetTester tester, Directory dir, {int? categoriaInicial}) async {
     messenger.setMockMethodCallHandler(pathProvider, (call) async => dir.path);
@@ -248,4 +252,10 @@ void _apagar(Directory dir) {
   } on FileSystemException {
     // fica para a limpeza do sistema
   }
+}
+
+// P21: arquivo da conta "u1" dentro da pasta de documentos do teste
+File _arquivoDaConta(Directory dir, String nome) {
+  final pasta = Directory('${dir.path}/contas/u1')..createSync(recursive: true);
+  return File('${pasta.path}/$nome');
 }

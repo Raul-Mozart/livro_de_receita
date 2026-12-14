@@ -12,6 +12,7 @@ import 'package:livro_de_receita/models/quantidade.dart';
 import 'package:livro_de_receita/models/texto.dart';
 import 'package:livro_de_receita/models/passo_preparo.dart';
 import 'package:livro_de_receita/models/categoria.dart';
+import 'package:livro_de_receita/data/arquivos_da_conta.dart';
 import 'package:livro_de_receita/data/receita_repository.dart';
 
 class Cadastro extends StatefulWidget {
@@ -80,8 +81,8 @@ class _CadastroState extends State<Cadastro> {
   Future<void> _salvarRascunho() async {
     if (_isEditMode) return;
     try {
-      final dir = await getApplicationDocumentsDirectory();
-      final file = File('${dir.path}/rascunho_receita.json');
+      final file = await ArquivosDaConta.arquivo(arquivoRascunho);
+      if (file == null) return;
       final dados = {
         'nome': _nomeController.text,
         'categoriaId': _categoriaId,
@@ -103,8 +104,8 @@ class _CadastroState extends State<Cadastro> {
 
   Future<void> _recuperarRascunho() async {
     try {
-      final dir = await getApplicationDocumentsDirectory();
-      final file = File('${dir.path}/rascunho_receita.json');
+      final file = await ArquivosDaConta.arquivo(arquivoRascunho);
+      if (file == null) return;
       if (await file.exists()) {
         final dados = jsonDecode(await file.readAsString());
         if (!_rascunhoTemConteudo(dados)) return;
@@ -131,7 +132,7 @@ class _CadastroState extends State<Cadastro> {
             }
             if (dados['passos'] != null && _passos.isEmpty) {
               for (var p in dados['passos']) {
-                _passos.add(PassoPreparo(ordem: p['ordem'], descricao: p['descricao'], feito: false));
+                _passos.add(PassoPreparo(ordem: p['ordem'], descricao: p['descricao']));
               }
             }
           });
@@ -177,8 +178,8 @@ class _CadastroState extends State<Cadastro> {
 
   Future<void> _apagarRascunho() async {
     try {
-      final dir = await getApplicationDocumentsDirectory();
-      final file = File('${dir.path}/rascunho_receita.json');
+      final file = await ArquivosDaConta.arquivo(arquivoRascunho);
+      if (file == null) return;
       if (await file.exists()) await file.delete();
     } catch (_) {
       // Rascunho e unidades salvas são best-effort: falha de disco não pode travar o cadastro.
@@ -248,8 +249,8 @@ class _CadastroState extends State<Cadastro> {
   // Gerenciamento das Unidades de Medida
   Future<void> _carregarUnidadesSalvas() async {
     try {
-      final dir = await getApplicationDocumentsDirectory();
-      final file = File('${dir.path}/unidades_salvas.json');
+      final file = await ArquivosDaConta.arquivo(arquivoUnidades);
+      if (file == null) return;
       if (await file.exists()) {
         final List<dynamic> dados = jsonDecode(await file.readAsString());
         setState(() {
@@ -311,8 +312,8 @@ class _CadastroState extends State<Cadastro> {
       setState(() {
         _unidadesSalvas.add(nomeLimpo);
       });
-      final dir = await getApplicationDocumentsDirectory();
-      final file = File('${dir.path}/unidades_salvas.json');
+      final file = await ArquivosDaConta.arquivo(arquivoUnidades);
+      if (file == null) return;
       await file.writeAsString(jsonEncode(_unidadesSalvas.toList()));
     } catch (_) {
       // Rascunho e unidades salvas são best-effort: falha de disco não pode travar o cadastro.
@@ -324,8 +325,8 @@ class _CadastroState extends State<Cadastro> {
       setState(() {
         _unidadesSalvas.remove(unidade);
       });
-      final dir = await getApplicationDocumentsDirectory();
-      final file = File('${dir.path}/unidades_salvas.json');
+      final file = await ArquivosDaConta.arquivo(arquivoUnidades);
+      if (file == null) return;
       await file.writeAsString(jsonEncode(_unidadesSalvas.toList()));
     } catch (_) {
       // Rascunho e unidades salvas são best-effort: falha de disco não pode travar o cadastro.
@@ -609,7 +610,6 @@ class _CadastroState extends State<Cadastro> {
             PassoPreparo(
               ordem: _passos.length + 1,
               descricao: txt,
-              feito: false,
             ),
           );
         }
@@ -624,7 +624,6 @@ class _CadastroState extends State<Cadastro> {
         _passos[i] = PassoPreparo(
           ordem: i + 1,
           descricao: _passos[i].descricao,
-          feito: _passos[i].feito,
         );
       }
     });
@@ -789,7 +788,6 @@ class _CadastroState extends State<Cadastro> {
             PassoPreparo(
               ordem: passos.length + 1,
               descricao: textoItem,
-              feito: false,
             ),
           );
         }
@@ -881,7 +879,6 @@ class _CadastroState extends State<Cadastro> {
                       _passos[index] = PassoPreparo(
                         ordem: passo.ordem,
                         descricao: passoController.text,
-                        feito: passo.feito,
                       );
                     });
                     Navigator.pop(context);

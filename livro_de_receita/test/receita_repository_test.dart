@@ -31,8 +31,8 @@ void main() {
         {'nome': 'açúcar', 'quantidade': 1.5, 'unidadeMedida': 'xícara'},
       ]);
       expect(doc['passos'], [
-        {'ordem': 1, 'descricao': 'Bater a cenoura', 'feito': false},
-        {'ordem': 2, 'descricao': 'Assar por 40 minutos', 'feito': false},
+        {'ordem': 1, 'descricao': 'Bater a cenoura'},
+        {'ordem': 2, 'descricao': 'Assar por 40 minutos'},
       ]);
     });
 
@@ -58,8 +58,7 @@ void main() {
       expect(receita.dataCadastro.toUtc(), DateTime.utc(2026, 1, 2));
       expect(receita.ingredientes.single.quantidade, 4.0);
       expect(receita.passos.map((p) => p.descricao), ['Espremer', 'Coar']);
-      expect(receita.passos.first.feito, isTrue);
-      expect(receita.passos.last.feito, isFalse);
+      // Documento antigo com o campo "feito" (RN-023) é lido sem erro
     });
   });
 
@@ -84,7 +83,7 @@ void main() {
       final muitosPassos = receitaExemplo()
         ..passos = List.generate(
           201,
-          (i) => PassoPreparo(ordem: i + 1, descricao: 'p$i', feito: false),
+          (i) => PassoPreparo(ordem: i + 1, descricao: 'p$i'),
         );
       expect(problemaNaReceita(muitosIngredientes), isNotNull);
       expect(problemaNaReceita(muitosPassos), isNotNull);

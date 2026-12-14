@@ -100,7 +100,7 @@ Receita receitaExemplo({
     Ingrediente(nome: 'açúcar', quantidade: 1.5, unidadeMedida: 'xícara'),
   ],
   passos: [
-    PassoPreparo(ordem: 1, descricao: 'Bater a cenoura', feito: false),
-    PassoPreparo(ordem: 2, descricao: 'Assar por 40 minutos', feito: false),
+    PassoPreparo(ordem: 1, descricao: 'Bater a cenoura'),
+    PassoPreparo(ordem: 2, descricao: 'Assar por 40 minutos'),
   ],
 );

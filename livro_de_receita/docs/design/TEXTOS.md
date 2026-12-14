@@ -71,6 +71,21 @@
 | Sucesso (no login) | Sua conta foi excluída. |
 - Não usar "Tem certeza?" nem exclamação; o botão repete o verbo do título ("Excluir conta"), nunca "OK"/"Sim".
 
+## Progresso do preparo (RN-023 · layout em `TELA-PROGRESSO-PREPARO.md`)
+| Elemento | Texto |
+|---|---|
+| Faixa (visível) | Ingredientes: {x} de {n} · Passos: {y} de {m} |
+| Faixa (TalkBack) | Progresso: {x} de {n} ingredientes separados, {y} de {m} passos feitos. |
+| Botão | Recomeçar (ícone `restart_alt`) |
+| Tooltip | Desmarcar tudo e recomeçar o preparo |
+| Dica TalkBack do botão | Desmarca todos os ingredientes e passos |
+| SnackBar após Recomeçar (10 s) | Preparo recomeçado. · ação: Desfazer |
+| Após Desfazer (4 s) | Marcações restauradas. |
+| Ao abrir com progresso (4 s) | Continuando de onde você parou. |
+| Ao abrir após edição (6 s) | A receita foi editada. O preparo recomeçou do zero. |
+| Último passo marcado (4 s) | Receita concluída. Da próxima vez, ela abre desmarcada. |
+- Sem diálogo de confirmação: o Desfazer cobre o toque acidental.
+
 ## Assistente (falas em voz alta · RN-002, RN-003, RN-004, RN-005)
 | Situação | Fala |
 |---|---|
