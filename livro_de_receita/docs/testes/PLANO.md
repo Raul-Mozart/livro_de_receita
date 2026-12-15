@@ -5,7 +5,9 @@ as demais regras de `docs/negocio/REGRAS.md` nas próximas rodadas.
 
 | Regra / fluxo | Casos | Arquivo | Nível |
 |---|---|---|---|
-| RN-003 receita não informa → IA (confiança média) | tempo/temperatura sem dado vão para a IA | `test/assistente_sem_info_vai_para_ia_test.dart` | unitário |
+| RN-003 receita não informa → IA (confiança média; só no plano pago, RN-027) | tempo/temperatura sem dado vão para a IA | `test/assistente_sem_info_vai_para_ia_test.dart` | unitário |
+| RN-027 lançamento sem IA (P29) | build padrão com IA desligada; "não informa" sem chamada HTTP; fala desconhecida sem chamada; alternativas (L3); plano pago chama o backend | `test/assistente_sem_ia_rn027_test.dart` | unitário |
+| P28 tempo "1:30" no micro-ondas | micro-ondas = minutos e segundos; unidade escrita vence; fora do micro-ondas = horas | `test/assistente_t225_baixos_test.dart` | unitário |
 | RN-003 / M4 passo sem tempo | passo atual, passo citado, número do passo | `test/assistente_passo_sem_tempo_m4_test.dart` | unitário |
 | RN-003 / M4 regressão de tempo | forno, total, falta, ponto, empate, receita sem tempo, passo único, emoji, fala enorme; BUG-M4-01..06 (fechados, ativos) | `test/assistente_tempo_regressao_m4_test.dart` | unitário |
 | RN-003 e RN-004 no SYSTEM_PROMPT | referência só da receita aberta, passo sem tempo, segurança alimentar, recusas | `backend/test/prompt.test.js` | unitário |

@@ -6,7 +6,7 @@
 
 ## Objetivo
 - Livro de receitas pessoal: cadastrar (com foto, importar texto), ver por categoria, acompanhar o preparo e cozinhar
-  com assistente de voz (fala livre; IA opcional via `backend/`).
+  com assistente de voz (fala livre; lançamento só com interpretador local; IA via `backend/` = plano pago futuro, RN-027).
 - Receitas na nuvem por usuário (Firebase), funcionando sem internet (A-008, ADR-015). Fotos ainda locais (T-041).
 
 ## Stack

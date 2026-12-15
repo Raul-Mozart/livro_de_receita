@@ -36,15 +36,20 @@ Regras completas, com exemplos, em `docs/negocio/REGRAS.md` (RN-001 a RN-006).
 
 ## Configuração do app
 
-Copie `assets/config/app.env.example` para `assets/config/app.env` e preencha:
+No lançamento o app usa **só o interpretador local** (RN-027): a IA do backend fica para o plano pago (T-333).
+O build padrão não chama a IA nem com URL configurada; ela só liga com `ASSISTANT_AI_ENABLED=true`.
 
+Desenvolvimento com a IA: copie `config/assistente.env.example` para `config/assistente.env` (fora do git e do APK),
+preencha e rode `flutter run --dart-define-from-file=config/assistente.env`:
+
+    ASSISTANT_AI_ENABLED=true
     ASSISTANT_BACKEND_URL=http://10.0.2.2:3001/api/assistant/interpret
     ASSISTANT_APP_TOKEN=<mesmo valor do backend/.env>
 
 - Emulador Android: `10.0.2.2` aponta para o computador.
 - Celular físico: use o IP do computador na mesma rede.
 - HTTP sem TLS só é liberado em builds de debug; em produção, publique o backend com **HTTPS**.
-- O `app.env` não vai para o git. Sem ele o assistente funciona só no modo local.
+- O `config/assistente.env` não vai para o git. Sem `ASSISTANT_AI_ENABLED=true` o assistente funciona só no modo local.
 
 ## Backend
 

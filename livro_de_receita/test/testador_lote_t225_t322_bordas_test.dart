@@ -54,12 +54,12 @@ void main() {
     test('BUG-L52: "1 h e 30" (sem "min") soma 1 hora e 30 minutos', () {
       // Obtido: "cerca de 1 hora e 10 minutos: 10 minutos no passo 1 e 1 h no passo 2"
       expect(total('Asse por 1 h e 30.'), contains('1 hora e 40 minutos'));
-    }, skip: 'BUG-L52');
+    });
 
     test('BUG-L52: "1 minuto e 30 segundos" é um tempo só, não dois do mesmo passo', () {
       // Obtido: "10 minutos no passo 1, 1 minuto no passo 2 e 30 segundos no passo 2"
       expect(total('Aqueça por 1 minuto e 30 segundos.'), isNot(contains('1 minuto no passo 2 e 30 segundos no passo 2')));
-    }, skip: 'BUG-L52');
+    });
   });
 
   group('BUG-M4-09 RN-003: preaquecer sem passo próprio', () {

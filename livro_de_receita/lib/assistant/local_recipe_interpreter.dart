@@ -1883,7 +1883,8 @@ class LocalRecipeInterpreter {
     // "vinte e cinco" antes de "vinte"; "1h30" = 1 hora e 30 minutos (BUG-M4-03)
     r'\b(\d+(?:\.\d+)?|(?:vinte|trinta|quarenta|cinquenta) e (?:um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove)|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|catorze|quatorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta|quarenta|cinquenta|sessenta|meia)\s*(?:a\s*(\d+)\s*)?(segundos?|minutos?|min|horas?|dias?|h)(\d{2})?\b'
     // "1 hora e meia", "1h 30min", "1 hora e 30 minutos" = um tempo só (BUG-M4-12)
-    r'(?:(?<=(?:hora|horas|h)) e meia\b|(?<=(?:hora|horas|h)) (?:e )?(\d{1,2}) ?(?:minutos?|min)\b)?',
+    // "1 minuto e 30 segundos" = um tempo só (P28, BUG-L52)
+    r'(?:(?<=(?:hora|horas|h)) e meia\b|(?<=(?:hora|horas|h)) (?:e )?(\d{1,2}) ?(?:minutos?|min)\b|(?<=(?:minuto|minutos|min)) e (\d{1,2}) ?(?:segundos?|seg)\b|(?<=(?:hora|horas|h)) e ([0-5]\d)$)?',
   );
 
   static const Map<String, int> _bigNumbers = {
@@ -1899,10 +1900,23 @@ class LocalRecipeInterpreter {
   List<_TimeMention> _timeMentions() {
     final result = <_TimeMention>[];
     for (var s = 0; s < _stepCount; s++) {
-      // "1:30" = 1 hora e 30 minutos; o normalize trocaria ":" por espaço (BUG-M4-12)
+      // "1:30" = 1 hora e 30 minutos; no micro-ondas, 1 minuto e 30 segundos
+      // (P28, dono 2026-12-14); o normalize trocaria ":" por espaço (BUG-M4-12)
+      final microwave = RecipeLanguage.re(r'\bmicro ?ondas\b').hasMatch(RecipeLanguage.normalize(ctx.instructions[s]));
       final raw = ctx.instructions[s].replaceAllMapped(
-        RecipeLanguage.re(r'(?<!(?:^|[^A-Za-zÀ-ÿ])(?:[aAàÀ][sS]|[pP]elas|[dD]as|[aA]t[eé]) )(?<!\d)(\d{1,2}):([0-5]\d)(?!\d)(?:\s*h\b)?'),
-        (m) => '${m[1]}h${m[2]}',
+        RecipeLanguage.re(r'(?<!(?:^|[^A-Za-zÀ-ÿ])(?:[aAàÀ][sS]|[pP]elas|[dD]as|[aA]t[eé]) )(?<!\d)(\d{1,2}):([0-5]\d)(?!\d)(?:\s*(h|horas?|min|minutos?)\b)?'),
+        (m) {
+          // A unidade escrita depois manda: "1:30 h" = horas, "1:30 min" =
+          // minutos e segundos; sem unidade, micro-ondas = minutos (P28)
+          final unit = m[3];
+          final asMinutes = unit != null ? unit.startsWith('min') : microwave;
+          if (!asMinutes) return '${m[1]}h${m[2]}';
+          final min = int.parse(m[1]!);
+          final sec = int.parse(m[2]!);
+          final minText = min == 1 ? '1 minuto' : '$min minutos';
+          if (min == 0) return '$sec segundos';
+          return sec == 0 ? minText : '$minText e $sec segundos';
+        },
       );
       final text = RecipeLanguage.normalize(raw);
       for (final m in _timePattern.allMatches(text)) {
@@ -1916,6 +1930,9 @@ class LocalRecipeInterpreter {
         var extraMinutes = unit == 'h' && m.group(4) != null ? double.parse(m.group(4)!) : 0.0;
         if (isHour && m.group(0)!.endsWith(' e meia')) extraMinutes += 30;
         if (isHour && m.group(5) != null) extraMinutes += double.parse(m.group(5)!);
+        // "1 h e 30" no fim do passo (BUG-L52)
+        if (isHour && m.group(7) != null) extraMinutes += double.parse(m.group(7)!);
+        if (unit.startsWith('min') && m.group(6) != null) extraMinutes += double.parse(m.group(6)!) / 60;
         result.add(_TimeMention(s, (upper ?? number) * factor + extraMinutes, m.group(0)!));
       }
     }
@@ -2229,7 +2246,10 @@ class LocalRecipeInterpreter {
   }
 
   String _formatMinutes(double minutes) {
+    // Menos de 1 minuto: em segundos (P28, micro-ondas)
+    if (minutes < 1) return '${(minutes * 60).round()} segundos';
     final total = minutes.round();
+    if (total == 1) return '1 minuto';
     if (total < 60) return '$total minutos';
     final h = total ~/ 60;
     final m = total % 60;

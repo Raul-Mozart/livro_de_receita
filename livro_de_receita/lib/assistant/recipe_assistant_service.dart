@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
-import 'package:flutter_dotenv/flutter_dotenv.dart' as dotenv;
 import 'package:http/http.dart' as http;
 
 import 'package:livro_de_receita/assistant/local_recipe_interpreter.dart';
@@ -11,7 +10,9 @@ import 'package:livro_de_receita/assistant/recipe_assistant_models.dart' as mode
 export 'recipe_assistant_models.dart';
 
 class RecipeAssistantService {
-  static final http.Client _client = http.Client();
+  // Trocável nos testes (prova de que o gratuito não faz chamada HTTP)
+  @visibleForTesting
+  static http.Client client = http.Client();
 
   // Abaixo dessa confiança local, a fala é enviada para a IA do backend
   static const double backendConfidenceThreshold = 0.75;
@@ -76,34 +77,35 @@ class RecipeAssistantService {
   /// estar em outra versão.
   static const Set<String> infoOnlyActions = models.infoOnlyActions;
 
-  static String _readEnv(String key) {
-    try {
-      final fromDotEnv = dotenv.dotenv.env[key];
-      if (fromDotEnv != null && fromDotEnv.isNotEmpty) {
-        return fromDotEnv;
-      }
-    } catch (_) {
-      // Ignora acesso antes do carregamento do arquivo .env.
-    }
+  // RN-006 / RN-027 (dono, 2026-12-14): o lançamento sai SEM IA. O backend só
+  // é chamado num build com --dart-define=ASSISTANT_AI_ENABLED=true (plano pago,
+  // futuro); uma URL configurada sozinha não liga a IA. Nada vem de arquivo
+  // empacotado no APK (o antigo assets/config/app.env levava URL e token).
+  static const bool aiEnabledByBuild = bool.fromEnvironment('ASSISTANT_AI_ENABLED');
 
+  @visibleForTesting
+  static bool? aiEnabledOverride;
+
+  static bool get aiEnabled => aiEnabledOverride ?? aiEnabledByBuild;
+
+  @visibleForTesting
+  static String resolveBackendUrlOverride = '';
+
+  static String _readEnv(String key) {
     switch (key) {
       case 'ASSISTANT_BACKEND_URL':
-        return const String.fromEnvironment(
-          'ASSISTANT_BACKEND_URL',
-          defaultValue: '',
-        );
+        return const String.fromEnvironment('ASSISTANT_BACKEND_URL', defaultValue: '');
       case 'ASSISTANT_APP_TOKEN':
-        return const String.fromEnvironment(
-          'ASSISTANT_APP_TOKEN',
-          defaultValue: '',
-        );
+        return const String.fromEnvironment('ASSISTANT_APP_TOKEN', defaultValue: '');
       default:
         return '';
     }
   }
 
   static String resolveBackendUrl() {
-    return _readEnv('ASSISTANT_BACKEND_URL').trim();
+    if (!aiEnabled) return '';
+    final override = resolveBackendUrlOverride.trim();
+    return override.isNotEmpty ? override : _readEnv('ASSISTANT_BACKEND_URL').trim();
   }
 
   /// Token que identifica o app para o backend (cabeçalho x-assistant-token).
@@ -174,14 +176,18 @@ class RecipeAssistantService {
     if (options.isEmpty) {
       return ('', await interpretWithContext(transcript: '', context: context));
     }
+    (String, RecipeAssistantIntent)? best;
     for (final option in options) {
       try {
         final local = LocalRecipeInterpreter(context).interpret(option);
         if (local.confidence >= backendConfidenceThreshold) return (option, local);
+        // Sem IA: fica a de maior confiança local; empate, a mais provável (L3)
+        if (best == null || local.confidence > best.$2.confidence) best = (option, local);
       } catch (_) {
         // tenta a próxima alternativa
       }
     }
+    if (!aiEnabled && best != null) return best;
     return (options.first, await interpretWithContext(transcript: options.first, context: context));
   }
 
@@ -208,6 +214,9 @@ class RecipeAssistantService {
     if (fallback.confidence >= backendConfidenceThreshold) {
       return fallback;
     }
+
+    // Gratuito (RN-006/RN-027): a resposta local é a final, qualquer confiança
+    if (!aiEnabled) return fallback;
 
     final backendUrl = resolveBackendUrl();
     final unavailableUntil = _backendUnavailableUntil;
@@ -260,7 +269,7 @@ class RecipeAssistantService {
     });
 
     final token = resolveAppToken();
-    final response = await _client.post(
+    final response = await client.post(
       Uri.parse(backendUrl.trim()),
       headers: {
         'Content-Type': 'application/json',

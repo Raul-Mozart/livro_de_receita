@@ -4,10 +4,13 @@ Criado em 2026-12-07. IDs fixos, nunca reaproveitados. Mudanças em `MUDANCAS.md
 `PROPOSTA` = sugestão do analista. `CÓDIGO` e `PROPOSTA` ficam **PENDENTE DE CONFIRMAÇÃO** até o dono responder.
 Status: ativa, salvo indicação. "Implementação" indica se o código já cumpre a regra (ver `MUDANCAS.md`).
 
-> Escopo: assistente de voz (RN-001 a RN-006) e regras do app consolidadas do código em 2026-12-13 (RN-007 a RN-024:
+> Escopo: assistente de voz (RN-001 a RN-006 e RN-027, planos) e regras do app consolidadas do código em 2026-12-13 (RN-007 a RN-024:
 > conta, cadastro, categorias, limites, nuvem). Fonte do código: `lib/`, `firebase/firestore.rules`, `backend/src/`.
 > Em 2026-12-13 o dono confirmou RN-006 a RN-024 e decidiu P1 a P27 (`DECISOES.md`); RN-025 e RN-026 são novas.
 > Regra com "Implementação: pendente" ainda não está no código (ordem em `MUDANCAS.md`, análise de 2026-12-13 tarde).
+> **2026-12-14 (DONO, T-333):** o lançamento sai **sem IA**: o assistente usa só o interpretador local. A IA (Gemini,
+> via backend) passa a ser recurso de um **plano pago que ainda não existe** (RN-027). Onde uma regra diz "com IA",
+> leia "no plano pago (futuro)"; o comportamento "sem IA" é o de todo usuário no lançamento.
 
 ## Assistente de voz
 
@@ -32,48 +35,70 @@ Quando a pergunta é sobre a receita aberta, mas a receita não informa o dado (
 ponto), a resposta faz, nesta ordem:
 1. diz que a receita não informa;
 2. se a receita tiver um sinal de ponto ("até dourar", "teste do palito"), cita esse passo;
-3. dá a **referência geral da culinária**, marcada como sugestão ("em geral...", "costuma...") e nunca atribuída à
-   receita, de preferência como **faixa** e com **como conferir** (embalagem, ponto, palito).
-Ex. (com IA): receita sem tempo, "quanto tempo em média demora para cozinhar o macarrão?" → "A receita não informa
-o tempo. Em geral, o macarrão seco leva de 8 a 12 minutos; confira a embalagem e prove antes de escorrer."
-Ex. (com IA): "qual a temperatura do forno?" numa receita que só diz "leve ao forno" → "A receita não informa a
-temperatura. Em geral, bolos e assados assam em forno médio, por volta de 180 graus."
-**Sem IA** (backend não configurado, sem internet, cota esgotada, pausa após erro, resposta da IA bloqueada pelo
-filtro de segurança do provedor, T-200): fica só a parte 1 (e a 2, se
-houver): "A receita não informa um tempo específico." / "A receita não informa a temperatura." O app nunca inventa
-referência no modo local.
+3. **só no plano pago (RN-027; alterado em 2026-12-14, T-333):** dá a **referência geral da culinária**, gerada pela
+   IA, marcada como sugestão ("em geral...", "costuma...") e nunca atribuída à receita, de preferência como **faixa**
+   e com **como conferir** (embalagem, ponto, palito).
+Ex. (plano pago, com IA): receita sem tempo, "quanto tempo em média demora para cozinhar o macarrão?" → "A receita não
+informa o tempo. Em geral, o macarrão seco leva de 8 a 12 minutos; confira a embalagem e prove antes de escorrer."
+Ex. (plano pago, com IA): "qual a temperatura do forno?" numa receita que só diz "leve ao forno" → "A receita não
+informa a temperatura. Em geral, bolos e assados assam em forno médio, por volta de 180 graus."
+**Sem IA** (**todo o uso gratuito, que é o único no lançamento**; no plano pago: backend fora, sem internet, cota
+esgotada, pausa após erro, resposta da IA bloqueada pelo filtro de segurança do provedor, T-200): fica só a parte 1
+(e a 2, se houver): "A receita não informa um tempo específico." / "A receita não informa a temperatura." O app nunca
+inventa referência no modo local e **não consulta IA nenhuma** no gratuito.
+Ex. (gratuito): receita sem tempo, "quanto tempo em média demora para cozinhar o macarrão?" → "A receita não informa um
+tempo específico." Nunca "em geral, 8 a 12 minutos" (não há tabela de tempos no app; DECISOES 2026-12-07).
 **Escopo** (DONO, 2026-12-13): a referência geral vale só para ingrediente, técnica ou etapa **da receita aberta**.
 Pergunta de culinária sobre outra coisa ("quanto tempo cozinha feijão?" numa receita de bolo) cai na RN-001.
 **Passo sem tempo** (DONO, 2026-12-13; corrige o bug M4 / T-201): se a pergunta é sobre um passo (pelo número, pelo
 ingrediente ou técnica que ele cita, ou o passo atual durante o preparo) e esse passo não informa tempo, a resposta é
-"a receita não informa um tempo para o passo N" + referência geral (com IA). **Nunca** citar o tempo de outro passo,
+"a receita não informa um tempo para o passo N" + referência geral (só no plano pago). **Nunca** citar o tempo de outro passo,
 nem como complemento.
 Ex.: passos 1 "Refogue a cebola no azeite." e 3 "Cozinhe o macarrão por 10 minutos."; fala "quanto tempo refogo a
 cebola?" → "A receita não informa um tempo para o passo 1. Em geral, a cebola refoga em 3 a 5 minutos, até ficar
-transparente." (com IA); sem IA, só a primeira frase. Nunca "No passo 3: Cozinhe o macarrão por 10 minutos."
+transparente." (plano pago); no gratuito, só a primeira frase. Nunca "No passo 3: Cozinhe o macarrão por 10 minutos."
 Ex.: cozinhando no passo 2 (sem tempo), fala "quanto tempo leva?" → "A receita não informa um tempo para o passo 2..."
 sem "os tempos da receita são 10 minutos no passo 3".
 Casos de borda:
 - pergunta sobre a receita inteira ("quanto tempo leva a receita toda?", "quanto falta?") continua somando os tempos
   informados (RN-002); a regra do passo sem tempo vale quando a pergunta aponta um passo;
   - **um tempo só** (T-225, BUG-M4-12): "1h30", "1h 30min", "1 hora e 30 minutos", "uma hora e meia" e "1:30" = 90
-    minutos, somados uma vez. Horário do relógio ("às 10:30") não é tempo e não entra na soma. "1:30" sem unidade:
-    ver P28 em `DECISOES.md` (PENDENTE DE CONFIRMAÇÃO; micro-ondas);
-  - **nome do alimento sozinho** (T-225; PENDENTE DE CONFIRMAÇÃO, P29): "quanto tempo o feijão leva?" com "Lave o
-    feijão." e "Cozinhe na pressão por 30 minutos." responde o passo com tempo. Recomendação do analista: o nome do
-    alimento sozinho não aponta passo que não cozinha nem processa (lavar, cortar, picar, separar), mas continua
-    apontando passo que cozinha ou processa: "quanto tempo a cebola leva?" com "Refogue a cebola." e "Cozinhe o
-    macarrão por 10 minutos." → "A receita não informa um tempo para o passo 1...". Nunca o tempo do macarrão;
+    minutos, somados uma vez. Horário do relógio ("às 10:30", "pelas 10:30", "até as 10:30") não é tempo e não entra
+    na soma;
+  - **"N:NN" sem unidade e micro-ondas** (DONO, P28, 2026-12-14, opção b): "1:30" escrito sem unidade é **horas e
+    minutos**, salvo quando o **próprio passo** cita micro-ondas: aí é **minutos e segundos**.
+    Passo "cita micro-ondas" = o texto do passo, sem diferenciar maiúsculas e acentos, tem "micro-ondas",
+    "microondas" ou "micro ondas"; ou a palavra "micro" sozinha ("leve ao micro por 1:30"; PENDENTE DE CONFIRMAÇÃO,
+    recomendação do analista: incluir, é o jeito comum de escrever). Não contam: "micro" dentro de outra palavra
+    ("microverdes"), micro-ondas citado só em **outro** passo ou só no título.
+    Unidade escrita depois do número manda, com ou sem micro-ondas: "1:30 h"/"1:30h" = 1 hora e 30 minutos;
+    "1:30 min" = 1 minuto e 30 segundos.
+    Fala (PENDENTE DE CONFIRMAÇÃO na redação, designer-ux): singular e zeros omitidos: "1:30" → "1 minuto e 30
+    segundos"; "0:45" → "45 segundos"; "2:00" → "2 minutos"; "10:00" → "10 minutos".
+    Soma da receita inteira (proposta do analista, PENDENTE DE CONFIRMAÇÃO): somam-se os segundos; o total é dito em
+    minutos, arredondado ao minuto mais próximo (30 segundos para cima); abaixo de 1 minuto, em segundos.
+    Ex.: passos 1 "Aqueça o leite no micro-ondas por 1:30." e 2 "Asse por 40 minutos." → passo 1 = 1 minuto e 30
+    segundos; total ≈ 42 minutos (41,5 arredondado). Passo "Deixe crescer por 1:30." (sem micro-ondas) = 1 hora e 30
+    minutos. Passo 1 "Derreta o chocolate no micro-ondas." e passo 2 "Deixe gelar por 1:30." → passo 2 = 1 hora e 30
+    minutos (o micro-ondas é de outro passo);
+  - **nome do alimento sozinho** (DONO, P29, 2026-12-14, opção b): o nome do alimento sozinho **não** aponta passo que
+    não cozinha nem processa (lavar, cortar, picar, separar, abrir), mas aponta passo que cozinha ou processa
+    (refogar, assar, cozinhar, deixar crescer, gelar etc.). Se o passo apontado traz o tempo, o modo local responde
+    (RN-002); se não traz, no gratuito a resposta é só "A receita não informa um tempo para o passo N..." (sem
+    consultar IA); a referência geral da parte 3 só existe no plano pago.
+    Ex.: "quanto tempo o feijão leva?" com "Lave o feijão." e "Cozinhe na pressão por 30 minutos." → o passo com 30
+    minutos. "quanto tempo a cebola leva?" com "Refogue a cebola." e "Cozinhe o macarrão por 10 minutos." → "A
+    receita não informa um tempo para o passo 1...". Nunca o tempo do macarrão;
   - **empate** (T-225, PENDENTE DE CONFIRMAÇÃO, recomendação: manter): a pergunta combina igualmente com dois passos
     (ex.: "a massa descansa quanto tempo?" com "Sove a massa." e "Deixe a massa crescer por 1 hora.") → responde o que
     tem tempo; sinônimos de processo contam (fermentar = crescer, gelar = geladeira);
   - **preaquecer** (BUG-M4-09): receita sem passo que mande preaquecer, só "forno preaquecido ... por 40 minutos" →
-    "A receita não informa um tempo para preaquecer o forno. Ela só pede o forno já quente no passo N." (vai à IA);
+    "A receita não informa um tempo para preaquecer o forno. Ela só pede o forno já quente no passo N." (no plano pago, vai à IA);
     nunca os 40 minutos, que são do assar;
 - **fogo ou temperatura de um passo sem esse dado** (DONO, P4, 2026-12-13): mesma regra do passo sem tempo. Ex.:
   passos 2 "Refogue a cebola." e 5 "Cozinhe em fogo baixo por 20 minutos."; cozinhando no passo 2, "qual o fogo?" →
-  "A receita não informa o fogo para o passo 2. Em geral, refoga-se em fogo médio." (com IA); sem IA, só a primeira
-  frase. Nunca "fogo baixo" (é do passo 5). Passo de forno com graus e sem fogo (ex.: "Leve ao forno a 180 graus"):
+  "A receita não informa o fogo para o passo 2. Em geral, refoga-se em fogo médio." (plano pago); no gratuito, só a
+  primeira frase. Nunca "fogo baixo" (é do passo 5). Passo de forno com graus e sem fogo (ex.: "Leve ao forno a 180 graus"):
   "qual o fogo?" responde só os graus do próprio passo ("O passo 2 não usa fogo: o forno deve estar a 180 graus.").
   Implementação: feita (a9ab196; passo de forno em ce0b74c, reconferência de 2026-12-13);
   - **fogo de passo nomeado** (implementado em a9ab196; PENDENTE DE CONFIRMAÇÃO): se a fala cita outro passo pelo que
@@ -93,6 +118,9 @@ Origem: DONO (2026-12-07; escopo e passo sem tempo em 2026-12-13; fogo/temperatu
 Implementação: parcial (ver `MUDANCAS.md`).
 
 **RN-004 · Segurança alimentar na referência geral.** (DONO, 2026-12-13; implementação: parcial, ver `MUDANCAS.md`.)
+No lançamento (só modo local, RN-027) valem a recusa local por tema e o aviso P15 na leitura do passo; as partes sobre
+a fala da IA (referência geral, pós-filtro, recusa no backend) ficam valendo para o plano pago e devem ser
+reconferidas antes de ligá-lo.
 Quando a referência geral (RN-003) envolver aves, carne moída, carne de porco, peixes, frutos do mar ou ovos:
 - nunca dar só um tempo: sempre dizer como conferir que está cozido por inteiro (sem partes rosadas no centro, suco
   claro, clara e gema firmes quando for o caso);
@@ -244,14 +272,40 @@ pela regra do "próximo passo" fora do preparo (P16), deveria ler o passo 1.
 Origem: DONO (marcações em 2026-12-07; passo atual e modo em 2026-12-13; P5, P16 a P18, P25, P26 em 2026-12-13).
 Implementação: parcial (ver `MUDANCAS.md`).
 
-**RN-006 · Quando a IA é consultada.** O interpretador local responde primeiro. Se a confiança local for menor que
-0,75, a fala vai para a IA do backend. Pergunta de tempo ou temperatura que a receita não informa tem confiança 0,6
-(vai para a IA, conforme RN-003). Se a IA não responder (sem backend, sem internet, erro, 401/403/429/503), vale a
-resposta local; após 401/403/429/503 o app fica 5 minutos só no modo local.
-Ex.: receita com "Cozinhe por 10 minutos" → local (0,9), sem IA. Receita sem tempo → local 0,6 → IA; IA fora do ar →
-"A receita não informa um tempo específico."
+**RN-006 · Quando a IA é consultada** (alterada em 2026-12-14, T-333, ver `MUDANCAS.md`). **Só para quem tem o plano
+pago (RN-027)**; no gratuito, que é o único no lançamento, a IA **nunca** é consultada: vale sempre a resposta do
+interpretador local, qualquer que seja a confiança, e nenhuma fala nem receita sai do aparelho para o assistente.
+No plano pago: o interpretador local responde primeiro. Se a confiança local for menor que 0,75, a fala vai para a IA
+do backend. Pergunta de tempo ou temperatura que a receita não informa tem confiança 0,6 (vai para a IA, conforme
+RN-003). Se a IA não responder (sem backend, sem internet, erro, 401/403/429/503), vale a resposta local; após
+401/403/429/503 o app fica 5 minutos só no modo local.
+Ex. (gratuito): receita sem tempo → local 0,6 → "A receita não informa um tempo específico.", sem chamar o backend.
+Ex. (gratuito): fala que o modo local não entende ("posso usar forma de silicone?") → resposta local (ex.: "Ouvi ...,
+mas não entendi bem..."), sem chamar o backend.
+Ex. (plano pago): receita com "Cozinhe por 10 minutos" → local (0,9), sem IA. Receita sem tempo → local 0,6 → IA; IA
+fora do ar → "A receita não informa um tempo específico."
+Caso de borda: a trava é de produto, não de configuração: um build com endereço do backend configurado (`app.env` ou
+`--dart-define`) **não** liga a IA para quem não tem o plano pago.
 Origem: CÓDIGO (`lib/assistant/recipe_assistant_service.dart`); limiar de tempo/temperatura pelo DONO (2026-12-07);
-pausa de 5 minutos confirmada pelo DONO em 2026-12-13 (P2).
+pausa de 5 minutos confirmada pelo DONO em 2026-12-13 (P2); IA só no plano pago pelo DONO em 2026-12-14 (T-333).
+Implementação: pendente (hoje qualquer build com `ASSISTANT_BACKEND_URL` chama a IA para todos).
+
+**RN-027 · Planos do assistente: gratuito sem IA; IA só no plano pago.** (nova; DONO, 2026-12-14, T-333 / T-200.)
+- **Gratuito** (todos, no lançamento): assistente de voz completo com o interpretador local: ler e navegar passos,
+  marcar ingredientes e passos, quantidades, tempos, fogo e temperatura **que a receita informa** (RN-002), "a receita
+  não informa..." quando não informa (RN-003, partes 1 e 2), recusas de assunto (RN-001) e de saúde/validade
+  (RN-004). Sem referência geral da culinária, sem IA, sem envio da fala ou da receita a servidor para o assistente.
+- **Plano pago** (ainda **não existe**; precisa de descoberta própria: preço, cobrança pela Google Play, verificação
+  da assinatura, idade, jurídico): acrescenta a IA (Gemini, via backend) para a referência geral (RN-003 parte 3) e
+  para falas que o modo local não entende (RN-006), com os limites da RN-024 e as salvaguardas da RN-004.
+- Enquanto o plano pago não existir: o app **não** anuncia, oferece nem cita IA ou plano pago (fala, tela, ficha da
+  Play); nenhuma resposta do assistente diz "no plano pago eu responderia" (PENDENTE DE CONFIRMAÇÃO, recomendação do
+  analista; ver pergunta PP-08 em `DECISOES.md`).
+Ex.: usuário do lançamento, receita "Frango assado" sem tempo, "quanto tempo deixo no forno?" → "A receita não informa
+um tempo específico." (sem IA, sem referência).
+Caso de borda: o assistente gratuito não depende do backend; se o reconhecimento de voz do aparelho precisa de
+internet (e para onde vai o áudio) é questão técnica e jurídica fora desta regra.
+Implementação: pendente (trava no app; ver análise de impacto de 2026-12-14 em `MUDANCAS.md`).
 
 ## Conta e acesso
 Todas as regras desta seção e das seguintes: Origem CÓDIGO (consolidadas em 2026-12-13), **confirmadas pelo DONO em
@@ -374,8 +428,10 @@ Fonte: `lib/pages/cadastro_page.dart` (`_salvarReceita`, validadores), `receita_
 
 Ex.: receita com 201 passos → não salva; mostra "A receita pode ter no máximo 200 passos."
 Casos de borda: não há limite de tamanho para o nome de um ingrediente nem para o texto de um passo (o servidor só
-limita o documento inteiro, 1 MiB por receita no Firestore). O assistente de voz só recebe os **60 primeiros**
-ingredientes e passos, e corta cada passo em 2.000 caracteres (`backend/src/contract.js`, `sanitizeRequest`).
+limita o documento inteiro, 1 MiB por receita no Firestore). O assistente **com IA (plano pago, RN-027)** só recebe
+os **60 primeiros** ingredientes e passos, e corta cada passo em 2.000 caracteres (`backend/src/contract.js`,
+`sanitizeRequest`). O interpretador local (gratuito) lê a receita inteira. Por isso a P6/P27 abaixo só importa quando
+o plano pago existir; no lançamento o cadastro continua em 200 (2026-12-14, T-333).
 **Alteração decidida, condicional** (DONO, P6, 2026-12-13): o assistente passa a receber até 200 ingredientes e 200
 passos, se o arquiteto-solucoes confirmar custo e tamanho do pedido (hoje o servidor aceita até 64 KB por pedido;
 200 passos de 2.000 caracteres passam disso). Se não confirmar, o cadastro baixa para 60 (app e servidor juntos)
@@ -588,7 +644,8 @@ da LGPD: não se sabe de quem são).
 
 ## Limites de uso do assistente
 
-**RN-024 · Limites da IA.** Por aparelho (endereço de rede): até 20 pedidos por minuto e 300 a cada 24 horas (janela
+**RN-024 · Limites da IA.** (2026-12-14, T-333: **sem efeito no lançamento**, que não usa IA; vale para o plano pago,
+RN-027, e os números devem ser revistos na descoberta do plano, pergunta PP-05 em `DECISOES.md`.) Por aparelho (endereço de rede): até 20 pedidos por minuto e 300 a cada 24 horas (janela
 contada a partir do 1º pedido). Cota geral do serviço: 2.000 chamadas à IA por dia, zerada à meia-noite UTC (21h em
 Brasília; 22h no horário de verão, se voltar). Ao estourar: resposta 429 e o app segue 5 minutos no modo local
 (RN-006). Os números são configuráveis no servidor.

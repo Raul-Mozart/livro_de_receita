@@ -54,18 +54,50 @@ do analista e do revisor-seguranca, repassada pelo agente principal).
 |---|---|---|---|
 | 2026-12-14 | **(B2, T-285; decisão do analista, sem mudar regra)** Fala local do passo sem fogo/tempo fica como na RN-003 (P4) e no código: "A receita não informa o fogo para o passo {N}. Ele diz: {texto}." e "A receita não informa um tempo para o passo {N}. Ele diz: {texto}." (+ aviso P15 quando couber). O `docs/design/TEXTOS.md` deve ser alinhado pelo designer-ux. Divisão: o **sentido** (dizer que é a receita que não traz o dado, número do passo, texto do passo, nunca dado de outro passo) é regra (RN-003); a **redação** é do designer-ux, que pode propor outra sem mudar o sentido (como na M6 da RN-004), desde que mude a família inteira | Mesma família de todas as falas "A receita não informa..." (tempo específico, temperatura, preaquecer, "esse tempo") e da instrução da IA (`prompt.js`); "A receita" deixa claro que a falta é da receita, não do assistente (RN-003, item 1); o texto do TEXTOS.md não cobre a variante da temperatura, o que deixaria a família incoerente | Texto do TEXTOS.md ("O passo {N} não diz se o fogo é baixo, médio ou alto. O passo diz: {texto}"): bom, mas só para fogo e tempo; adotá-lo exigiria reescrever também temperatura e preaquecer |
 
+| Data | Decisão | Motivo | Alternativas descartadas |
+|---|---|---|---|
+| 2026-12-14 | **(T-333 / T-200, IA-06 opção d)** O lançamento sai **sem IA**: o assistente usa só o interpretador local, para todos. A IA (Gemini, via backend) vira recurso de um **plano pago**, que ainda não existe e terá descoberta própria (RN-027; RN-003 parte 3 e RN-006 passam a valer só no pago; RN-024 sem efeito no lançamento). Palavras do dono: "da IA, ele vai ter só a local, para usar o GEMINI aí teria que pagar um plano" | Tira do lançamento os bloqueios do jurídico ligados à IA (relato no app IA-02, idade 18+ do Gemini IA-06, backend hospedado para o revisor da Play IA-04, plano do Gemini IA-07, trechos de IA na Política); custo do Gemini passa a ser coberto por quem paga | (a) app todo 18+; (b) outro provedor/contrato; (c) IA só para quem confirmou 18+ (todas mantinham a IA grátis no lançamento e os bloqueios acima) |
+| 2026-12-14 | **(P28)** RN-003: "N:NN" sem unidade é horas:minutos, salvo quando o próprio passo cita micro-ondas: minutos:segundos ("1:30" no micro-ondas = 1 minuto e 30 segundos). Unidade escrita depois do número manda. Detalhes (palavra "micro" sozinha, fala e arredondamento da soma) são proposta do analista, PENDENTE DE CONFIRMAÇÃO. Palavra do dono: "sim" (à recomendação b) | Em micro-ondas "1:30" é o visor do aparelho; ler 1 hora e meia faz a pessoa errar | (a) sempre horas:minutos; (c) não somar "N:NN" sem unidade |
+| 2026-12-14 | **(P29)** RN-003: nome do alimento sozinho não aponta passo que não cozinha nem processa, mas aponta passo que cozinha ou processa; se o passo traz o tempo, o modo local responde; se não traz, no gratuito só "A receita não informa um tempo para o passo N..."; a referência geral pela IA só no plano pago. Palavras do dono: "se tiver na receita para a IA local usar sim, se não só no pago" | Responder o tempo de "Lave o feijão" com o do cozimento é certo; responder "quanto a cebola leva?" com o tempo do macarrão é erro | (a) alimento nunca aponta sozinho; (c) comportamento anterior ao T-225 |
+
 ## Perguntas abertas (para o dono)
 Nenhuma aberta em 2026-12-13. As perguntas 1 a 27 foram respondidas (tabela acima: P1 a P27, todas na recomendação
 do analista). Pendências que não dependem do dono: P6/P27 (arquiteto-solucoes), P14 (arquiteto-solucoes,
 revisor-seguranca), página web da P1 e P24 (arquiteto-solucoes, juridico).
 
-Abertas em 2026-12-14 (conferência do T-225; não bloqueiam, ver RN-003):
-- **P28 · "1:30" sem unidade.** Hoje conta como 1 hora e 30 minutos. Em micro-ondas, "1:30" costuma ser 1 minuto e
-  30 segundos. Opções: (a) sempre horas:minutos (hoje); (b) minutos:segundos quando o passo cita micro-ondas, senão
-  horas:minutos; (c) não somar "N:NN" sem unidade no total. Recomendação: (b).
-- **P29 · Nome do alimento sozinho aponta um passo?** RN-003 diz que a pergunta aponta um passo "pelo ingrediente que
-  ele cita". O T-225 passou a ignorar o nome do alimento ("quanto tempo o feijão leva?" com "Lave o feijão." e "Cozinhe
-  na pressão por 30 minutos." → 30 minutos). Opções: (a) o nome do alimento nunca aponta sozinho (hoje; quebra o caso
-  "quanto tempo a cebola leva?", que passa a citar o tempo do macarrão); (b) o alimento sozinho não aponta o passo
-  **que não cozinha nem processa** (lavar, cortar, picar, separar, abrir), mas aponta o passo que refoga, assa, deixa
-  crescer etc.; (c) voltar ao comportamento anterior. Recomendação: (b).
+P28 e P29 (abertas em 2026-12-14) foram respondidas no mesmo dia (tabela acima). Restam, de baixo risco e sem
+bloquear: na P28, contar "micro" sozinho como micro-ondas (recomendação: sim), a redação da fala ("1 minuto e 30
+segundos", "45 segundos") e o arredondamento da soma (minuto mais próximo).
+
+### Plano pago com IA (módulo futuro; abertas em 2026-12-14, T-333)
+Exige descoberta própria antes de qualquer código (analista → arquiteto-solucoes → juridico). Não bloqueiam o
+lançamento sem IA. Bloqueantes **do plano** primeiro.
+- **PP-01 · Forma de cobrança** (bloqueante). (a) assinatura mensal; (b) mensal + anual com desconto; (c) compra única
+  vitalícia; (d) pacotes de perguntas. Recomendação: (b). IA tem custo recorrente por uso; compra única não se paga.
+- **PP-02 · Preço** (bloqueante). Depende da estimativa de custo do Gemini por usuário (arquiteto-solucoes) e da taxa
+  da Google Play (15% em assinaturas, a confirmar pelo arquiteto/juridico). Recomendação: o arquiteto estima o custo
+  por assinante com a franquia da PP-05; o dono escolhe um preço com margem (ordem de grandeza: alguns reais por mês).
+- **PP-03 · Teste grátis** (bloqueante). (a) sem teste; (b) 7 dias; (c) algumas perguntas à IA de amostra no
+  gratuito. Recomendação: (b), recurso nativo da Play.
+- **PP-04 · O que o plano inclui** (bloqueante). (a) só a IA no assistente (referência geral e falas que o modo local
+  não entende); (b) IA + fotos na nuvem (T-041, exige plano Blaze do Firebase); (c) outro. Recomendação: (a) para
+  começar; somar recursos depois.
+- **PP-05 · Franquia de uso da IA no plano** (bloqueante). Hoje a RN-024 dá 300 pedidos a cada 24 h e 20 por minuto
+  (por rede; P14 decidiu por conta). Opções: (a) manter 300/24 h e 20/min por conta; (b) franquia mensal; (c)
+  "ilimitado" com limite técnico oculto (desaconselhado: promessa enganosa, CDC). Recomendação: (a), por conta.
+- **PP-06 · Idade (Termos do Gemini, 18+; IA-06)** (bloqueante). (a) plano pago só para quem confirma 18+; (b) app
+  todo 18+; (c) outro provedor/contrato sem a cláusula. Recomendação: decidir com o juridico; (a) só se o Google ou um
+  advogado confirmar que a confirmação no recurso basta.
+- **PP-07 · Quem assina e onde vale** (bloqueante). Assinatura ligada à **conta** do app (vale em todos os aparelhos
+  logados) ou à conta Google da loja (só onde comprou)? Recomendação: à conta do app, verificada pelo servidor
+  (arquiteto define como).
+- **PP-08 · Divulgação no gratuito.** Quando a receita não informa, o assistente oferece o plano? (a) nunca na fala;
+  aviso discreto na tela (ex.: "Referências gerais com IA no plano X"); (b) também na fala; (c) nada. Recomendação: (a),
+  e só depois que o plano existir (antes disso, nada: RN-027).
+- **PP-09 · Fim da assinatura** (bloqueante). Cancelou, venceu ou pagamento falhou: o assistente volta ao modo local
+  na hora ou ao fim do período pago? Receitas nunca são afetadas. Recomendação: ao fim do período pago (regra padrão
+  da Play), com período de carência da Play para falha de pagamento.
+- **PP-10 · Quem recebe o dinheiro** (bloqueante, juridico). Perfil de pagamentos da Play Console como pessoa física,
+  MEI ou empresa; impostos; reembolso e arrependimento (CDC art. 49). Recomendação: juridico antes do arquiteto.
+- **PP-11 · Anúncios no gratuito.** (a) não; (b) sim, identificados. Recomendação: (a) por ora (anúncio exige SDK,
+  consentimento e revisão do juridico); não bloqueia o plano.

@@ -47,6 +47,12 @@ Formato: data · regra · antes → depois · motivo · fonte.
 | 2026-12-14 | RN-004 (pós-filtro da IA, reconferência T-224) | Itens (a), (b), (c) e (g) em aberto | **(a) resolvido:** frase inteira de passo (15+ caracteres) nunca sai; "centro/meio/por dentro" só ligados ao número e fora de frase com forno/grade/preaquecer; "interna/termômetro/miolo/núcleo" sempre contam; em receita de risco, 40 a 99 graus = temperatura interna (decisão técnica, coerente com P3). **(b) resolvido:** "até ficar rosado" não conta como conferência. **(c) resolvido**, mas a negação genérica ("não/sem" até 25 caracteres antes) também livra frases inseguras: "não tem problema ficar rosado", "não se preocupe se ficar rosado", "sem medo de deixar rosado" ficavam e calavam o aviso (achado ALTO da reconferência). **ALTO resolvido (2ª reconferência, mesmo dia):** a negação só livra a frase quando proíbe ("não/nunca/jamais" + pode/deve/deixe/sirva/coma/fique/tire, ou "evite"); "não tem problema", "sem problema", "sem medo", "não se preocupe" são permissão e retiram a frase; a conferência de ponto só conta com "não/nunca pode/deve/fique... rosado" ou "sem parte rosada/crua"; "não precisa lavar o frango cru" fica; "pré-aqueça" conta como forno (BAIXO resolvido). **(g) resolvido** (texto do designer-ux). Passos entram no contexto de risco. (d), (e), (f) seguem | Reconferência de T-224 | analista; diff não commitado sobre `080f6a9` |
 | 2026-12-14 | RN-004 (pós-filtro e recusa, T-310 a T-313) | (d) referência geral sem citar a carne sem aviso; peixes/frutos do mar/ovos sem trava; (e) recusa por tema na IA só pelo prompt; (f) "carne bovina/suína moída" e "lombinho" só no backend | (d) resposta de informação em receita de risco que fala de cozimento ou tempo ganha o aviso; peixe/fruto do mar/ovo + ponto cru/mal cozido inventado pela IA sai, sem aviso automático ("menos cozimento que a receita" segue só no prompt, risco aceito); (e) recusa fixa no backend antes da IA, sem gastar cota; (f) mesmos termos no app e no backend; "lombo de bacalhau" não é porco (backend); "miolo/núcleo" fora de frase de forno; "salada/legumes crus" não é ponto da carne; negação com "medo/problema/preocupe" é permissão. Caso de borda "peixes, frutos do mar e ovos não recebem aviso automático" mantido | Aprovação do dono das recomendações do analista e do revisor-seguranca (SEC-T224-06) | DONO, 2026-12-14; diff não commitado sobre `415dfbd` |
 | 2026-12-14 | RN-014 (T-238) | Só editar recusava texto vazio (sem mensagem definida) | Adicionar e editar com campo vazio/só espaços não salvam e mostram "Digite a descrição do passo." | Pedido do dono (T-238) | DONO, 2026-12-14; diff não commitado sobre `415dfbd` |
+| 2026-12-14 | RN-027 (nova) | Sem regra de planos; IA ligada para todos sempre que o build tivesse `ASSISTANT_BACKEND_URL` | Gratuito (todos no lançamento) = só interpretador local, sem IA; IA só num plano pago futuro, sem divulgação até existir | Dono escolheu lançar sem IA (opção d do juridico, IA-06) e cobrar pelo Gemini | DONO (T-333); análise no fim, base `c390a3e` |
+| 2026-12-14 | RN-006 | Confiança local < 0,75 → IA do backend, para todos | Só no plano pago; no gratuito nunca consulta a IA, qualquer que seja a confiança; URL configurada no build não liga a IA | Idem | DONO (T-333) |
+| 2026-12-14 | RN-003 | Parte 3 (referência geral) "com IA"; "sem IA" = falha da IA | Parte 3 só no plano pago; "sem IA" = todo o gratuito; exemplos do gratuito | Idem | DONO (T-333) |
+| 2026-12-14 | RN-003 (P28) | "1:30" sem unidade = 1 h 30 min sempre; pendente | Micro-ondas no próprio passo → minutos:segundos; unidade escrita manda; "micro" sozinho, fala e arredondamento da soma pendentes (proposta do analista) | Leitura errada do visor do micro-ondas | DONO (P28 b) |
+| 2026-12-14 | RN-003 (P29) | Nome do alimento sozinho: recomendação pendente | Não aponta passo que não cozinha nem processa; aponta o que cozinha/processa; sem tempo → só "a receita não informa..." no gratuito | Confirmação da recomendação | DONO (P29 b) |
+| 2026-12-14 | RN-004, RN-012, RN-024 | Partes da IA, limite de 60 itens do assistente e cotas valiam no uso normal | Sem efeito no lançamento; valem para o plano pago (RN-024 e P6/P27 revistas na descoberta do plano) | Consequência da RN-027 | DONO (T-333), redação do analista |
 
 ## Análise de impacto — 2026-12-13 (RN-003, RN-004, RN-005)
 Base: commit `9bc3f74`. Linhas aproximadas. Nada foi alterado no código por esta análise.
@@ -239,3 +245,42 @@ P24 vira o passo 12(d), depois de 12(c) e da separação por conta (P21); P23 va
   (apagar tudo × apagar só os documentos da conta) com o arquiteto-solucoes; não muda a regra.
 - **P22 apaga progresso em edição pequena** (corrigir uma vírgula no passo zera o preparo): comportamento decidido;
   registrar no teste para não virar "bug" depois.
+
+## Análise de impacto — 2026-12-14 (RN-027 lançamento sem IA; P28; P29)
+Base: commit `c390a3e`. Linhas aproximadas. Nada foi alterado no código por esta análise.
+
+### Código para o lançamento (agora)
+| # | RN | Arquivo / função | O que muda | Sev. | Quem mais entra |
+|---|---|---|---|---|---|
+| L1 | RN-006, RN-027 | `lib/assistant/recipe_assistant_service.dart` `interpretWithContext` (l. 206-241), `resolveBackendUrl` (l. 105) | Trava de produto: IA desligada por padrão (ex.: `const bool.fromEnvironment('ASSISTANT_AI_ENABLED', defaultValue: false)` ou futura verificação do plano). Desligada → devolve sempre a resposta local e **nunca** chama `_callBackend`, mesmo com URL no `app.env` ou `--dart-define`. Teste: URL configurada + trava desligada → nenhuma chamada HTTP (o `_client` estático precisa ser injetável no teste) | BLOQUEANTE | testador; revisor-seguranca |
+| L2 | RN-027 | `pubspec.yaml` l. 39 (`assets/config/`) e `lib/main.dart` l. 24-25 (`dotenv.load`) | O `app.env` do PC de quem compila entra no APK/AAB se existir (com `ASSISTANT_APP_TOKEN`). Build de lançamento não pode empacotar URL nem token: tirar `assets/config/` dos assets (dev passa a usar `--dart-define`) ou checagem no build que falha se o arquivo existir | ALTO | revisor-seguranca; arquiteto (decisão técnica) |
+| L3 | RN-006 | `recipe_assistant_service.dart` `interpretAlternatives` (l. 169-186) | Sem IA, hoje usa a 1ª transcrição mesmo que outra alternativa tenha confiança local maior (até 0,6). Recomendação técnica: sem IA, escolher a alternativa de maior confiança local (empate → a 1ª). Não muda regra | BAIXO | testador |
+| L4 | RN-003, RN-006 | `local_recipe_interpreter.dart` (confiança `medium` em l. 1935-1946, 2062-2068, 2132-2141, 2218, 2284-2289) | **Nada a mudar**: o texto local de confiança média ("A receita não informa...") já é a resposta final sem IA. Limiar 0,75 e confianças ficam para o plano pago. Opcional: comentários "vai para a IA" → "plano pago (RN-027)" | — | — |
+| L5 | RN-027 | `local_recipe_interpreter.dart` `_contextHint` l. 2776 ("Pode me perguntar o que quiser sobre a receita.") | Sem IA, promete mais do que o modo local cobre. Não cita IA. Designer-ux decide se troca (ex.: "Pode me perguntar sobre os ingredientes, as quantidades e os passos.") | BAIXO | designer-ux |
+| L6 | RN-003 (P28) | `local_recipe_interpreter.dart` `_timeMentions` l. 1903-1909; `_formatMinutes` l. 2237-2244 | Já existe `\bmicro ?ondas\b` no texto do passo. Falta/conferir: (a) "micro" sozinho (se o dono confirmar); (b) a troca gera "1 minutos e 30 segundos", "0 minutos e 45 segundos", "2 minutos e 00 segundos", que aparecem na fala ("Neste passo são ...", "A receita indica ...") → singular e zeros omitidos; (c) unidade escrita manda: "1:30 h" no passo de micro-ondas hoje vira minutos e segundos; "1:30 min" fora do micro-ondas vira "1h30 min" (conferir como o `_timePattern` lê); (d) `_formatMinutes`: "1 minutos" (singular) e total < 1 min → segundos | MÉDIO | testador (casos da RN-003); designer-ux (redação) |
+| L7 | RN-003 (P29) | `local_recipe_interpreter.dart` l. 2171-2176 e 2199-2209 (`_processes`, `foodOnly`) | **Já implementado** como a opção (b) no T-225. Só confirmar testes dos dois exemplos da RN-003 e atualizar comentários (P29 decidida) | — | testador |
+| L8 | RN-003, RN-006 | `test/assistente_sem_info_vai_para_ia_test.dart` | Continua válido (limiar do plano pago). Acrescentar teste do gratuito: receita sem tempo → resposta final "A receita não informa um tempo específico." sem backend. Renomear descrições "consulta a IA" → "plano pago" | BAIXO | testador |
+| L9 | — | `docs/ASSISTENTE_DE_VOZ.md` l. 39-47, `README.md` l. 86, `CLAUDE.md` do projeto ("IA opcional via `backend/`"), `docs/testes/PLANO.md` l. 8 | Dizer que a IA está desligada no lançamento (RN-027) e só volta com o plano pago | BAIXO | gestor-progresso / dev |
+
+Telas: nenhuma string de interface em `lib/` cita IA, Gemini ou plano (grep de 2026-12-14); não há aviso de IA nem
+"Relatar resposta" a remover. Backend (`backend/`) fica no repositório, sem hospedagem nem uso no lançamento.
+
+### Jurídico, Play e arquitetura (encaminhar)
+- **juridico**: `docs/juridico/POLITICA-PRIVACIDADE.md` l. 35-48 (envio ao Gemini, respostas de IA, idade), l. 59
+  (relatos), l. 64 e 66 (Google Gemini, OpenAI), l. 70 e 79 (transferência e retenção ligadas à IA) saem da versão
+  do lançamento; `CHECKLIST.md` J-09, J-10, J-11, J-18, J-19, J-20 e a parte de IA de J-14/J-15/J-21 passam a "não se
+  aplica no lançamento (opção d)"; `AVALIACAO-T200-IA.md`: registrar a opção (d) e mover IA-02..IA-07, IA-10, IA-13 e
+  textos T1-T6 para o plano pago; `DADOS-PESSOAIS.md` D9 e D13 inativos. Conferir se a Política ainda cobre o
+  reconhecimento de voz do aparelho (o áudio pode ir ao serviço do Google/fabricante, sem relação com o backend).
+- **Ficha da Play / Play Console**: não citar IA nem plano pago (o T6 não é usado); "Compras no app: não"; no
+  questionário de conteúdo/IA, o app não gera conteúdo com IA; Segurança dos dados sem "texto enviado à IA".
+  Conferência final no passo 8 (revisão pré-Play).
+- **arquiteto-solucoes**: backend não precisa de hospedagem no lançamento (`ARQUITETURA.md`, `CUSTOS.md`, `OPERACAO.md`;
+  ADR-002 e ADR-003 ficam para o plano pago); P6/P27 (RN-012) e P14 (RN-024) suspensas até a descoberta do plano;
+  escolha técnica da trava L1/L2.
+
+### Plano pago (módulo futuro)
+Não tem regra além da RN-027. Perguntas PP-01 a PP-11 em `DECISOES.md`. Pré-requisitos já conhecidos quando o plano
+for ligado: tudo do "O que fazer antes de lançar (com a IA ligada)" do `AVALIACAO-T200-IA.md` (relato no app, aviso de
+IA, `safetySettings`, backend hospedado com HTTPS e conta de teste para a Play, Política e Termos), mais a cobrança pela
+Google Play Billing com verificação no servidor.

@@ -83,7 +83,7 @@ lib/
     ├── ingrediente.dart
     └── passo_preparo.dart
 
-assets/config/      # Configuração local do assistente (app.env, fora do git)
+config/            # Exemplo de configuração da IA do assistente (só desenvolvimento; fora do APK)
 backend/            # Servidor do assistente (guarda a chave da IA)
 docs/               # Documentação (banco, Firebase, diagramas, assistente, como rodar)
 firebase/           # Regras do Firestore, emuladores e testes das regras

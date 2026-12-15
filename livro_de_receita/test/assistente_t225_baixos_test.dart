@@ -93,4 +93,52 @@ void main() {
       expect(r.responseText, contains('não informa um tempo para preaquecer'));
     });
   }
+
+  // P28 (dono, 2026-12-14): "1:30" no micro-ondas = 1 minuto e 30 segundos
+  test('P28: "Leve ao micro-ondas por 1:30." soma 1 min 30 s, não 1 h 30 min', () {
+    final r = pergunta('Caneca', const ['farinha'], const ['Misture.', 'Leve ao micro-ondas por 1:30.', 'Deixe esfriar por 10 minutos.'],
+        'qual o tempo total?');
+    expect(r.responseText, contains('12 minutos'));
+    expect(r.responseText, isNot(contains('hora')));
+  });
+
+  test('P28 controle: fora do micro-ondas "1:30" segue 1 h 30 min', () {
+    final r = pergunta('Bolo', const ['farinha'], const ['Misture.', 'Asse por 1:30.', 'Deixe esfriar por 30 minutos.'], 'qual o tempo total?');
+    expect(r.responseText, contains('2 horas'));
+  });
+
+  test('BUG-L52: "1 minuto e 30 segundos" é um tempo só', () {
+    final r = pergunta('Caneca', const ['farinha'], const ['Misture.', 'Aqueça por 1 minuto e 30 segundos.', 'Sirva por 10 minutos.'],
+        'qual o tempo total?');
+    expect(r.responseText, contains('1 minuto e 30 segundos no passo 2'));
+    expect(r.responseText, isNot(contains('1 minuto no passo')));
+  });
+
+  // P28: fala e unidade escrita (analista L6, 2026-12-14)
+  String total(List<String> passos) =>
+      pergunta('Caneca', const ['farinha'], passos, 'qual o tempo total?').responseText;
+
+  test('P28 L6: micro-ondas "0:45" fala "45 segundos" e "2:00" fala "2 minutos"', () {
+    final r = total(const ['Leve ao micro-ondas por 0:45.', 'Leve ao micro-ondas por 2:00.']);
+    expect(r, contains('45 segundos no passo 1'));
+    expect(r, contains('2 minutos no passo 2'));
+    expect(r, isNot(contains('0 minutos')));
+    expect(r, isNot(contains('00 segundos')));
+  });
+
+  test('P28 L6: "1:30" no micro-ondas fala "1 minuto e 30 segundos"', () {
+    final r = total(const ['Leve ao microondas por 1:30.', 'Deixe esfriar por 10 minutos.']);
+    expect(r, contains('1 minuto e 30 segundos no passo 1'));
+    expect(r, isNot(contains('1 minutos')));
+  });
+
+  test('P28 L6: "1:30 h" no micro-ondas segue horas; "1:30 min" fora dele é minuto e segundos', () {
+    expect(total(const ['Leve ao micro-ondas por 1:30 h.', 'Deixe esfriar por 30 minutos.']), contains('2 horas'));
+    expect(total(const ['Bata por 1:30 min.', 'Deixe esfriar por 10 minutos.']), contains('1 minuto e 30 segundos no passo 1'));
+  });
+
+  test('P28 L6: único tempo de 45 segundos', () {
+    final r = pergunta('Caneca', const ['farinha'], const ['Leve ao micro-ondas por 0:45.'], 'qual o tempo total?');
+    expect(r.responseText, contains('45 segundos'));
+  });
 }

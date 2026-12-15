@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart' as dotenv;
 import 'package:livro_de_receita/data/auth_service.dart';
 import 'package:livro_de_receita/data/exclusao_conta.dart';
 import 'package:livro_de_receita/data/firebase_setup.dart';
@@ -19,10 +18,6 @@ import 'package:livro_de_receita/models/receita.dart';
 void main() async {
   // Garante que o Flutter seja inicializado antes de usar plugins
   WidgetsFlutterBinding.ensureInitialized();
-
-  // Carrega as variáveis de ambiente do projeto antes do app iniciar
-  // (opcional: sem o app.env o assistente funciona só com o interpretador local)
-  await dotenv.dotenv.load(fileName: 'assets/config/app.env', isOptional: true);
 
   // Firebase: login e banco de receitas (local no aparelho + nuvem)
   await initFirebase();
