@@ -66,6 +66,13 @@ Casos de borda:
   - **um tempo só** (T-225, BUG-M4-12): "1h30", "1h 30min", "1 hora e 30 minutos", "uma hora e meia" e "1:30" = 90
     minutos, somados uma vez. Horário do relógio ("às 10:30", "pelas 10:30", "até as 10:30") não é tempo e não entra
     na soma;
+  - **faixa de tempo** (BUG-L50/T-336; decisão do analista, 2026-12-15): dois tempos ligados só por "a", "até" ou
+    "ou" no mesmo passo ("20 a 30 minutos", "1:30 a 2:00", "1h a 1h30", "30 minutos ou 1 hora") são **um tempo só**
+    e, na soma da receita inteira, vale a **ponta maior** (quem planeja precisa do tempo suficiente). Ao ler o passo,
+    a faixa é dita como está (RN-002). Ex.: passos "Asse por 1:30 a 2:00." e outro com 10 minutos → total 2 horas e
+    10 minutos, nunca 3 horas e 40. "Asse por 1h a 1h30." + 10 minutos → 1 hora e 40 minutos. Faixa escrita ao
+    contrário ("1h30 a 1h"): vale a maior (1h30); hoje o código pega a segunda ponta (BAIXO, raro). Tempos separados
+    por outra palavra ou pontuação ("Asse por 20 minutos. Depois, 10 minutos") continuam sendo dois tempos;
   - **"N:NN" sem unidade e micro-ondas** (DONO, P28, 2026-12-14, opção b): "1:30" escrito sem unidade é **horas e
     minutos**, salvo quando o **próprio passo** cita micro-ondas: aí é **minutos e segundos**.
     Passo "cita micro-ondas" = o texto do passo, sem diferenciar maiúsculas e acentos, tem "micro-ondas",
@@ -132,6 +139,26 @@ Casos de borda:
   pessoa, e citar o tempo de outro passo é proibido); mais de um alimento na fala ("o arroz e o frango"): vale o
   primeiro (BAIXO). Fogo e temperatura de alimento que a receita não cita ("qual o fogo do arroz?"): mesma resposta,
   se o código achar o objeto pelo mesmo caminho; se não, lacuna BAIXO até nova conferência.
+  **Ajustes aceitos na conferência de 2026-12-15 (commit 108b7b5)**, que substituem o "Como achar o objeto" acima:
+  o objeto é a primeira palavra depois de um verbo de tempo (cozinha, leva, demora, assa/asso, frita, ferve, dura,
+  gela, descansa, cresce, fermenta, refoga, grelha, doura, fica e plurais) ou depois de "tempo/fogo/temperatura" +
+  "de/do/da/dos/das", pulando artigos; a comparação com título, ingredientes e passos aceita palavra parecida (lado
+  tolerante: na dúvida, segue o caminho normal). Também nunca disparam: nomes de tipo de prato (bolo, bolinho, pão,
+  pãozinho, torta, pudim, pizza, biscoito, bolacha, cookie, assado, cuca, rocambole, brownie, muffin, quiche, empada,
+  sopa: a pessoa fala do que está fazendo, mesmo que o título não diga, BUG-M4-14); palavras que não são alimento e
+  costumam seguir o verbo (pronto, tempo, minuto, hora, dia, total, cada, geladeira, freezer, fogão, airfryer,
+  micro-ondas, grau, temperatura, certo, direito, normal, assim, inteiro, todo, fogo baixo/médio/alto/forte/fraco/
+  brando, preaquecer); verbos no infinitivo ou gerúndio. Risco aceito (BAIXO): "quanto tempo cozinha a sopa?" numa
+  receita de macarrão segue o caminho normal.
+  **Também nunca disparam (exigido, ainda não feito em 108b7b5):** (1) nome de etapa ou processo: cozimento, cocção,
+  descanso, fermentação, crescimento, fritura, fervura, espera, resfriamento, congelamento, forneamento, preparação,
+  montagem (ex.: "quanto tempo dura o cozimento do arroz?", "qual o tempo de cozimento?", "tempo de descanso?" →
+  caminho normal, nunca "A receita não fala de cozimento."); (2) utensílio: forma, assadeira, tabuleiro, frigideira,
+  travessa, refratário, tigela, pote, tampa, liquidificador, batedeira, pressão; (3) advérbio terminado em "-mente"
+  (aproximadamente, geralmente, normalmente, exatamente) e "média". Na dúvida sobre uma palavra que não é alimento,
+  não disparar (lado seguro: o pior caso do caminho normal já é proibido de citar tempo de outro passo pela P29).
+  **Objeto antes do verbo** ("quanto tempo o arroz leva?", "o arroz cozinha quanto tempo?"): mesma regra (é a forma
+  do exemplo da P29); hoje não dispara. PENDENTE de implementação.
 **Texto exato da fala local** (B2, 2026-12-14, ver `DECISOES.md`): "A receita não informa um tempo para o passo {N}.
 Ele diz: {texto}." e "A receita não informa o fogo para o passo {N}. Ele diz: {texto}." (+ aviso da RN-004 P15 quando
 couber). A redação é do designer-ux, que pode trocá-la sem mudar o sentido, para a família toda.
@@ -186,7 +213,7 @@ Lacunas conhecidas (BAIXO, aceitas até o dono decidir a lista): "bacon", "touci
 "lombo de bacalhau/salmão/atum/peixe/tilápia/merluza/pescada" não conta como porco. Desde o T-322 (parcial,
 2026-12-14), no app e no backend: "lombo de cordeiro/carneiro/cabrito/boi/vitela" e "lombo bovino", "pernil de
 cordeiro/carneiro/cabrito" também não (não são porco nem estão na P15); "lombo" e "pernil" sozinhos continuam
-disparando. Lacuna (BAIXO): plurais "lombos"/"pernis" não disparam.
+disparando. Plurais "lombos"/"pernis" passaram a disparar (BUG-L55, conferido em 108b7b5).
 **Lombo e pernil que não são de porco** (T-337, decisão do analista, 2026-12-15; substitui as listas acima, que
 eram diferentes para lombo e pernil): "lombo"/"lombos" e "pernil"/"pernis" **não** disparam o aviso quando vêm
 seguidos de: conector opcional "de", "do", "da", "dos" ou "das" + uma palavra (singular ou plural) desta lista

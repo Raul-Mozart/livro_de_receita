@@ -483,7 +483,6 @@ class _CadastroState extends State<Cadastro> {
                   decoration: InputDecoration(
                     labelText: 'Nome do ingrediente',
                   ),
-                  style: const TextStyle(color: Colors.black),
                 ),
                 const SizedBox(height: 8),
                 TextFormField(
@@ -496,7 +495,6 @@ class _CadastroState extends State<Cadastro> {
                     helperText: 'Deixe em branco para "a gosto".',
                   ),
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  style: const TextStyle(color: Colors.black),
                 ),
                 const SizedBox(height: 8),
                 StatefulBuilder(
@@ -509,7 +507,6 @@ class _CadastroState extends State<Cadastro> {
                           decoration: InputDecoration(
                             labelText: 'Unidade (ex: kg, ml, xícaras)',
                           ),
-                          style: const TextStyle(color: Colors.black),
                         ),
                         if (_unidadesSalvas.isNotEmpty) ...[
                           const SizedBox(height: 8),
@@ -641,7 +638,6 @@ class _CadastroState extends State<Cadastro> {
                 labelText: 'Cole a receita aqui',
               ),
               maxLines: 10,
-              style: const TextStyle(color: Colors.black),
             ),
             actions: [
               TextButton(
@@ -853,7 +849,6 @@ class _CadastroState extends State<Cadastro> {
                 labelText: 'Descrição do passo',
               ),
               maxLines: 3,
-              style: const TextStyle(color: Colors.black),
             )),
             actions: [
               TextButton(
@@ -1045,7 +1040,7 @@ class _CadastroState extends State<Cadastro> {
                   onChanged: (v) => setState(() => _categoriaId = v),
                   decoration: InputDecoration(
                     labelText: 'Categoria',
-                    hintText: 'Selecione uma categoria',
+                    hintText: 'Selecione uma categoria', // diferente do erro: TalkBack não repete a frase (revisão 2026-12-15)
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
@@ -1329,9 +1324,6 @@ class _CadastroState extends State<Cadastro> {
                                       decoration: InputDecoration(
                                         labelText: 'Nome do ingrediente',
                                       ),
-                                      style: const TextStyle(
-                                        color: Colors.black,
-                                      ),
                                     ),
                                     const SizedBox(height: 8),
                                     TextFormField(
@@ -1344,9 +1336,6 @@ class _CadastroState extends State<Cadastro> {
                                         helperText: 'Deixe em branco para "a gosto".',
                                       ),
                                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                      style: const TextStyle(
-                                        color: Colors.black,
-                                      ),
                                     ),
                                     const SizedBox(height: 8),
                                     StatefulBuilder(
@@ -1358,9 +1347,6 @@ class _CadastroState extends State<Cadastro> {
                                               controller: unidadeController,
                                               decoration: InputDecoration(
                                                 labelText: 'Unidade (ex: kg, ml, xícaras)',
-                                              ),
-                                              style: const TextStyle(
-                                                color: Colors.black,
                                               ),
                                             ),
                                             if (_unidadesSalvas.isNotEmpty) ...[
@@ -1522,7 +1508,6 @@ class _CadastroState extends State<Cadastro> {
                                     labelText: 'Descrição do passo',
                                   ),
                                   maxLines: 3,
-                                  style: const TextStyle(color: Colors.black),
                                 )),
                                 actions: [
                                   TextButton(

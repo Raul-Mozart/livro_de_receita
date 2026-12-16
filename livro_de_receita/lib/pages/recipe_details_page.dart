@@ -434,7 +434,7 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
                 // Aviso sobre irreversibilidade
                 Text(
                   'Esta ação não pode ser desfeita.',
-                  style: TextStyle(color: Colors.red, fontWeight: FontWeight.w500),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error, fontWeight: FontWeight.w500), // R-10: 6,5:1
                 ),
               ],
             ),
@@ -449,7 +449,7 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
             ),
             // Botão para confirmar exclusão
             TextButton(
-              child: Text('Excluir', style: TextStyle(color: Colors.red)),
+              child: Text('Excluir', style: TextStyle(color: Theme.of(context).colorScheme.error)), // R-10
               onPressed: () {
                 Navigator.of(context).pop(); // Fecha diálogo
                 _excluirReceita();

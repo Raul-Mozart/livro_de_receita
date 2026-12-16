@@ -76,6 +76,9 @@ class MainApp extends StatelessWidget {
         ),
         scaffoldBackgroundColor: Colors.grey.shade50,
         dialogTheme: const DialogThemeData(backgroundColor: Colors.white),
+        // R-12: cards e menus seguem brancos (a semente vermelha os deixaria rosados)
+        cardTheme: const CardThemeData(color: Colors.white),
+        popupMenuTheme: const PopupMenuThemeData(color: Colors.white),
         // Tema da AppBar
         appBarTheme: AppBarTheme(
           backgroundColor: Colors.red.shade600,
@@ -101,7 +104,10 @@ class MainApp extends StatelessWidget {
         // T-335 / R-04: rótulo cinza; no foco red.shade700 (5,0:1, texto
         // pequeno); no erro a cor de erro. Os diálogos não repetem mais isso
         inputDecorationTheme: InputDecorationTheme(
-          labelStyle: const TextStyle(color: Color(0xFF616161)),
+          // R-13: rótulo em repouso também fica com a cor de erro no erro
+          labelStyle: WidgetStateTextStyle.resolveWith(
+            (s) => TextStyle(color: s.contains(WidgetState.error) ? const Color(0xFFB3261E) : const Color(0xFF616161)),
+          ),
           floatingLabelStyle: WidgetStateTextStyle.resolveWith(
             (s) => TextStyle(
               color: s.contains(WidgetState.error)
@@ -117,7 +123,8 @@ class MainApp extends StatelessWidget {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
-            borderSide: BorderSide(color: Colors.red.shade600, width: 2),
+            // R-11: mesmo token do rótulo em foco (#D32F2F)
+            borderSide: const BorderSide(color: Color(0xFFD32F2F), width: 2),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),

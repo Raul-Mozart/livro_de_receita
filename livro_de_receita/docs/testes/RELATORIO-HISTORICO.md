@@ -1,5 +1,17 @@
 # Histórico de testes (rodadas antigas)
 
+## 2026-12-13 (reteste da 7a rodada) · Testador · BUG-L33 e BUG-L34 (8c75664; base 0273b5c)
+
+**Comando:** `flutter test --reporter failures-only` → **494 testes: 490 passaram, 0 falharam, 4 ignorados** (os mesmos de antes). Cobertura: não medida.
+
+**Corrigidos (reteste OK):**
+- BUG-L33: `ProgressoPreparoStore` com dono fixado no pedido; troca de conta com gravação na fila não grava em u2. Testes "BUG-L33 ... troca de conta" e P21 passando.
+- BUG-L34: aviso fecha ao sair da tela (`_fecharAviso`/`_voltar`/dispose); teste passando.
+
+**Testes ajustados pelo agente principal (conferidos, de acordo):** "P21 logout com gravação na fila" e "P21 tela aberta e sessão encerrada" agora esperam a gravação só na pasta da conta u1 (dona da ação). Coerente com P21: o dado é da própria conta e nunca cai em outra.
+
+**Riscos sem cobertura:** bloqueio de conta excluída em `ArquivosDaConta._excluidas` e espera de `esvaziarFila()` na exclusão (M-02) cobertos só pelos testes do próprio commit; sem teste de concorrência exclusão x gravação em tela aberta. Logs `retrieveLostData` (MissingPlugin/PlatformException) na saída são esperados nos testes de widget.
+
 ## 2026-12-13 (7a rodada) · Testador · RN-023 progresso do preparo e P21 arquivos por conta (0273b5c; base 0ef5490)
 
 **Escopo:** bordas de `progresso_preparo.dart`, `arquivos_da_conta.dart` (adoção, `apagarDaConta`) e `recipe_details_page.dart` (`_loadRecipeDetails`, `_guardarProgresso`, `_recomecar`/Desfazer, `_excluirReceita`, recarga após editar). Sem Firebase real (Firestore falso + pasta temporária).

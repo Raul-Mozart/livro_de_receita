@@ -71,6 +71,12 @@ void main() {
     expect(lerPasso1('Asse o lombo de porco por 40 minutos.'), contains(aviso));
   });
 
+  test('SEC BAIXO-1: carne moída escrita com "de boi" ou de cordeiro recebe o aviso', () {
+    for (final nome in ['carne de boi moída', 'cordeiro moído', 'carne de porco moída', 'carne bovina moída']) {
+      expect(lerPasso1('Grelhe a $nome por 3 minutos.'), contains(aviso), reason: nome);
+    }
+  });
+
   test('T-337: lombo/pernil de boi, vaca, novilho, vitela e bovino sem aviso; de porco ou sozinhos com', () {
     for (final nome in [
       'lombo do boi', 'lombo de vaca', 'lombo da vaca', 'lombo de novilho', 'lombo bovino', 'pernil bovino',

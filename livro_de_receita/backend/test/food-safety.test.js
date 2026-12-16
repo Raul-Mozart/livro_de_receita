@@ -366,6 +366,13 @@ test('T-313 (BUG-L41): lombo de bacalhau não é carne de porco', () => {
   assert.equal(run('Passo 1: Asse o lombo de bacalhau.', bac, 'current_step'), 'Passo 1: Asse o lombo de bacalhau.');
 });
 
+test('SEC BAIXO-1: carne de boi moída e cordeiro moído recebem aviso', () => {
+  for (const nome of ['carne de boi moída', 'cordeiro moído', 'carne bovina moída']) {
+    const req = sanitizeRequest({ title: nome, ingredients: [nome], instructions: ['Grelhe a ' + nome] });
+    assert.match(run('Passo 1: Grelhe a ' + nome + ' por 3 minutos.', req, 'current_step'), new RegExp(COOKING_NOTE.slice(0, 20)), nome);
+  }
+});
+
 test('T-337: lombo/pernil de boi, vaca, novilho, vitela e bovino sem aviso; de porco ou sozinhos com', () => {
   for (const nome of ['lombo do boi', 'lombo de vaca', 'lombo da vaca', 'lombo de novilho', 'pernil bovino', 'pernil de vitela', 'pernil de boi', 'pernil do cordeiro', 'lombo do bacalhau', 'pernis bovinos']) {
     const req = sanitizeRequest({ title: nome, ingredients: [nome], instructions: [`Asse o ${nome}`] });

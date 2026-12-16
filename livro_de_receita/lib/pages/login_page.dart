@@ -157,10 +157,10 @@ class _LoginPageState extends State<LoginPage> {
                             child: Semantics(
                               liveRegion: true,
                               child: Card(
-                                color: cores.secondaryContainer,
+                                color: cores.surfaceContainerHighest, // R-12: neutro, não parece erro
                                 child: Padding(
                                   padding: const EdgeInsets.all(12),
-                                  child: Text(aviso, style: TextStyle(color: cores.onSecondaryContainer)),
+                                  child: Text(aviso, style: TextStyle(color: cores.onSurface)),
                                 ),
                               ),
                             ),
