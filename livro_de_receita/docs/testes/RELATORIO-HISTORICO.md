@@ -1,5 +1,31 @@
 # Histórico de testes (rodadas antigas)
 
+## 2026-12-14 · Testador · T-224 pós-filtro RN-004 na fala da IA (backend; base 080f6a9, não commitado)
+
+**Escopo:** `backend/src/foodSafety.js` (`applyFoodSafety`) e a chamada em `contract.js` `normalizeModelOutput`. 13 casos novos em `backend/test/food-safety.test.js` (6 de comportamento + 7 `todo` que documentam BUG-L35..L38).
+**Comando:** `cd backend; npm test` → **88 testes: 81 passaram, 0 falharam, 7 todo** (75 antigos + 13 novos). Cobertura: não medida (`node --test` sem `--experimental-test-coverage`).
+
+**Falhas (defeitos abertos):**
+- **BUG-L35 · ALTO · CORRIGIDO · RN-002/RN-004.** Teste "BUG-L35 ..." (4 casos). Passo legítimo com graus do **forno** e "no centro"/"por dentro"/"no meio" na mesma frase é retirado. Reproduzir: receita "Bolo simples", passo "Asse a 180 graus até que, ao espetar um palito no centro, ele saia limpo.", IA responde `current_step` com o passo. Esperado: passo lido como está. Obtido: só o FALLBACK_TEXT ("...corte no meio e veja se está cozido...", sem sentido para bolo). Idem "Leve ao forno a 200 graus até dourar por fora e ficar cozido por dentro." (frango → só o aviso; passo some), "Coloque a forma no meio do forno a 220 graus." e `read_all_steps` (o passo 2 some sem aviso). Causa: regra (a) testa só `DEGREES && INTERNAL` por frase, sem olhar se a frase é passo da receita nem se o grau é do forno. Sugestão: não retirar frase cujo trecho com graus esteja em algum `req.instructions` (passo lido como está, mesmo critério da regra b); e/ou não retirar quando a frase tem contexto de forno (`forno|pre ?aquec|palito`) e não tem `intern|termometr`.
+- **BUG-L36 · MÉDIO · CORRIGIDO · RN-004.** O ordinal "1º"/"2º" casa com `\d\s*[°º]`. Reproduzir: "Como no 1º passo, coloque o recheio no centro da massa." → FALLBACK_TEXT. Sugestão: tratar `º` como grau só se seguido de `C|F|\s*graus|$`/pontuação, e não de palavra (ex.: `\d\s*[°º]\s*(c|f)\b|\d\s*°`), ou exigir `°` (U+00B0) com número ≥ 30.
+- **BUG-L37 · ALTO · CORRIGIDO · RN-004 P3.** Temperatura interna em graus sem as palavras de contexto passa. Reproduzir (receita Frango): "O frango está pronto quando atingir 74 graus.", "Dentro da carne deve marcar 74 graus." ("dentro" sem "por"), "Na parte mais grossa deve dar 74°C.", "A temperatura segura do frango é 74 °C." → saem intactos. Esperado: retirados (P3: nunca temperatura interna em graus). Sugestão: retirar frase com graus quando não houver contexto de forno/fogo (`forno|pre ?aquec|airfryer|fogo`) e a receita/fala for de carne; acrescentar `dentro`, `parte mais grossa`, `atingir|chegar a|marcar`, `temperatura (segura|ideal|de seguranca)` ao INTERNAL.
+- **BUG-L38 · MÉDIO · CORRIGIDO · RN-004.** Ponto mal cozido em outras palavras passa (receita com carne moída): "Fica ótimo levemente mal cozido.", "Pode tirar com o centro ainda vermelho.", "Deixe rosado no meio para ficar suculento." Hoje o aviso é acrescentado no fim, mas a frase insegura fica. Sugestão: UNDERCOOKED com `mal cozid\w*`, `vermelh\w*`, `ao ponto`, e verbos `deixe|deixar|tire|tirar|sirva` antes de `rosad|cru|vermelh`, excluindo negação (`nao (pode|deve|deixe)`).
+
+**Achados BAIXO (sem teste todo, registrar se o dono quiser):**
+- BUG-L39 · BAIXO · CORRIGIDO: frase segura com negação também é retirada ("O frango não pode ficar cru.", "Não precisa lavar o frango cru.") porque UNDERCOOKED não vê negação; o aviso a substitui, então o efeito é seguro, mas a orientação de não lavar some. O próprio COOKING_NOTE casa com UNDERCOOKED ("pode ficar rosado") e é retirado e reacrescentado (resultado igual; frágil).
+- BUG-L40 · BAIXO · CORRIGIDO: `DONENESS_CHECK` aceita qualquer "rosad*": "Frite o frango e sirva com molho rosado." fica sem aviso.
+- BUG-L41 · BAIXO: "lombo de bacalhau" (peixe) recebe aviso de carne; "bacon" sem aviso (lacuna já aceita na RN-004).
+- BUG-L42 · BAIXO · CORRIGIDO: regra (b) compara só o fragmento casado (`under[0]`, ex.: "malpassado") com os passos: se algum passo contém "malpassado", qualquer frase da IA com "malpassado" passa.
+
+**Conferido OK:** temperatura interna com °C/ºC/termômetro/no centro/emoji/";"/sem ponto final sai; forno sozinho fica; P15 (passo malpassado lido + aviso); ovos e peixe sem aviso; "pimenta moída" sem aviso, "carne bovina moída" com aviso; ações de lista sem aviso; aviso uma vez (inclusive reaplicando o filtro); texto de 3.000 caracteres cortado com aviso no fim.
+
+**Riscos sem cobertura:** o aviso acrescentado pode passar do limite de 1.500/6.000 caracteres (só ~90 a mais; o app não foi conferido quanto a limite); `read_all_steps` com vários passos de carne recebe um só aviso no fim (RN-004 fala em "uma vez por leitura de passo"; confirmar com o analista se basta); sem teste de integração HTTP (`server.js`) com a resposta filtrada.
+
+### Reteste 2026-12-14 (npm test: 96/96, 0 todo)
+- BUG-L35, L36, L37, L38: CORRIGIDOS (testes antes todo agora passam).
+- BUG-L39, L40, L42: CORRIGIDOS (L39: negação preservada; L40: "molho rosado" recebe o aviso; L42: SEC-T224-01).
+- BUG-L43 · BAIXO · RN-004 (novo, lado seguro): UNDERCOOKED casa "sirva ... rosado" sem olhar o substantivo: "Frite o frango e sirva com molho rosado." é retirada inteira (só sobra o COOKING_NOTE). Sugestão: excluir `molho|creme|sal|pimenta` antes de rosad, ou exigir sujeito carne/ponto.
+
 ## 2026-12-13 (reteste da 7a rodada) · Testador · BUG-L33 e BUG-L34 (8c75664; base 0273b5c)
 
 **Comando:** `flutter test --reporter failures-only` → **494 testes: 490 passaram, 0 falharam, 4 ignorados** (os mesmos de antes). Cobertura: não medida.

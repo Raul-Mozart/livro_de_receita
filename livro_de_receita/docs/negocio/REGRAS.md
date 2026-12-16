@@ -127,38 +127,30 @@ Casos de borda:
   Ex.: "Macarrão ao sugo" (macarrão, molho de tomate, sal; passo 2 "Cozinhe o macarrão por 10 minutos."): "quanto
   tempo cozinha o arroz?" → "A receita não fala de arroz. Os ingredientes são: macarrão, molho de tomate e sal."
   Nunca "No passo 2: Cozinhe o macarrão por 10 minutos.". Idem "quanto tempo cozinha o frango?".
-  Como achar o objeto: mesmo critério da pergunta "a receita leva X?" (palavra que parece alimento, até 3 palavras,
-  "molho de tomate"); só a primeira palavra conta na comparação. Palavras genéricas (nunca disparam esta resposta,
-  singular e plural): massa, carne, molho, caldo, calda, creme, recheio, cobertura, mistura, massinha, água,
-  líquido, tempero, legume, verdura, prato, comida, receita, preparo, tudo, isso, isto, ele, ela, ponto, forno,
-  panela, fogo, passo, etapa, ingrediente. Pergunta sem objeto ("quanto tempo leva?") não entra aqui.
-  Casos de borda: palavra que aparece só num passo (ex.: "água") ou só no título segue o caminho normal (RN-002 /
-  passo sem tempo); a pergunta "a receita leva arroz?" mantém a resposta atual ("Não, essa receita não leva arroz.
-  Os ingredientes são: ..."); sinônimo não reconhecido ("espaguete" numa receita que diz "macarrão") recebe "A
-  receita não fala de espaguete. Os ingredientes são: macarrão, ..." (risco aceito, BAIXO: a lista lida corrige a
-  pessoa, e citar o tempo de outro passo é proibido); mais de um alimento na fala ("o arroz e o frango"): vale o
-  primeiro (BAIXO). Fogo e temperatura de alimento que a receita não cita ("qual o fogo do arroz?"): mesma resposta,
-  se o código achar o objeto pelo mesmo caminho; se não, lacuna BAIXO até nova conferência.
-  **Ajustes aceitos na conferência de 2026-12-15 (commit 108b7b5)**, que substituem o "Como achar o objeto" acima:
-  o objeto é a primeira palavra depois de um verbo de tempo (cozinha, leva, demora, assa/asso, frita, ferve, dura,
-  gela, descansa, cresce, fermenta, refoga, grelha, doura, fica e plurais) ou depois de "tempo/fogo/temperatura" +
-  "de/do/da/dos/das", pulando artigos; a comparação com título, ingredientes e passos aceita palavra parecida (lado
-  tolerante: na dúvida, segue o caminho normal). Também nunca disparam: nomes de tipo de prato (bolo, bolinho, pão,
-  pãozinho, torta, pudim, pizza, biscoito, bolacha, cookie, assado, cuca, rocambole, brownie, muffin, quiche, empada,
-  sopa: a pessoa fala do que está fazendo, mesmo que o título não diga, BUG-M4-14); palavras que não são alimento e
-  costumam seguir o verbo (pronto, tempo, minuto, hora, dia, total, cada, geladeira, freezer, fogão, airfryer,
-  micro-ondas, grau, temperatura, certo, direito, normal, assim, inteiro, todo, fogo baixo/médio/alto/forte/fraco/
-  brando, preaquecer); verbos no infinitivo ou gerúndio. Risco aceito (BAIXO): "quanto tempo cozinha a sopa?" numa
-  receita de macarrão segue o caminho normal.
-  **Também nunca disparam (exigido, ainda não feito em 108b7b5):** (1) nome de etapa ou processo: cozimento, cocção,
-  descanso, fermentação, crescimento, fritura, fervura, espera, resfriamento, congelamento, forneamento, preparação,
-  montagem (ex.: "quanto tempo dura o cozimento do arroz?", "qual o tempo de cozimento?", "tempo de descanso?" →
-  caminho normal, nunca "A receita não fala de cozimento."); (2) utensílio: forma, assadeira, tabuleiro, frigideira,
-  travessa, refratário, tigela, pote, tampa, liquidificador, batedeira, pressão; (3) advérbio terminado em "-mente"
-  (aproximadamente, geralmente, normalmente, exatamente) e "média". Na dúvida sobre uma palavra que não é alimento,
-  não disparar (lado seguro: o pior caso do caminho normal já é proibido de citar tempo de outro passo pela P29).
-  **Objeto antes do verbo** ("quanto tempo o arroz leva?", "o arroz cozinha quanto tempo?"): mesma regra (é a forma
-  do exemplo da P29); hoje não dispara. PENDENTE de implementação.
+  **Como achar o alimento (lista fechada; decisão do analista na reconferência de 2026-12-15, commit f533588,
+  substitui o critério "palavra depois do verbo" e as listas de palavras genéricas de 108b7b5):** a resposta só
+  dispara em pergunta de tempo, fogo ou temperatura cuja fala contém, **em qualquer posição** ("quanto tempo cozinha
+  o arroz?", "quanto tempo o arroz leva?", "o arroz cozinha quanto tempo?"), uma palavra da **lista de alimentos
+  comuns** (singular ou plural, sem acentos: arroz, feijão, carnes e cortes, peixes e frutos do mar, ovo, legumes,
+  verduras, grãos, laticínios, frutas, castanhas etc.; a lista vive no código, `_commonFoods`) e **nenhum** alimento
+  da lista citado na fala aparece no título, nos ingredientes ou nos passos (comparação tolerante, palavra parecida
+  conta como presente). O {X} da resposta é o primeiro alimento ausente. Ex.: "quanto tempo dura o cozimento do
+  arroz?" no macarrão → "A receita não fala de arroz. ..."; "o arroz e o frango, quanto tempo?" numa receita de
+  frango → caminho normal (um deles está na receita).
+  A lista **não pode conter**: nomes de prato ou tipo de preparo (bolo, pão, torta, pudim, sopa, manjar, hambúrguer,
+  almôndega etc.: a pessoa fala do que está fazendo, mesmo que o título não diga, BUG-M4-14); genéricos (massa,
+  carne, molho, caldo, creme, recheio, legume, verdura etc.); palavras de uso comum fora da cozinha na fala falada
+  ("pera", de "pera aí"); termos-família que a receita costuma escrever por um nome específico (peixe → tilápia,
+  salmão; macarrão → espaguete, penne; frango → peito, coxa, sobrecoxa) a menos que o código trate a família
+  (ver pendência abaixo). Palavra fora da lista (processo: cozimento, fervura, descanso; utensílio; advérbio;
+  alimento raro) **nunca dispara** e segue o caminho normal, que já é proibido de citar o tempo de outro passo (P29).
+  Risco aceito (BAIXO): alimento fora da lista numa receita que não o cita segue o caminho normal.
+  Pergunta de presença "quanto tempo leva o X?" é pergunta de duração, não "a receita leva X?" (BUG-L59).
+  **PENDENTE DE CONFIRMAÇÃO (analista, 2026-12-15):** termos-família. Recomendação: tirar da lista peixe, macarrão,
+  marisco e porco, ou tratá-los como presentes quando a receita cita um membro da família (peixe: salmão, tilápia,
+  bacalhau, atum, sardinha, merluza, pescada, filé; macarrão: espaguete, penne, talharim, fusilli, parafuso,
+  lasanha, nhoque, massa; frango: galinha, peito, coxa, sobrecoxa, asa, filé; porco: lombo, pernil, costelinha,
+  suíno; cogumelo = champignon; mandioca = aipim = macaxeira).
 **Texto exato da fala local** (B2, 2026-12-14, ver `DECISOES.md`): "A receita não informa um tempo para o passo {N}.
 Ele diz: {texto}." e "A receita não informa o fogo para o passo {N}. Ele diz: {texto}." (+ aviso da RN-004 P15 quando
 couber). A redação é do designer-ux, que pode trocá-la sem mudar o sentido, para a família toda.

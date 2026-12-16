@@ -76,4 +76,30 @@ void main() {
   test('fogo de alimento que a receita não cita', () {
     expect(pergunta('qual o fogo do arroz?').responseText, startsWith('A receita não fala de arroz.'));
   });
+
+  // Reconferência do analista (N1..N3, 2026-12-15): lado seguro
+  test('N2: "pera aí, quanto tempo falta?" não é a fruta', () {
+    expect(pergunta('pera aí, quanto tempo falta?').responseText, isNot(contains('não fala de')));
+  });
+
+  test('N1: termo-família segue o caminho normal (peixe no salmão, macarrão no penne)', () {
+    final peixe = pergunta('quanto tempo assa o peixe?',
+        titulo: 'Salmão assado', ingredientes: const ['1 posta de salmão'], passos: const ['Asse o salmão por 20 minutos.']);
+    expect(peixe.responseText, contains('20 minutos'));
+    final penne = pergunta('quanto tempo cozinha o macarrão?',
+        titulo: 'Penne', ingredientes: const ['penne'], passos: const ['Cozinhe o penne por 11 minutos.']);
+    expect(penne.responseText, contains('11 minutos'));
+  });
+
+  test('N1: frango com cortes (coxa, sobrecoxa) conta como presente', () {
+    final r = pergunta('quanto tempo asso o frango?',
+        titulo: 'Assado', ingredientes: const ['8 sobrecoxas'], passos: const ['Asse as sobrecoxas por 50 minutos.']);
+    expect(r.responseText, isNot(contains('não fala de')));
+  });
+
+  test('N3: nome de prato (manjar) segue o caminho normal', () {
+    final r = pergunta('quanto tempo gela o manjar?',
+        titulo: 'Doce de coco com ameixa', ingredientes: const ['coco', 'ameixa'], passos: const ['Leve à geladeira por 4 horas.']);
+    expect(r.responseText, isNot(contains('não fala de')));
+  });
 }

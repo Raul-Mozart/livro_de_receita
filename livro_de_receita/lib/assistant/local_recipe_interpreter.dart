@@ -1624,23 +1624,27 @@ class LocalRecipeInterpreter {
   // macarrão) não recebe o tempo de outro passo. Só dispara com palavra da
   // lista de alimentos comuns, em qualquer posição da fala (BUG-L56..L58):
   // palavra fora da lista segue o caminho normal (lado seguro).
+  // Fora da lista (revisão do analista N1..N3, 2026-12-15): termos-família que a
+  // receita escreve pelo nome específico (peixe, macarrão, porco, marisco,
+  // cogumelo, mandioca), nomes de prato (manjar, hambúrguer, almôndega) e "pera"
+  // (a fala "pera aí"). Frango/galinha contam como presentes com os cortes.
   static const Set<String> _commonFoods = {
     'arroz', 'feijao', 'frango', 'galinha', 'peru', 'pato', 'carneiro', 'cordeiro',
-    'cabrito', 'porco', 'lombo', 'pernil', 'costela', 'costelinha', 'bife', 'picanha',
+    'cabrito', 'lombo', 'pernil', 'costela', 'costelinha', 'bife', 'picanha',
     'alcatra', 'maminha', 'fraldinha', 'patinho', 'acem', 'cupim', 'linguica', 'salsicha',
-    'bacon', 'presunto', 'hamburguer', 'almondega', 'peixe', 'salmao', 'tilapia',
+    'bacon', 'presunto', 'salmao', 'tilapia',
     'bacalhau', 'atum', 'sardinha', 'merluza', 'pescada', 'camarao', 'lula', 'polvo',
-    'marisco', 'mexilhao', 'lagosta', 'caranguejo', 'siri', 'ovo', 'batata', 'mandioca',
-    'aipim', 'macaxeira', 'inhame', 'cenoura', 'beterraba', 'abobora', 'abobrinha',
+    'mexilhao', 'lagosta', 'caranguejo', 'siri', 'ovo', 'batata',
+    'inhame', 'cenoura', 'beterraba', 'abobora', 'abobrinha',
     'berinjela', 'chuchu', 'quiabo', 'jilo', 'brocolis', 'couve', 'repolho', 'espinafre',
     'alface', 'tomate', 'cebola', 'alho', 'pimentao', 'milho', 'ervilha', 'vagem',
-    'lentilha', 'grao', 'soja', 'cogumelo', 'champignon', 'macarrao', 'espaguete',
-    'quinoa', 'aveia', 'tapioca',
+    'lentilha', 'grao', 'soja', 'quinoa', 'aveia', 'tapioca',
     'queijo', 'leite', 'manteiga', 'iogurte', 'chocolate', 'acucar', 'mel',
     'banana', 'maca', 'laranja', 'limao', 'morango', 'abacaxi', 'manga', 'uva', 'coco',
-    'goiaba', 'maracuja', 'pera', 'pessego', 'ameixa', 'castanha', 'amendoim', 'nozes',
-    'manjar', 'caviar', 'tofu', 'salsao', 'aspargo', 'palmito', 'azeitona',
+    'goiaba', 'maracuja', 'pessego', 'ameixa', 'castanha', 'amendoim', 'nozes',
+    'caviar', 'tofu', 'salsao', 'aspargo', 'palmito', 'azeitona',
   };
+  static const Set<String> _chickenCuts = {'frango', 'galinha', 'coxa', 'sobrecoxa', 'peito', 'asa', 'asinha', 'coxinha'};
 
   RecipeAssistantIntent? _unknownFoodAnswer(_Utterance u) {
     final known = [
@@ -1648,7 +1652,11 @@ class LocalRecipeInterpreter {
       for (final ing in ctx.ingredients) ...RecipeLanguage.contentWords(ing),
       for (final s in _stepWords) ...s,
     ];
-    bool inRecipe(String w) => known.any((k) => RecipeLanguage.wordsMatch(w, k));
+    bool inRecipe(String w) {
+      if (known.any((k) => RecipeLanguage.wordsMatch(w, k))) return true;
+      final chicken = RecipeLanguage.singular(w) == 'frango' || RecipeLanguage.singular(w) == 'galinha';
+      return chicken && known.any((k) => _chickenCuts.contains(RecipeLanguage.singular(k)));
+    }
     String? absent;
     for (final w in u.words) {
       final food = _commonFoods.contains(w) || _commonFoods.contains(RecipeLanguage.singular(w));

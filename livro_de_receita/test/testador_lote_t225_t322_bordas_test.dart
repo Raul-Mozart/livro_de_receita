@@ -54,6 +54,12 @@ void main() {
       expect(total('Asse por 20 a 30 minutos.'), contains('40 minutos'));
     });
 
+    test('faixa invertida "1h30 a 1h" vale a maior ponta', () {
+      final r = total('Asse por 1h30 a 1h.');
+      expect(r, contains('1 hora e 40 minutos'));
+      expect(r, isNot(contains('2 horas')));
+    });
+
     test('BUG-L50: "1h a 1h30" é uma faixa só', () {
       expect(total('Asse por 1h a 1h30.'), contains('1 hora e 40 minutos'));
     });
