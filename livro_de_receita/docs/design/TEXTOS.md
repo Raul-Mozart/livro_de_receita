@@ -93,8 +93,18 @@
 | Passo sem fogo | A receita não informa o fogo para o passo {N}. Ele diz: {texto}. |
 | Passo sem tempo | A receita não informa um tempo para o passo {N}. Ele diz: {texto}. |
 | Preaquecer sem tempo | A receita não informa um tempo para preaquecer o forno. Ela só pede o forno já quente no passo {N}. |
-- Família "A receita não informa..." decidida pelo analista (B2, 2026-12-14, `docs/negocio/DECISOES.md`): mesma redação da RN-003 e do prompt da IA; mudar a redação = mudar a família toda.
 | Anterior no passo 1 | Você está no primeiro passo, não tem passo antes dele. Quer que eu repita o passo 1? |
 | Ler passo | O passo {N} é: {texto} |
 | Aviso de cozimento (ave, carne moída, porco) | Antes de servir, corte um pedaço: por dentro não pode ficar rosado e o caldo deve sair claro. |
+| Dica final, receita sem passos e com ingredientes (L5) | Posso dizer os ingredientes e as quantidades. Esta receita não tem modo de preparo cadastrado. |
+| Dica final, receita sem passos e sem ingredientes (L5) | Esta receita ainda não tem ingredientes nem modo de preparo. Edite a receita para eu poder ajudar. |
+- Família "A receita não informa..." decidida pelo analista (B2, 2026-12-14, `docs/negocio/DECISOES.md`): mesma redação da RN-003 e do prompt da IA; mudar a redação = mudar a família toda.
 - `{texto}` sem ponto final duplicado (se o passo já termina em ".", "!" ou "?", não acrescentar ".").
+- Sem IA (RN-027, P29): nenhuma fala promete "o que quiser" ou conhecimento fora da receita; a dica diz o que o assistente faz com o que está cadastrado (L5, 2026-12-14).
+
+### Tempos falados (P28 · 2026-12-14)
+- Por extenso, nunca "1:30" na fala: TTS pt-BR tende a ler "1:30" como horário ("uma e trinta").
+- Singular e plural: "1 minuto", "1 segundo", "1 hora"; zero omitido ("0:45" = "45 segundos"; "2:00" = "2 minutos").
+- Minutos e segundos unidos por "e": "1 minuto e 30 segundos". Horas e minutos idem: "1 hora e 30 minutos".
+- Somas ("cerca de..."): abaixo de 10 minutos, manter os segundos ("cerca de 2 minutos e 45 segundos"); a partir de 10 minutos, arredondar ao minuto.
+- Texto do passo lido em voz alta passa pela mesma conversão (micro-ondas "1:30" = minutos e segundos; fora dele, horas e minutos); a tela mostra o texto original.

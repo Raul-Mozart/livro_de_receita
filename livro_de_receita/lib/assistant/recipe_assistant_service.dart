@@ -109,7 +109,9 @@ class RecipeAssistantService {
   }
 
   /// Token que identifica o app para o backend (cabeçalho x-assistant-token).
+  /// Sem a IA ligada não devolve token (M-01 da revisão RN-027).
   static String resolveAppToken() {
+    if (!aiEnabled) return '';
     return _readEnv('ASSISTANT_APP_TOKEN').trim();
   }
 

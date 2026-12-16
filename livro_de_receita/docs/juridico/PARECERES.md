@@ -4,7 +4,40 @@ Não sou advogado; estes pareceres orientam a conformidade e não substituem um 
 
 ---
 
+## 2026-12-14 (tarde) · T-333: documentos jurídicos para o lançamento sem IA (RN-027, opção d)
+
+**Pergunta.** Com o lançamento só com o interpretador local, o que muda na Política, no checklist, no formulário de
+Segurança dos dados e nos questionários de IA da Play? A Política cobre o reconhecimento de fala do aparelho?
+
+**Resposta curta.** A opção (d) tira **todos** os bloqueios ligados à IA (relato no app, idade 18+ do Gemini, backend
+para o revisor, plano do Gemini, aviso de IA). Condição: o AAB de lançamento sem `ASSISTANT_AI_ENABLED=true` (a trava
+está no código e o `app.env` saiu do APK). A Política foi reescrita sem Gemini, relatos, OpenAI e IP do backend; os
+trechos ficaram em `POLITICA-PRIVACIDADE-PLANO-PAGO-IA.md` (não vigente). O reconhecimento de fala **não estava bem
+coberto**: a Política dizia só "normalmente do Google"; agora diz que o serviço de voz do aparelho pode enviar o áudio
+aos servidores do fornecedor, sob a política dele (a documentação do Android diz que ele "provavelmente" faz isso), e
+que o app não grava nem guarda áudio nem texto. O lançamento continua **NÃO APTO** por itens sem relação com IA:
+página web de exclusão (J-02), Política publicada com link no app (J-04), responsável e e-mail (J-05), formulário
+preenchido (J-15).
+
+### O que fazer agora
+1. Dono: nome do responsável (e CNPJ, se MEI) e e-mail de contato (J-05); autorizar o deploy da página de exclusão
+   (J-02, ADR-001).
+2. Dev: link da Política na tela de login/cadastro e no menu (J-04).
+
+### O que fazer antes de lançar
+Publicar a Política (URL pública); preencher a Segurança dos dados pelo quadro do `CHECKLIST.md` (sem "texto enviado
+à IA"; áudio: não coletado pelo app, com a alternativa conservadora anotada); ficha sem citar IA nem plano pago e
+"não" na pergunta sobre IA generativa (J-23); AAB sem `ASSISTANT_AI_ENABLED` (J-24); revisão completa (licenças,
+imagens, idade/ECA Digital J-25, acessibilidade).
+
+### O que monitorar
+Se a Play passar a tratar o reconhecimento de voz do sistema na Segurança dos dados; redação das perguntas de IA na
+Console; qualquer build com a IA ligada exige reativar D9-D13, a Política do plano pago e o `AVALIACAO-T200-IA.md`.
+
+---
+
 ## 2026-12-14 · T-200: conteúdo gerado por IA no assistente (Gemini) antes da Play
+> Atualização (tarde): o dono adotou a opção (d). Os bloqueios abaixo valem só para o plano pago futuro.
 
 **Pergunta.** O que a Play, os termos da API Gemini, a LGPD e o CDC exigem do assistente com IA, o que bloqueia a
 publicação e quais textos usar. Detalhe, opções de idade e textos T1-T6: `AVALIACAO-T200-IA.md`.

@@ -12,8 +12,9 @@ receita aberta: ingredientes, quantidades, passos, tempo, temperatura e andament
    passos, negações, perguntas de quantidade, tempo e temperatura, e usa o contexto da conversa.
    Todas as alternativas do reconhecimento de voz são consideradas.
 3. Falas bem entendidas localmente respondem na hora. Perguntas abertas (substituições, técnicas,
-   frases confusas) e perguntas de tempo ou temperatura que a receita não informa vão para o
-   **backend de IA**, se estiver configurado (confiança local abaixo de 0,75; RN-006).
+   frases confusas) e perguntas de tempo ou temperatura que a receita não informa vão para a IA do
+   backend **só no plano pago** (build com `ASSISTANT_AI_ENABLED=true`, confiança local abaixo de 0,75;
+   RN-006, RN-027). No lançamento a resposta local é a final ("A receita não informa...").
 4. Sem backend, ou com ele fora do ar, o app continua funcionando só com o interpretador local.
 
 A tela aplica o resultado: marca/desmarca ingredientes e passos, muda o passo atual e fala a resposta.

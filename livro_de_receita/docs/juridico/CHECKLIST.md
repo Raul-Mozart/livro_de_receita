@@ -1,42 +1,72 @@
 # Checklist jurídico — Livro de Receitas
 
-Atualizado em 2026-12-14 (escopo: exclusão de conta, exportação, Política de Privacidade, assistente com IA / T-200).
-Base legal e políticas consultadas em 2026-12-13 e 2026-12-14. Não sou advogado. Itens não analisados nesta rodada: no fim.
-Detalhe da IA (T-200), opções de idade e textos: `AVALIACAO-T200-IA.md` (IDs IA-01 a IA-14).
-Legenda: ✅ ok · ⚠️ atenção · ❌ risco. "Bloqueia" = bloqueia a publicação na Google Play.
+Atualizado em 2026-12-14 (tarde): **versão de lançamento sem IA na nuvem** (RN-027, decisão do dono, opção (d) da
+IA-06). Escopo: exclusão de conta, exportação, Política de Privacidade, assistente de voz, IA (T-200).
+Base legal e políticas consultadas em 2026-12-13 e 2026-12-14. Não sou advogado. Itens não analisados: no fim.
+Detalhe da IA (plano pago futuro), opções de idade e textos: `AVALIACAO-T200-IA.md` (IA-01 a IA-14).
+Legenda: ✅ ok · ⚠️ atenção · ❌ risco · ➖ não se aplica no lançamento (opção d). "Bloqueia" = bloqueia a publicação
+na Google Play.
 
-**Veredito desta rodada: NÃO APTO** (esperado: exclusão de conta, página web e Política ainda não existem).
+**Veredito desta rodada: NÃO APTO**, mas **sem bloqueio ligado à IA**. A parte de IA está resolvida pela opção (d)
+desde que o build de lançamento não ligue `ASSISTANT_AI_ENABLED` (J-24). Bloqueiam: J-02 (página web de exclusão),
+J-04 (Política publicada + link no app), J-05 (responsável e e-mail) e J-15 (formulário preenchido), além da revisão
+completa pré-Play (passo 8).
 
 | ID | Item | Situação | Fundamento | Evidência | Ação | Bloqueia |
 |---|---|---|---|---|---|---|
-| J-01 | Exclusão de conta **pelo app** | ❌ desenho ✅, código pendente | Google Play, exclusão de conta [1]; LGPD art. 18, VI [3] | RN-025 / P1; menu da tela inicial ao lado de "Sair" | Implementar RN-025. Desenho conforme: caminho visível, apaga conta **e** dados (desativar/"congelar" não vale [2]), ordem receitas → conta → aparelho | sim |
-| J-02 | Exclusão **por link na web** | ❌ não existe | Play [1]: link funcional, nome do app/desenvolvedor igual ao da ficha, passos em destaque, pedido sem reinstalar o app; link também no formulário de Segurança dos dados | RN-025, caso de borda "página web" | Arquiteto escolhe o formato (A: página com login que apaga na hora; B: página com instruções + pedido por e-mail, prazo de até 15 dias). Textos prontos em `PARECERES.md` | sim |
-| J-03 | Retenção depois da exclusão informada | ⚠️ | Play [1][2]: informar retenção (segurança, fraude, obrigação legal); LGPD art. 16 [3] | `DADOS-PESSOAIS.md` D1-D4, D9, D12 | Política e página web dizem: backups do Firebase até 180 dias; IP de login algumas semanas; conteúdo já enviado ao Gemini gratuito fica com o Google; registro mínimo do pedido | sim (vai na Política) |
-| J-04 | Política de Privacidade publicada (URL na Play Console **e** link/texto dentro do app) | ❌ não existe | Play, Dados do usuário [2]; LGPD art. 9º [3] | nenhum link no app (`lib/`) | Publicar `POLITICA-PRIVACIDADE.md` (rascunho criado) numa URL pública; link na tela de login/cadastro e no menu | sim |
-| J-05 | Identificação do controlador e canal do titular | ❌ | LGPD art. 9º, III e IV; Res. CD/ANPD 2/2022 art. 11, §1º (sem encarregado, mas com canal) [4]; Play [2] (contato de privacidade) | — | Definir nome do responsável (e CNPJ, se MEI) e um e-mail de contato dedicado; preencher na Política | sim |
-| J-06 | Prazo de resposta aos pedidos | ⚠️ | LGPD art. 19, II: 15 dias para declaração completa [3]; pequeno porte: prazo em dobro (Res. 2/2022 art. 14) [4]; regulamento de direitos dos titulares da ANPD ainda não publicado (INCERTO: verificar) [5] | RN-026 sem prazo | Prometer **até 15 dias** (não usar o dobro: é simples cumprir e evita discussão). Confirmação de recebimento no mesmo dia útil, se possível | não |
-| J-07 | Exportação por e-mail (P13) | ✅ desenho / ⚠️ procedimento | LGPD art. 18, II e V; art. 19, §2º, I e §3º (formato que permita reutilizar) [3] | RN-026 | Gerar JSON (reutilizável) + texto legível; enviar só ao e-mail da conta; não confirmar a existência de conta a terceiros. Falta o **procedimento técnico** para gerar a cópia em até 15 dias (encaminhado) | não (ter pronto antes do 1º pedido) |
-| J-08 | Outros aparelhos após a exclusão (P24) | ✅ | LGPD art. 15-16 [3] | DECISOES pergunta 24, opção (a) | Coerente. Definir se fotos/rascunho/progresso do outro aparelho também são apagados (analista) | não |
-| J-09 | API Gemini: público menor de 18 anos | ❌ | Termos da API Gemini [6]: proibido usar em app "direcionado ou com probabilidade de ser acessado" por menores de 18 | app de receitas sem idade mínima; cadastro livre | Dono decide entre (a) app 18+, (b) outro provedor/contrato, (c) IA só para quem confirmou 18+, (d) lançar sem IA (detalhe em `AVALIACAO-T200-IA.md`, IA-06). ECA Digital em vigor desde 17/03/2026 (IA-14) | sim |
-| J-10 | Política de Conteúdo gerado por IA da Play | ❌ relato não existe | Play: apps de IA generativa precisam de relato **dentro do app**, sem sair dele [7][8]. Escopo INCERTO; tratar como dentro | nenhum "Relatar" em `lib/` (2026-12-14) | "Relatar resposta" no menu do assistente, enviado pelo próprio app (abrir app de e-mail não atende). Textos: IA-02/T2 | sim (com IA ligada) |
-| J-11 | Gemini **gratuito** usa o conteúdo | ⚠️ | Termos Gemini [6]: no gratuito o Google usa entradas e saídas para melhorar produtos, com revisão humana, e pede para não enviar dado pessoal; LGPD art. 9º, V | `config.js`, `providers.js` | Preferível plano pago (sem uso para treino). Se ficar no gratuito: dizer na Política e no aviso do assistente; nunca enviar e-mail/UID ao Gemini | sim (divulgação); plano pago: não |
-| J-12 | Transferência internacional | ⚠️ | LGPD art. 33 [3]; cláusulas-padrão da ANPD (Res. CD/ANPD 19/2024, INCERTO: conferir número) | Auth só EUA; Gemini EUA/global | Aceitar os Termos de Tratamento de Dados no console do Firebase; Política informa os países. Garantia formal para Firebase/Gemini: INCERTO, conferir | não |
-| J-13 | Agente de pequeno porte (simplificações) | ✅ | Res. CD/ANPD 2/2022 arts. 2º-4º e 11 [4] | sem larga escala, sem dado sensível | Dispensa de encarregado; canal obrigatório (J-05). Rever se crescer muito ou se houver público infantil | não |
-| J-14 | Aviso de IA e segurança alimentar (T-200, RN-004) | ⚠️ regras ✅, aviso pendente | CDC art. 6º, III; art. 9º (informar risco à saúde); art. 14; art. 51, I (cláusula que exonera é nula) [9]; Termos Gemini: não usar para aconselhamento médico [6] | RN-003, RN-004 (pós-filtro `foodSafety.js`), P3, P15; nenhum aviso em `lib/` (2026-12-14) | RN-004 está alinhada. Falta: aviso na 1ª ativação do assistente + seção nos Termos/Política (textos T1, T3, T4 em `AVALIACAO-T200-IA.md`). O aviso informa; não isenta de responsabilidade | sim (baixo custo, tema de saúde) |
-| J-15 | Formulário de Segurança dos dados (Play) | ⚠️ | Play [1][2] | `DADOS-PESSOAIS.md` | Declarar: e-mail, IDs, conteúdo do usuário (receitas), texto enviado à IA; criptografia em trânsito; exclusão disponível + link web. Conferência técnica: revisor-seguranca | sim |
-| J-16 | Guarda de registros de acesso (Marco Civil art. 15) | ⚠️ | Obriga provedor **pessoa jurídica** com atividade organizada, profissional e com fins econômicos [10] | dono pessoa natural, app gratuito | Hoje provavelmente não obriga (INCERTO para MEI ou se monetizar: advogado). Não guardar IP no backend além da janela do limite | não |
-| J-17 | Dados locais compartilhados entre contas no mesmo aparelho | ⚠️ | LGPD art. 6º, VII (segurança) e art. 46 | pergunta 21 | Recomendo a opção (a) (por conta): rascunho de uma conta não aparece em outra e a exclusão fica completa | não |
-| J-18 | Provedor de IA reserva (OpenAI) no código | ⚠️ | LGPD art. 9º, V | `providers.js` | Se ficar ativo em produção, entra na Política; senão, desligar | não |
-| J-19 | Filtros de segurança do Gemini | ⚠️ | Termos Gemini: desenvolvedor define as configurações de segurança [6]; padrão Off nos modelos 2.5+ (aistudio.google.com/docs/safety-settings, 2026-12-14) | `providers.js` sem `safetySettings` | Definir filtros explícitos + bateria adversarial documentada (IA-03) | não (antes de lançar) |
-| J-20 | Revisor da Play consegue usar a IA | ⚠️ | Blog Android Developers, ago/2026: contas de teste com acesso completo à IA | backend só no PC do dono (`ARQUITETURA.md`) | Backend hospedado com HTTPS + conta de teste em "Acesso ao app" (IA-04) | sim, se lançar com IA |
-| J-21 | Termos de Uso | ⚠️ não existem | CDC art. 6º, III; art. 54, §4º [9] | — | Termos curtos com seção de IA (T4) e idade, se (a)/(c) | não (sim se (a)/(c)) |
+| J-01 | Exclusão de conta **pelo app** | ⚠️ implementada, conferir | Google Play, exclusão de conta [1]; LGPD art. 18, VI [3] | `lib/pages/excluir_conta_page.dart`, `lib/data/exclusao_conta.dart`, item "Excluir conta" em `lib/widgets/appbar_customizado.dart` (2026-12-14) | Conferir na revisão completa: caminho visível, apaga conta **e** dados (desativar não vale [2]), ordem receitas → conta → aparelho (RN-025) | sim, até conferir |
+| J-02 | Exclusão **por link na web** | ❌ não publicada | Play [1]: link funcional, nome do app/desenvolvedor igual ao da ficha, passos em destaque, pedido sem reinstalar o app; link também no formulário de Segurança dos dados | `docs/arquitetura/ADR-001-pagina-web-exclusao-conta.md` (status: proposto) | Dono autoriza o deploy do Hosting; textos em `PARECERES.md` (2026-12-13) | sim |
+| J-03 | Retenção depois da exclusão informada | ⚠️ texto pronto | Play [1][2]; LGPD art. 16 [3] | `DADOS-PESSOAIS.md` D1-D7, D12; Política item 6 | Política e página web dizem: backups do Firebase até 180 dias; IP de login algumas semanas; registro mínimo do pedido. (Retenção do Gemini saiu: ➖ no lançamento) | sim (vai na Política) |
+| J-04 | Política de Privacidade publicada (URL na Play Console **e** link/texto dentro do app) | ❌ não publicada | Play, Dados do usuário [2]; LGPD art. 9º [3] | nenhum link no app (grep `lib/` 2026-12-14) | Publicar `POLITICA-PRIVACIDADE.md` (versão de lançamento, 2026-12-14) numa URL pública; link na tela de login/cadastro e no menu | sim |
+| J-05 | Identificação do controlador e canal do titular | ❌ | LGPD art. 9º, III e IV; Res. CD/ANPD 2/2022 art. 11, §1º [4]; Play [2] | — | Definir nome do responsável (e CNPJ, se MEI) e um e-mail de contato dedicado; preencher na Política | sim |
+| J-06 | Prazo de resposta aos pedidos | ⚠️ | LGPD art. 19, II [3]; Res. 2/2022 art. 14 [4]; regulamento de direitos dos titulares da ANPD: INCERTO, verificar [5] | RN-026 | Prometer **até 15 dias** | não |
+| J-07 | Exportação por e-mail (P13) | ✅ desenho / ⚠️ procedimento | LGPD art. 18, II e V; art. 19, §2º, I e §3º [3] | RN-026 | JSON + texto legível; só ao e-mail da conta. Falta o procedimento técnico (encaminhado) | não (ter pronto antes do 1º pedido) |
+| J-08 | Outros aparelhos após a exclusão (P24) | ✅ | LGPD art. 15-16 [3] | DECISOES P24 (a) | Coerente | não |
+| J-09 | API Gemini: público menor de 18 anos | ➖ | Termos da API Gemini [6] | IA desligada no lançamento (RN-027) | Volta como PP-06 na descoberta do plano pago | não (lançamento) |
+| J-10 | Política de Conteúdo gerado por IA da Play (relato no app) | ➖ | Play [7][8] | o build de lançamento não gera conteúdo com IA | Volta no plano pago (IA-02, T2) | não (lançamento) |
+| J-11 | Gemini **gratuito** usa o conteúdo | ➖ | Termos Gemini [6] | IA desligada | Decidir o plano do Gemini na descoberta do plano pago (IA-07) | não (lançamento) |
+| J-12 | Transferência internacional | ⚠️ | LGPD art. 33 [3]; cláusulas-padrão da ANPD (Res. CD/ANPD 19/2024, INCERTO: conferir número) | Firebase Auth só EUA; Gemini ➖ | Aceitar os Termos de Tratamento de Dados no console do Firebase; Política informa os países | não |
+| J-13 | Agente de pequeno porte (simplificações) | ✅ | Res. CD/ANPD 2/2022 arts. 2º-4º e 11 [4] | sem larga escala, sem dado sensível | Dispensa de encarregado; canal obrigatório (J-05) | não |
+| J-14 | Aviso de IA e segurança alimentar | ➖ parte IA / ✅ modo local | CDC art. 6º, III; art. 9º; art. 14; art. 51, I [9] | sem IA, o assistente só repete a receita ou diz "a receita não informa" (RN-003 partes 1-2); recusas locais e aviso P15 (RN-004) seguem valendo | Aviso T1 só volta com o plano pago. No lançamento, nada a acrescentar | não |
+| J-15 | Formulário de Segurança dos dados (Play) | ⚠️ conteúdo definido, não preenchido | Play [1][2][11]; Firebase [12] | `DADOS-PESSOAIS.md` | Preencher conforme o quadro "Segurança dos dados (lançamento)" abaixo. Conferência técnica: revisor-seguranca | sim |
+| J-16 | Guarda de registros de acesso (Marco Civil art. 15) | ⚠️ | Obriga provedor **pessoa jurídica** com fins econômicos [10] | dono pessoa natural, app gratuito, sem backend no lançamento | Hoje provavelmente não obriga (INCERTO para MEI ou se monetizar: advogado) | não |
+| J-17 | Dados locais compartilhados entre contas no mesmo aparelho | ⚠️ | LGPD art. 6º, VII e art. 46 | pergunta 21 | Opção (a) (por conta) recomendada | não |
+| J-18 | Provedor de IA reserva (OpenAI) no código | ➖ | LGPD art. 9º, V | `backend/` não é hospedado nem chamado no lançamento | Decidir no plano pago | não (lançamento) |
+| J-19 | Filtros de segurança do Gemini | ➖ | Termos Gemini [6] | IA desligada | Fazer antes de ligar o plano pago (IA-03) | não (lançamento) |
+| J-20 | Revisor da Play consegue usar a IA | ➖ | Blog Android Developers, ago/2026 | não há IA no build | Plano pago: conta de teste com acesso total (IA-04) | não (lançamento) |
+| J-21 | Termos de Uso | ⚠️ não existem | CDC art. 6º, III; art. 54, §4º [9] | — | Recomendado, sem urgência: sem IA e sem cobrança, a Política basta para a Play. Passam a ser necessários com o plano pago (assinatura, IA, T4) | não |
+| J-22 | Reconhecimento de fala do sistema (speech_to_text) coberto na Política | ✅ (rascunho) | LGPD art. 9º, I, V e VII [3]; Android: o serviço padrão "provavelmente envia o áudio a servidores remotos" [13] | `recipe_details_page.dart` l. 672-679 (sem `onDevice`); Política item 2 reescrito em 2026-12-14 | Política diz: microfone só com o assistente ligado; serviço de voz do aparelho (em geral Google) pode processar no aparelho ou nos servidores dele, sob a política do fornecedor; app não grava nem guarda áudio nem texto | não |
+| J-23 | Ficha da Play e questionários sobre IA | ⚠️ a preencher | CDC art. 37 (publicidade enganosa) [9]; Play, metadados e política de IA [7][8] | build sem IA generativa; interpretador local por regras | Ficha sem "IA", "inteligência artificial", "Gemini" nem plano pago (o T6 não é usado). Onde a Console perguntar se o app gera conteúdo com IA generativa: **não**. Redação atual da pergunta: INCERTO, conferir na própria Console. "Compras no app": não. Anúncios: não | não (vira sim se a ficha prometer IA) |
+| J-24 | Trava da IA no build de lançamento | ✅ código / ⚠️ build | RN-027; coerência entre Política, formulário e app (Play [2]) | `recipe_assistant_service.dart` l. 80-109 e 218-219 (`ASSISTANT_AI_ENABLED`, padrão desligado); `assets/config/` e `flutter_dotenv` removidos | Gerar o AAB **sem** `--dart-define=ASSISTANT_AI_ENABLED=true`. Se o build ligar a IA, Política e formulário ficam falsos e voltam J-09, J-10, J-20 | sim, se o build ligar a IA |
+| J-25 | Idade mínima, público-alvo e ECA Digital | ⚠️ não analisado | LGPD art. 14 [3]; ECA Digital (Lei 15.211/2025, em vigor desde 17/03/2026; INCERTO: conferir texto e Decreto 12.880/2026) | cadastro livre, sem idade | Sem IA, a idade 18+ do Gemini deixa de existir. Definir na revisão completa: público-alvo na Play Console e texto do item 9 da Política | a decidir na revisão completa |
+
+## Segurança dos dados (lançamento) — proposta para a Play Console
+Base: código em 2026-12-14 (lockfile: `firebase_auth`, `cloud_firestore`, `firebase_core`, `speech_to_text`,
+`flutter_tts`; sem analytics, crash, anúncios, `firebase_installations` nem `flutter_dotenv`). Conferência técnica do
+revisor-seguranca antes de enviar.
+
+| Tipo de dado (categoria da Play) | Coletado | Compartilhado | Obrigatório | Finalidade | Origem |
+|---|---|---|---|---|---|
+| Informações pessoais > Endereço de e-mail | sim | não | sim | Funcionalidade do app; Gerenciamento da conta | D1 |
+| Informações pessoais > IDs do usuário (UID do Firebase) | sim | não | sim | Funcionalidade do app; Gerenciamento da conta | D3 |
+| Atividade no app > Outros conteúdos gerados pelo usuário (receitas) | sim | não | sim | Funcionalidade do app | D5 |
+| IP e user agent no login (Firebase Auth, segurança) | INCERTO: a Play não tem categoria "endereço IP"; o Firebase deixa a decisão ao desenvolvedor [12]. Conservador: "IDs de dispositivo ou outros IDs" com finalidade "Prevenção de fraudes, segurança e conformidade" | não | sim | segurança | D4 |
+| Fotos, rascunho, unidades, progresso | **não** (ficam só no aparelho; processamento local não se declara [11]) | — | — | — | D6, D7 |
+| Áudio / gravações de voz | **não**, pelo app: o app não transmite o áudio; quem pode enviar é o serviço de voz do sistema [13], como no teclado por voz. INCERTO (a Play não trata o caso [11]). Alternativa conservadora: "Gravações de voz ou som", coletado, processado de forma efêmera, opcional, Funcionalidade do app | não | — | — | D8 |
+| Texto enviado à IA, relatos, IP no backend | **não** (➖ no lançamento) | — | — | — | D9-D11, D13 |
+
+Outras respostas: dados criptografados em trânsito: **sim**; o usuário pode pedir exclusão: **sim** (no app + URL da
+página web, J-02); compartilhamento com terceiros: **nenhum** (o Google/Firebase é prestador de serviço); URL da
+Política: a publicada (J-04).
+O que muda em relação à versão anterior deste checklist: **sai** "texto enviado à IA" (e relatos e IP do backend);
+**entra** a decisão explícita sobre áudio do reconhecimento de voz e sobre o IP do login.
 
 ## Não analisado nesta rodada (revisão completa antes de publicar)
 Licenças open source (lockfile, `third_party/speech_to_text`), origem e licença das 13 imagens prontas e do ícone,
-Termos de Uso completos, ECA Digital (Lei 15.211/2025) e idade mínima além da J-09, acessibilidade (LBI art. 63),
-MEI/ocupação (se houver monetização), formulário de Segurança dos dados completo.
+ECA Digital e idade (J-25), acessibilidade (LBI art. 63), MEI/ocupação (só se monetizar), conferência funcional da
+exclusão no app (J-01).
 
-## Fontes (consultadas em 2026-12-13)
+## Fontes (consultadas em 2026-12-13; [11]-[13] em 2026-12-14)
 1. Google Play, requisitos de exclusão de conta: https://support.google.com/googleplay/android-developer/answer/13327111
 2. Google Play, política de Dados do usuário: https://support.google.com/googleplay/android-developer/answer/10144311
 3. LGPD (Lei 13.709/2018): https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm
@@ -47,3 +77,6 @@ MEI/ocupação (se houver monetização), formulário de Segurança dos dados co
 8. Google Play, entendendo a política de IA (escopo): https://support.google.com/googleplay/android-developer/answer/14094294
 9. CDC (Lei 8.078/1990): https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm
 10. Marco Civil (Lei 12.965/2014): https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l12965.htm
+11. Google Play, seção Segurança dos dados ("coletar" = transmitir do app para fora do aparelho; processamento só local não se declara; categoria "Gravações de voz ou som"): https://support.google.com/googleplay/android-developer/answer/10787469
+12. Firebase, divulgação de dados para a Play (Auth: IP e user agent; Firestore: user agent): https://firebase.google.com/docs/android/play-data-disclosure
+13. Android, `SpeechRecognizer`: https://developer.android.com/reference/android/speech/SpeechRecognizer

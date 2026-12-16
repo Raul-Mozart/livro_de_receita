@@ -1,9 +1,11 @@
-RASCUNHO · 2026-12-14 · base legal consultada em 2026-12-13 e 2026-12-14
+RASCUNHO · 2026-12-14 (versão de lançamento, sem IA na nuvem: RN-027) · base legal consultada em 2026-12-13 e 2026-12-14
 
 > Notas para o dono (apagar antes de publicar): preencher tudo entre [colchetes]; publicar numa URL pública e colocar
-> o link na Play Console e dentro do app (tela de login/cadastro e menu). Coerente com `DADOS-PESSOAIS.md`: se o app
-> passar a coletar outro dado, a Política muda junto. Trechos marcados [SE ...] dependem de decisões abertas
-> (CHECKLIST J-02, J-09, J-11, J-18). Não substitui revisão de um advogado.
+> o link na Play Console e dentro do app (tela de login/cadastro e menu). Coerente com `DADOS-PESSOAIS.md` (D1-D8, D12;
+> D9-D11 e D13 inativos no lançamento). Se o app passar a coletar outro dado, a Política muda junto **antes** da
+> versão que coleta. As partes do assistente com IA (Gemini, relatos, limite de uso no servidor) estão guardadas em
+> `POLITICA-PRIVACIDADE-PLANO-PAGO-IA.md` (NÃO VIGENTE) e só entram quando o plano pago existir.
+> Trecho [SE ...] depende de decisão aberta (item 9: CHECKLIST J-25). Não substitui revisão de um advogado.
 
 # Política de Privacidade — Livro de Receitas
 
@@ -30,54 +32,45 @@ o app funcionar sem internet.
 **Só no seu celular (não enviamos para a nuvem):** as fotos das receitas, o rascunho de receita nova, as unidades de
 medida que você salvou e o progresso do preparo.
 
-**Assistente de voz.** O app pede acesso ao microfone só para o assistente. Quem transforma a sua fala em texto é o
-serviço de reconhecimento de voz do seu celular (normalmente do Google); o app não grava nem guarda o áudio.
-Quando o assistente precisa de inteligência artificial, enviamos ao nosso servidor e ao serviço de IA do Google
-(Gemini): o texto do que você falou, as últimas falas da conversa e a receita aberta (nome, categoria, ingredientes,
-passos e em que passo você está). **Não enviamos seu e-mail nem seu nome à IA.** Nosso servidor não guarda essas
-conversas. Para controlar o limite de uso, o servidor usa por até 24 horas o endereço de internet (IP) do aparelho
-[SE P14 implementada: e um identificador da sua conta].
-[SE Gemini gratuito:] O Google pode guardar e usar esse conteúdo para melhorar os serviços dele, inclusive com
-leitura por pessoas da equipe do Google. Por isso, **não fale dados pessoais para o assistente** (como nomes,
-endereços ou documentos).
-[SE Gemini pago:] O Google não usa esse conteúdo para treinar a IA; guarda por tempo limitado só para evitar abusos e
-cumprir a lei.
-As respostas que vêm da inteligência artificial são criadas automaticamente e podem conter erros. Elas não usam
-seus dados para tomar decisões sobre você.
-[SE opção de idade (a) ou (c), CHECKLIST J-09:] O assistente com IA é só para maiores de 18 anos, por exigência do
-serviço de IA do Google.
+**Assistente de voz.** O assistente entende os seus comandos e responde **no próprio celular**: o app não envia a sua
+fala nem a receita para os nossos servidores nem para serviços de inteligência artificial.
+- O app pede acesso ao **microfone** só para o assistente, e só escuta quando você o liga.
+- Quem transforma a sua fala em texto é o **serviço de reconhecimento de voz do seu celular** (em geral, o do Google;
+  em alguns aparelhos, o do fabricante). Dependendo do aparelho e das configurações, esse serviço pode processar o
+  áudio no próprio celular ou enviá-lo aos servidores do fornecedor dele, que segue a própria política de privacidade
+  (no caso do Google: https://policies.google.com/privacy). Você pode ver ou trocar esse serviço nas configurações do
+  Android.
+- O app recebe só o texto reconhecido, usa na hora para responder e **não grava nem guarda** o áudio nem o texto da
+  sua fala.
+- As respostas são lidas em voz alta pelo serviço de leitura de texto (voz) do seu celular.
 
-**Relatos de respostas.** Se você usar "Relatar resposta", recebemos a sua pergunta, a resposta do assistente, o
-motivo escolhido, o comentário (se escrever) e a data, sem o seu e-mail. Usamos só para corrigir e melhorar o
-assistente e apagamos em até 90 dias depois de analisar. [Onde fica: preencher com o provedor escolhido.]
-
-Não usamos anúncios, não fazemos rastreamento para publicidade e não vendemos dados.
+Não usamos anúncios, não usamos ferramentas de análise de uso, não fazemos rastreamento para publicidade e não
+vendemos dados.
 
 ## 3. Por que podemos usar esses dados (bases legais)
 - Conta, receitas e assistente: para prestar o serviço que você pediu ao usar o app (LGPD, art. 7º, V).
-- Registro de IP e limite de uso: segurança e prevenção de abuso (legítimo interesse, art. 7º, IX).
-- Relatos de respostas do assistente: corrigir e melhorar as respostas da IA (legítimo interesse, art. 7º, IX).
+- Registro de IP no login: segurança e prevenção de abuso (legítimo interesse, art. 7º, IX).
 - Registro dos seus pedidos de direitos: para cumprir a lei e comprovar o atendimento (art. 7º, II).
 
 ## 4. Com quem compartilhamos
 - **Google (Firebase)**: login e guarda das receitas, como prestador de serviço.
-- **Google (Gemini)**: respostas do assistente com IA (ver item 2).
-- **[Provedor de hospedagem do servidor do assistente, país]**.
-- [SE OpenAI ativo: OpenAI, serviço de IA reserva, EUA.]
+- **[Provedor do seu e-mail de contato]**: só quando você nos escreve para pedir seus direitos.
 - Autoridades, só quando a lei ou uma ordem judicial exigir.
 
+O serviço de reconhecimento de voz do seu celular (item 2) não é contratado por nós: ele faz parte do seu aparelho e
+segue as regras do fornecedor dele.
+
 ## 5. Dados fora do Brasil
-O login do Firebase funciona em servidores nos Estados Unidos, e o serviço de IA pode processar dados nos Estados
-Unidos ou em outros países. O Google adota as cláusulas-padrão aprovadas pela Autoridade Nacional de Proteção de Dados
-(ANPD) para essas transferências. [conferir: CHECKLIST J-12]
+O login do Firebase funciona em servidores nos Estados Unidos. As receitas ficam em São Paulo, num serviço do Google
+que é global. O Google adota as cláusulas-padrão aprovadas pela Autoridade Nacional de Proteção de Dados (ANPD) para
+essas transferências. [conferir: CHECKLIST J-12]
 
 ## 6. Por quanto tempo guardamos
 - Conta e receitas: enquanto a conta existir. Receita excluída sai do app na hora e da nuvem quando houver internet.
 - Ao excluir a conta: apagamos as receitas da nuvem, a conta e os dados do app no seu celular. Outros celulares em
   que a conta estava aberta saem da conta e apagam a cópia local quando se conectarem à internet.
 - O que ainda pode ficar por um tempo, fora do nosso controle direto: cópias de segurança do Google, apagadas em até
-  180 dias; registros de IP do login, por algumas semanas; [SE Gemini gratuito: o conteúdo já enviado ao assistente
-  com IA, que segue as regras do Google].
+  180 dias; registros de IP do login, por algumas semanas.
 - Pedidos de direitos: guardamos só a data, o e-mail, o pedido e o que foi feito, por até 5 anos, para comprovar o
   atendimento.
 - Desinstalar o app apaga os dados que ficam só no celular, mas **não** apaga a conta: para isso, use "Excluir conta".
@@ -98,8 +91,9 @@ Os dados viajam criptografados (HTTPS). Cada conta só acessa as próprias recei
 um incidente de segurança que possa trazer risco a você, avisaremos você e a ANPD, como manda a lei.
 
 ## 9. Idade
-[SE decisão J-09 = 18+:] O app é destinado a maiores de 18 anos.
-[Caso contrário: texto a definir com o juridico após a análise do ECA Digital.]
+[Texto a definir na revisão completa antes da Play, com a análise do ECA Digital e o público-alvo escolhido na Play
+Console (CHECKLIST J-25). Sugestão, se o público-alvo for 13+ e o app não for direcionado a crianças: "O app não é
+feito para crianças. Se você tem menos de 18 anos, use com o conhecimento dos seus pais ou responsáveis."]
 
 ## 10. Mudanças
 Se esta política mudar, avisaremos no app antes de a mudança valer. A data da última versão fica no topo.

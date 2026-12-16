@@ -17,7 +17,7 @@ void main() {
     ));
   }
 
-  test('receita sem tempo: resposta local fica abaixo do limite (consulta a IA)', () {
+  test('receita sem tempo: resposta local fica abaixo do limite (IA só no plano pago)', () {
     final r = interpretador(const ['Ferva a água com sal.', 'Cozinhe o macarrão.', 'Misture o molho.'])
         .interpret(pergunta);
     expect(r.action, 'recipe_info');

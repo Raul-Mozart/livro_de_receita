@@ -71,6 +71,17 @@ void main() {
     expect(chamadas, 0);
   });
 
+  test('L3 gratuito abaixo do limite: fica a de maior confiança, sem chamar o backend', () async {
+    final (usada, r) = await RecipeAssistantService().interpretAlternatives(
+      transcripts: const ['blá blá xyz', 'quanto tempo leva?'],
+      context: contexto(const ['Misture tudo.']),
+    );
+    expect(r.confidence, lessThan(0.75));
+    expect(usada, 'quanto tempo leva?');
+    expect(r.responseText, contains('não informa'));
+    expect(chamadas, 0);
+  });
+
   test('plano pago (build com ASSISTANT_AI_ENABLED): confiança baixa consulta o backend', () async {
     RecipeAssistantService.aiEnabledOverride = true;
     final r = await RecipeAssistantService().interpretWithContext(

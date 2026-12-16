@@ -1,13 +1,34 @@
 # Avaliação T-200 — Conteúdo gerado por IA no assistente de voz
 
-RASCUNHO · 2026-12-14 · base legal e políticas consultadas em 2026-12-13 e 2026-12-14 (fontes no fim)
+RASCUNHO · 2026-12-14 (atualizado à tarde: opção (d) adotada) · base legal e políticas consultadas em 2026-12-13 e 2026-12-14 (fontes no fim)
 
 Não sou advogado; esta avaliação orienta a conformidade e não substitui um profissional.
 Pedido: encaminhamento do analista-negocio de 2026-12-07 (T-200). Escopo: Google Play (IA generativa), termos da API
 Gemini, LGPD, CDC/responsabilidade pela orientação culinária e avisos na interface. Itens gerais (exclusão de conta,
 Política publicada, contato) seguem no `CHECKLIST.md` (J-01 a J-18) e não são repetidos aqui.
 
-## Como o assistente usa a IA (pelo código, 2026-12-14)
+## Opção adotada (DONO, 2026-12-14, T-333): (d) lançar sem IA
+O lançamento sai **só com o interpretador local** (RN-027; `docs/negocio/DECISOES.md`). A IA (Gemini via backend)
+vira recurso de um **plano pago futuro**, com descoberta própria (PP-01..PP-11). Efeito:
+- **Não se aplicam ao lançamento:** IA-01 a IA-07, IA-10, IA-11, IA-13 (parte de IA) e os textos T1-T6. Ficam
+  guardados abaixo como requisitos do plano pago. IA-06 (idade) volta como PP-06; IA-07 (plano do Gemini) volta na
+  descoberta do plano.
+- **Continuam valendo no lançamento:** IA-08 e IA-09 na parte local (recusa de saúde, alergia, bebês, gestantes e
+  validade; aviso P15; "a receita não informa" sem inventar dado), IA-12 (sem decisão automatizada) e IA-14 (ECA
+  Digital, agora CHECKLIST J-25, sem o 18+ do Gemini).
+- **Condição:** build de lançamento sem `--dart-define=ASSISTANT_AI_ENABLED=true` (CHECKLIST J-24; trava em
+  `lib/assistant/recipe_assistant_service.dart` l. 80-109 e 218-219, conferida em 2026-12-14).
+- Política de lançamento sem IA: `POLITICA-PRIVACIDADE.md`; trechos de IA guardados em
+  `POLITICA-PRIVACIDADE-PLANO-PAGO-IA.md` (não vigente). Ficha e questionários da Play: CHECKLIST J-23 (não citar IA;
+  responder que o app não gera conteúdo com IA generativa).
+- Novo para o plano pago (além do que está abaixo): assinatura pela Google Play Billing com preço, renovação,
+  cancelamento e teste grátis claros antes da contratação (CDC arts. 6º, III, 31 e 49; Decreto 7.962/2013), Termos de
+  Uso obrigatórios, e PP-10 (quem recebe: pessoa física, MEI ou empresa; contador).
+
+O restante deste documento é a análise de 2026-12-14 (manhã), válida **para o plano pago**: revalidar os termos do
+Gemini e a política de IA da Play antes de ligá-lo.
+
+## Como o assistente usa a IA (pelo código, 2026-12-14; vale para o plano pago)
 - O interpretador local responde primeiro; só o que ele não entende vai ao backend (RN-006), que chama o Gemini
   (`backend/src/providers.js`, modelo padrão `gemini-flash-lite-latest`, reservas 3.1/3.5 flash-lite em `config.js`).
 - Vai ao Gemini: fala transcrita (até 500 caracteres), últimas 12 falas, receita aberta (título, categoria, até 60
@@ -105,10 +126,12 @@ Por voz, não repetir o aviso a cada resposta: o "em geral..." da RN-003 já mar
 > conter erros." (Não usar "seguro", "garantido" ou "nutricionista" na ficha.)
 
 ## O que fazer agora
-1. Dono: escolher a opção de idade (a/b/c/d) e o plano do Gemini (pago recomendado).
-2. Analista: registrar como regra o aviso de IA (T1), o relato (T2, D13) e, conforme a opção, a idade (T5).
+1. ~~Dono: escolher a opção de idade e o plano do Gemini~~ Feito: opção (d) em 2026-12-14. Plano do Gemini e idade
+   ficam para a descoberta do plano pago (PP-06).
+2. Analista: as regras do aviso de IA (T1), do relato (T2, D13) e da idade (T5) entram na descoberta do plano pago,
+   não no lançamento.
 
-## O que fazer antes de lançar (com a IA ligada)
+## O que fazer antes de ligar o plano pago (com a IA ligada)
 1. Relato no app (IA-02) e aviso na 1ª ativação (IA-05).
 2. `safetySettings` explícitos e bateria adversarial documentada (IA-03).
 3. Backend hospedado com HTTPS e conta de teste na Play Console (IA-04).

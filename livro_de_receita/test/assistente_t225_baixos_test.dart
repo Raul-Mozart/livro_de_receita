@@ -141,4 +141,45 @@ void main() {
     final r = pergunta('Caneca', const ['farinha'], const ['Leve ao micro-ondas por 0:45.'], 'qual o tempo total?');
     expect(r.responseText, contains('45 segundos'));
   });
+
+  // Revisões RN-027 (analista L7/L6, designer P28 e L5, 2026-12-14)
+  test('P28: "0:01" no micro-ondas fala "1 segundo", no singular', () {
+    final r = pergunta('Caneca', const ['farinha'], const ['Leve ao micro-ondas por 0:01.'], 'qual o tempo total?');
+    expect(r.responseText, contains('1 segundo'));
+    expect(r.responseText, isNot(contains('1 segundos')));
+  });
+
+  test('RN-003 exemplo: micro-ondas em outro passo não muda "Deixe gelar por 1:30."', () {
+    final r = total(const ['Derreta o chocolate no micro-ondas.', 'Deixe gelar por 1:30.']);
+    expect(r, contains('1 hora e 30 minutos'));
+    expect(r, contains('passo 2'));
+  });
+
+  test('RN-003 exemplo: "microverdes" não conta como micro-ondas', () {
+    final r = total(const ['Decore com microverdes e deixe descansar por 1:30.', 'Sirva.']);
+    expect(r, contains('1 hora e 30 minutos'));
+  });
+
+  test('RN-003 exemplo: leite 1:30 no micro-ondas + 40 minutos = cerca de 42 minutos', () {
+    final r = total(const ['Aqueça o leite no micro-ondas por 1:30.', 'Asse por 40 minutos.']);
+    expect(r, contains('42 minutos'));
+  });
+
+  test('P28 designer: ao ler o passo, "1:30" do micro-ondas sai por extenso', () {
+    final r = pergunta('Caneca', const ['farinha'], const ['Misture.', 'Leve ao micro-ondas por 1:30.'], 'o que diz o passo 2?');
+    expect(r.responseText, contains('1 minuto e 30 segundos'));
+    expect(r.responseText, isNot(contains('1:30')));
+  });
+
+  test('P28 designer: fora do micro-ondas, o passo lido diz "1 hora e 30 minutos"', () {
+    final r = pergunta('Pão', const ['farinha'], const ['Misture.', 'Deixe crescer por 1:30.'], 'o que diz o passo 2?');
+    expect(r.responseText, contains('1 hora e 30 minutos'));
+    expect(r.responseText, isNot(contains('1:30')));
+  });
+
+  test('L5: receita sem passos não promete resposta livre', () {
+    final semNada = pergunta('Vazia', const [], const [], 'repete').responseText;
+    expect(semNada, isNot(contains('o que quiser')));
+    expect(semNada, contains('Edite a receita'));
+  });
 }
