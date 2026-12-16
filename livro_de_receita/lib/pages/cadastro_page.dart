@@ -482,14 +482,6 @@ class _CadastroState extends State<Cadastro> {
                   autovalidateMode: AutovalidateMode.onUserInteraction,
                   decoration: InputDecoration(
                     labelText: 'Nome do ingrediente',
-                    labelStyle: TextStyle(color: Color(0xFF616161)),
-                    // T-321: cinza no normal (contraste ≥ 3:1); vermelho no foco, padrão no erro
-                    enabledBorder: const OutlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFF616161)),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderSide: BorderSide(color: Colors.red.shade600),
-                    ),
                   ),
                   style: const TextStyle(color: Colors.black),
                 ),
@@ -502,14 +494,6 @@ class _CadastroState extends State<Cadastro> {
                   decoration: InputDecoration(
                     labelText: 'Quantidade',
                     helperText: 'Deixe em branco para "a gosto".',
-                    labelStyle: TextStyle(color: Color(0xFF616161)),
-                    // T-321: cinza no normal (contraste ≥ 3:1); vermelho no foco, padrão no erro
-                    enabledBorder: const OutlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFF616161)),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderSide: BorderSide(color: Colors.red.shade600),
-                    ),
                   ),
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   style: const TextStyle(color: Colors.black),
@@ -524,16 +508,6 @@ class _CadastroState extends State<Cadastro> {
                           controller: unidadeController,
                           decoration: InputDecoration(
                             labelText: 'Unidade (ex: kg, ml, xícaras)',
-                            labelStyle: TextStyle(color: Color(0xFF616161)),
-                            // T-321: cinza no normal (contraste ≥ 3:1); vermelho no foco, padrão no erro
-                            enabledBorder: const OutlineInputBorder(
-                              borderSide: BorderSide(color: Color(0xFF616161)),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderSide: BorderSide(
-                                color: Colors.red.shade600,
-                              ),
-                            ),
                           ),
                           style: const TextStyle(color: Colors.black),
                         ),
@@ -665,14 +639,6 @@ class _CadastroState extends State<Cadastro> {
               controller: textoController,
               decoration: InputDecoration(
                 labelText: 'Cole a receita aqui',
-                labelStyle: TextStyle(color: Color(0xFF616161)),
-                // T-321: cinza no normal (contraste ≥ 3:1); vermelho no foco, padrão no erro
-                enabledBorder: const OutlineInputBorder(
-                  borderSide: BorderSide(color: Color(0xFF616161)),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderSide: BorderSide(color: Colors.red.shade600),
-                ),
               ),
               maxLines: 10,
               style: const TextStyle(color: Colors.black),
@@ -885,14 +851,6 @@ class _CadastroState extends State<Cadastro> {
               autovalidateMode: AutovalidateMode.onUserInteraction,
               decoration: InputDecoration(
                 labelText: 'Descrição do passo',
-                labelStyle: TextStyle(color: Color(0xFF616161)),
-                // T-321: cinza no normal (contraste ≥ 3:1); vermelho no foco, padrão no erro
-                enabledBorder: const OutlineInputBorder(
-                  borderSide: BorderSide(color: Color(0xFF616161)),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderSide: BorderSide(color: Colors.red.shade600),
-                ),
               ),
               maxLines: 3,
               style: const TextStyle(color: Colors.black),
@@ -1370,18 +1328,6 @@ class _CadastroState extends State<Cadastro> {
                                       autovalidateMode: AutovalidateMode.onUserInteraction,
                                       decoration: InputDecoration(
                                         labelText: 'Nome do ingrediente',
-                                        labelStyle: TextStyle(
-                                          color: Colors.grey.shade700,
-                                        ),
-                                        // T-321: cinza no normal (contraste ≥ 3:1); vermelho no foco, padrão no erro
-                                        enabledBorder: const OutlineInputBorder(
-                                          borderSide: BorderSide(color: Color(0xFF616161)),
-                                        ),
-                                        focusedBorder: OutlineInputBorder(
-                                          borderSide: BorderSide(
-                                            color: Colors.red.shade600,
-                                          ),
-                                        ),
                                       ),
                                       style: const TextStyle(
                                         color: Colors.black,
@@ -1396,18 +1342,6 @@ class _CadastroState extends State<Cadastro> {
                                       decoration: InputDecoration(
                                         labelText: 'Quantidade',
                                         helperText: 'Deixe em branco para "a gosto".',
-                                        labelStyle: TextStyle(
-                                          color: Colors.grey.shade700,
-                                        ),
-                                        // T-321: cinza no normal (contraste ≥ 3:1); vermelho no foco, padrão no erro
-                                        enabledBorder: const OutlineInputBorder(
-                                          borderSide: BorderSide(color: Color(0xFF616161)),
-                                        ),
-                                        focusedBorder: OutlineInputBorder(
-                                          borderSide: BorderSide(
-                                            color: Colors.red.shade600,
-                                          ),
-                                        ),
                                       ),
                                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                                       style: const TextStyle(
@@ -1424,18 +1358,6 @@ class _CadastroState extends State<Cadastro> {
                                               controller: unidadeController,
                                               decoration: InputDecoration(
                                                 labelText: 'Unidade (ex: kg, ml, xícaras)',
-                                                labelStyle: TextStyle(
-                                                  color: Colors.grey.shade700,
-                                                ),
-                                                // T-321: cinza no normal (contraste ≥ 3:1); vermelho no foco, padrão no erro
-                                                enabledBorder: const OutlineInputBorder(
-                                                  borderSide: BorderSide(color: Color(0xFF616161)),
-                                                ),
-                                                focusedBorder: OutlineInputBorder(
-                                                  borderSide: BorderSide(
-                                                    color: Colors.red.shade600,
-                                                  ),
-                                                ),
                                               ),
                                               style: const TextStyle(
                                                 color: Colors.black,
@@ -1598,18 +1520,6 @@ class _CadastroState extends State<Cadastro> {
                                   autovalidateMode: AutovalidateMode.onUserInteraction,
                                   decoration: InputDecoration(
                                     labelText: 'Descrição do passo',
-                                    labelStyle: TextStyle(
-                                      color: Colors.grey.shade700,
-                                    ),
-                                    // T-321: cinza no normal (contraste ≥ 3:1); vermelho no foco, padrão no erro
-                                    enabledBorder: const OutlineInputBorder(
-                                      borderSide: BorderSide(color: Color(0xFF616161)),
-                                    ),
-                                    focusedBorder: OutlineInputBorder(
-                                      borderSide: BorderSide(
-                                        color: Colors.red.shade600,
-                                      ),
-                                    ),
                                   ),
                                   maxLines: 3,
                                   style: const TextStyle(color: Colors.black),

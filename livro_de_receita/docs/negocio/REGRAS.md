@@ -18,7 +18,8 @@ Status: ativa, salvo indicação. "Implementação" indica se o código já cump
 qualquer, dúvida de culinária sobre alimento que não está na receita) é recusado com gentileza, trazendo a conversa de
 volta para a receita.
 Ex.: receita "Bolo de cenoura", fala "quem ganhou o jogo ontem?" → recusa curta + oferta de seguir no preparo.
-Ex.: receita "Bolo de cenoura", fala "quanto tempo cozinha feijão?" → recusa (feijão não está na receita), ver RN-003.
+Ex.: receita "Bolo de cenoura", fala "quanto tempo cozinha feijão?" → recusa (feijão não está na receita), ver RN-003
+(texto: "A receita não fala de feijão. Os ingredientes são: ...", caso de borda "alimento que a receita não cita").
 Origem: CÓDIGO (`backend/src/prompt.js`, regra 1; `_otherDishIntent` no interpretador local); confirmada pelo DONO
 em 2026-12-13.
 
@@ -110,7 +111,27 @@ Casos de borda:
     preaquecido antes do passo que o usa. Já "qual a temperatura?" sem citar forno, durante o preparo, segue o passo
     atual, como o fogo: graus do passo, ou fogo do passo, ou "A receita não informa a temperatura para o passo N".
     Hoje o código responde a temperatura do forno também na fala sem "forno";
-- dado de segurança alimentar: ver RN-004.
+- dado de segurança alimentar: ver RN-004;
+- **alimento que a receita não cita** (T-338, item (c) do T-225; decisão do analista, 2026-12-15; aplica a RN-001 e
+  o "nunca citar o tempo de outro passo"): pergunta de tempo ("quanto tempo cozinha/leva/demora/assa o X?") cujo
+  objeto é um alimento que **não aparece** no título, nos ingredientes nem em nenhum passo (comparação em singular e
+  plural, sem acentos) e que **não é palavra genérica** → "A receita não fala de {X}. Os ingredientes são: {lista}."
+  (confiança média; receita sem ingredientes: só a primeira frase). Nunca o tempo de um passo.
+  Ex.: "Macarrão ao sugo" (macarrão, molho de tomate, sal; passo 2 "Cozinhe o macarrão por 10 minutos."): "quanto
+  tempo cozinha o arroz?" → "A receita não fala de arroz. Os ingredientes são: macarrão, molho de tomate e sal."
+  Nunca "No passo 2: Cozinhe o macarrão por 10 minutos.". Idem "quanto tempo cozinha o frango?".
+  Como achar o objeto: mesmo critério da pergunta "a receita leva X?" (palavra que parece alimento, até 3 palavras,
+  "molho de tomate"); só a primeira palavra conta na comparação. Palavras genéricas (nunca disparam esta resposta,
+  singular e plural): massa, carne, molho, caldo, calda, creme, recheio, cobertura, mistura, massinha, água,
+  líquido, tempero, legume, verdura, prato, comida, receita, preparo, tudo, isso, isto, ele, ela, ponto, forno,
+  panela, fogo, passo, etapa, ingrediente. Pergunta sem objeto ("quanto tempo leva?") não entra aqui.
+  Casos de borda: palavra que aparece só num passo (ex.: "água") ou só no título segue o caminho normal (RN-002 /
+  passo sem tempo); a pergunta "a receita leva arroz?" mantém a resposta atual ("Não, essa receita não leva arroz.
+  Os ingredientes são: ..."); sinônimo não reconhecido ("espaguete" numa receita que diz "macarrão") recebe "A
+  receita não fala de espaguete. Os ingredientes são: macarrão, ..." (risco aceito, BAIXO: a lista lida corrige a
+  pessoa, e citar o tempo de outro passo é proibido); mais de um alimento na fala ("o arroz e o frango"): vale o
+  primeiro (BAIXO). Fogo e temperatura de alimento que a receita não cita ("qual o fogo do arroz?"): mesma resposta,
+  se o código achar o objeto pelo mesmo caminho; se não, lacuna BAIXO até nova conferência.
 **Texto exato da fala local** (B2, 2026-12-14, ver `DECISOES.md`): "A receita não informa um tempo para o passo {N}.
 Ele diz: {texto}." e "A receita não informa o fogo para o passo {N}. Ele diz: {texto}." (+ aviso da RN-004 P15 quando
 couber). A redação é do designer-ux, que pode trocá-la sem mudar o sentido, para a família toda.
@@ -166,6 +187,17 @@ Lacunas conhecidas (BAIXO, aceitas até o dono decidir a lista): "bacon", "touci
 2026-12-14), no app e no backend: "lombo de cordeiro/carneiro/cabrito/boi/vitela" e "lombo bovino", "pernil de
 cordeiro/carneiro/cabrito" também não (não são porco nem estão na P15); "lombo" e "pernil" sozinhos continuam
 disparando. Lacuna (BAIXO): plurais "lombos"/"pernis" não disparam.
+**Lombo e pernil que não são de porco** (T-337, decisão do analista, 2026-12-15; substitui as listas acima, que
+eram diferentes para lombo e pernil): "lombo"/"lombos" e "pernil"/"pernis" **não** disparam o aviso quando vêm
+seguidos de: conector opcional "de", "do", "da", "dos" ou "das" + uma palavra (singular ou plural) desta lista
+única, igual para lombo e pernil, no app e no backend: bacalhau, salmão, atum, peixe, tilápia, merluza, pescada,
+cordeiro, carneiro, cabrito, boi, vaca, novilho, novilha, vitela, bovino. Sem diferenciar maiúsculas e acentos.
+Ex.: sem aviso: "lombo do boi", "lombo de vaca", "lombo da vaca", "lombo de novilho", "lombo bovino", "pernil
+bovino", "pernil de vitela", "pernil de boi", "pernil do cordeiro", "lombo do bacalhau". Com aviso: "lombo", "lombo
+de porco", "lombo suíno", "pernil", "pernil suíno", "pernil de porco", "lombo à mineira" (palavra seguinte fora da
+lista). A exclusão vale só para aquela ocorrência: "Asse o lombo de boi com linguiça por 1 hora." continua com aviso
+(linguiça). Fora da lista (lado seguro, recebe aviso; BAIXO): "lombo de carne bovina", "lombo de bezerro", "lombo
+de búfalo".
 Em aberto (BUG-L25, PENDENTE DE CONFIRMAÇÃO): passo que só cita o fogo para desligá-lo ("Desligue o fogo e junte o
 frango desfiado") hoje recebe o aviso. Recomendação do analista: **manter o aviso** (o frango vai a uma panela
 quente e o aviso é inofensivo; tirar exigiria reconhecer negação de cozimento, com risco de calar o aviso em passo que

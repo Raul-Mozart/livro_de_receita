@@ -44,8 +44,19 @@ void main() {
 
     test('BUG-L50: faixa "1:30 a 2:00" não pode somar as duas pontas', () {
       // Obtido: "cerca de 3 horas e 40 minutos: ... 1h30 no passo 2 e 2h00 no passo 2"
-      expect(total('Asse por 1:30 a 2:00.'), isNot(contains('3 horas')));
-    }, skip: 'BUG-L50');
+      final r = total('Asse por 1:30 a 2:00.');
+      expect(r, isNot(contains('3 horas')));
+      // Vale a ponta maior, como em "20 a 30 minutos": 10 min + 2 h
+      expect(r, contains('2 horas e 10 minutos'));
+    });
+
+    test('BUG-L50: faixa "20 a 30 minutos" segue valendo a ponta maior', () {
+      expect(total('Asse por 20 a 30 minutos.'), contains('40 minutos'));
+    });
+
+    test('BUG-L50: "1h a 1h30" é uma faixa só', () {
+      expect(total('Asse por 1h a 1h30.'), contains('1 hora e 40 minutos'));
+    });
 
     test('BUG-L51: "pelas 10:30" é horário, não 10 horas e 30 minutos', () {
       expect(total('Asse pelas 10:30.'), contains('O único tempo indicado é 10 minutos'));
@@ -140,6 +151,7 @@ void main() {
       'Asse o lombo  de  cordeiro por 40 minutos.',
       'Asse o lombo de\ncordeiro por 40 minutos.',
       'Asse o pernil de cabritos por 3 horas.',
+      'Asse o lombo do boi por 40 minutos.', // T-337: não é porco (analista 2026-12-15)
     ]) {
       test('sem aviso: "${passo.replaceAll('\n', ' ')}"', () => expect(ler(passo), isNot(contains(aviso))));
     }
@@ -147,7 +159,6 @@ void main() {
     for (final passo in [
       'Asse o lombo de cordeiro e o lombo por 40 minutos.',
       'Asse o pernil de cordeiro com linguiça por 3 horas.',
-      'Asse o lombo do boi por 40 minutos.', // falso positivo seguro (lado da cautela)
     ]) {
       test('com aviso: "$passo"', () => expect(ler(passo), contains(aviso)));
     }

@@ -19,7 +19,7 @@ const normalize = (text) =>
 
 // Aves, carne moída e porco (lista da RN-004 em REGRAS.md; igual ao app)
 const RISKY_MEAT =
-  /\b(frangos?|galinhas?|perus?|patos?|codornas?|chester|coxas?|sobrecoxas?|asas?|asinhas?|(carne|carne bovina|carne suina|frango|peru|porco|patinho|acem|musculo|alcatra|fraldinha) moid[oa]s?|lombinho|hamburguer(es)?|almondegas?|porcos?|suin[oa]s?|lombos?(?! (de )?(bacalhau|salmao|atum|peixe|tilapia|merluza|pescada|cordeiro|carneiro|cabrito|boi|vitela|bovino)s?\b)|(pernil|pernis)(?! de (cordeiro|carneiro|cabrito)s?\b)|linguicas?|bistecas?|costelinhas? de porco)\b/;
+  /\b(frangos?|galinhas?|perus?|patos?|codornas?|chester|coxas?|sobrecoxas?|asas?|asinhas?|(carne|carne bovina|carne suina|frango|peru|porco|patinho|acem|musculo|alcatra|fraldinha) moid[oa]s?|lombinho|hamburguer(es)?|almondegas?|porcos?|suin[oa]s?|(lombos?|pernil|pernis)(?! (?:(?:de|do|da|dos|das) )?(?:bacalhau|salmao|atum|peixe|tilapia|merluza|pescada|cordeiro|carneiro|cabrito|boi|vaca|novilho|novilha|vitela|bovino)s?\b)|linguicas?|bistecas?|costelinhas? de porco)\b/;
 const COOKING =
   /\b(cozinh\w*|cozid\w*|ferv\w*|micro ?ondas|ass[aeo]\w*|frit\w*|frig\w*|grelh\w*|dour\w*|sel[ea]r?|refog\w*|forno|panela|fogo|chapa|brasa|churrasqueira|airfryer|air fryer)\b/;
 // A resposta já diz como conferir o cozimento

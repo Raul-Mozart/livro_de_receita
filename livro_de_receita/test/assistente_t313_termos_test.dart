@@ -70,4 +70,18 @@ void main() {
     expect(lerPasso1('Asse o lombo de boizinho por 40 minutos.'), contains(aviso));
     expect(lerPasso1('Asse o lombo de porco por 40 minutos.'), contains(aviso));
   });
+
+  test('T-337: lombo/pernil de boi, vaca, novilho, vitela e bovino sem aviso; de porco ou sozinhos com', () {
+    for (final nome in [
+      'lombo do boi', 'lombo de vaca', 'lombo da vaca', 'lombo de novilho', 'lombo bovino', 'pernil bovino',
+      'pernil de vitela', 'pernil de boi', 'pernil do cordeiro', 'lombo do bacalhau', 'lombos de vaca', 'pernis bovinos',
+    ]) {
+      expect(lerPasso1('Asse o $nome por 40 minutos.'), isNot(contains(aviso)), reason: nome);
+    }
+    for (final nome in ['lombo', 'lombo de porco', 'lombo suíno', 'pernil', 'pernil suíno', 'pernil de porco', 'lombo à mineira', 'lombos', 'pernis']) {
+      expect(lerPasso1('Asse o $nome por 40 minutos.'), contains(aviso), reason: nome);
+    }
+    // A exceção vale só para aquela ocorrência
+    expect(lerPasso1('Asse o lombo de boi com linguiça por 1 hora.'), contains(aviso));
+  });
 }

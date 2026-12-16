@@ -68,8 +68,14 @@ class MainApp extends StatelessWidget {
       },
       // Configuração do tema global do app
       theme: ThemeData(
-        primarySwatch: Colors.red,
+        // T-335 / R-05: sem colorScheme o M3 herdava roxo (cursor, alças de
+        // seleção, TextButton sem estilo, fundo de diálogo)
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFFE53935)).copyWith(
+          primary: const Color(0xFFD32F2F),
+          error: const Color(0xFFB3261E),
+        ),
         scaffoldBackgroundColor: Colors.grey.shade50,
+        dialogTheme: const DialogThemeData(backgroundColor: Colors.white),
         // Tema da AppBar
         appBarTheme: AppBarTheme(
           backgroundColor: Colors.red.shade600,
@@ -92,7 +98,19 @@ class MainApp extends StatelessWidget {
         // Tema dos campos de entrada
         // T-321 / R-03: canto de 8dp como os campos do cadastro e do login;
         // contorno cinza #616161 (≥ 3:1), vermelho no foco
+        // T-335 / R-04: rótulo cinza; no foco red.shade700 (5,0:1, texto
+        // pequeno); no erro a cor de erro. Os diálogos não repetem mais isso
         inputDecorationTheme: InputDecorationTheme(
+          labelStyle: const TextStyle(color: Color(0xFF616161)),
+          floatingLabelStyle: WidgetStateTextStyle.resolveWith(
+            (s) => TextStyle(
+              color: s.contains(WidgetState.error)
+                  ? const Color(0xFFB3261E)
+                  : s.contains(WidgetState.focused)
+                      ? const Color(0xFFD32F2F)
+                      : const Color(0xFF616161),
+            ),
+          ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
             borderSide: const BorderSide(color: Color(0xFF616161)),

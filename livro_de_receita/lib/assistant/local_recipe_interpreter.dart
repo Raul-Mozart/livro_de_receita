@@ -1617,6 +1617,75 @@ class LocalRecipeInterpreter {
     );
   }
 
+  // T-338 (RN-001/RN-003, analista 2026-12-15): pergunta de tempo ou fogo
+  // sobre alimento que a receita não cita ("quanto tempo cozinha o arroz?" no
+  // macarrão) não recebe o tempo de outro passo.
+  static const Set<String> _genericFoodWords = {
+    'massa', 'carne', 'molho', 'caldo', 'calda', 'creme', 'recheio', 'cobertura',
+    'mistura', 'massinha', 'agua', 'liquido', 'tempero', 'legume', 'verdura',
+    'prato', 'comida', 'receita', 'preparo', 'tudo', 'isso', 'isto', 'ele', 'ela',
+    'ponto', 'forno', 'panela', 'fogo', 'passo', 'etapa', 'ingrediente',
+    // nome do tipo de prato: a pessoa fala do que está fazendo ("quanto tempo
+    // asso o bolo?" com título sem "bolo", BUG-M4-14)
+    'bolo', 'bolinho', 'pao', 'paozinho', 'torta', 'pudim', 'pizza', 'biscoito', 'bolacha',
+    'cookie', 'assado', 'cuca', 'rocambole', 'brownie', 'muffin', 'quiche', 'empada', 'sopa',
+    // não são alimento: palavras que seguem o verbo em perguntas comuns
+    'pronto', 'pronta', 'tempo', 'minuto', 'hora', 'dia', 'total', 'cada', 'geladeira',
+    'freezer', 'fogao', 'airfryer', 'microondas', 'micro', 'ondas', 'grau', 'temperatura',
+    'certo', 'certa', 'direito', 'normal', 'assim', 'inteiro', 'inteira', 'todo', 'toda',
+  };
+  static const Set<String> _timeObjectVerbs = {
+    'cozinha', 'cozinham', 'cozinhar', 'cozinho', 'leva', 'levam', 'demora', 'demoram',
+    'assa', 'assam', 'asso', 'frita', 'fritam', 'frito', 'ferve', 'fervem', 'fervo',
+    'dura', 'duram', 'gela', 'descansa', 'cresce', 'fermenta', 'refoga', 'grelha',
+    'doura', 'fica', 'ficam',
+  };
+  // "tempo do arroz", "fogo do feijão": só com "de/do/da" depois
+  static const Set<String> _timeObjectNouns = {'tempo', 'fogo', 'temperatura'};
+
+  RecipeAssistantIntent? _unknownFoodAnswer(_Utterance u) {
+    const skip = {'o', 'a', 'os', 'as', 'de', 'do', 'da', 'dos', 'das', 'um', 'uma'};
+    final w = u.words;
+    for (var i = 0; i < w.length; i++) {
+      final noun = _timeObjectNouns.contains(w[i]);
+      if (!_timeObjectVerbs.contains(w[i]) && !noun) continue;
+      if (noun && (i + 1 >= w.length || !{'de', 'do', 'da', 'dos', 'das'}.contains(w[i + 1]))) continue;
+      var j = i + 1;
+      while (j < w.length && skip.contains(w[j])) {
+        j++;
+      }
+      if (j >= w.length) continue;
+      final word = w[j];
+      if (word.length <= 2 ||
+          RecipeLanguage.stopwords.contains(word) ||
+          RecipeLanguage.isUnitWord(word) ||
+          RegExp(r'\d').hasMatch(word) ||
+          _genericFoodWords.contains(word) ||
+          _genericFoodWords.contains(RecipeLanguage.singular(word)) ||
+          _timeObjectVerbs.contains(word) ||
+          _timeObjectNouns.contains(word) ||
+          RecipeLanguage.re(r'^(pre)?aque\w*$|^(baix|medi|alt|fort|frac|brand)[oa]s?$').hasMatch(word) ||
+          (RecipeLanguage.re(r'(ar|er|ir|ando|endo|indo)$').hasMatch(word) && word != 'acucar')) {
+        continue;
+      }
+      final known = [
+        ...RecipeLanguage.contentWords(ctx.title),
+        for (final ing in ctx.ingredients) ...RecipeLanguage.contentWords(ing),
+        for (final s in _stepWords) ...s,
+      ];
+      if (known.any((k) => RecipeLanguage.wordsMatch(word, k))) return null;
+      final names = _ingredients.map((i) => i.name).toList();
+      final display = _spokenForm(u, [word]);
+      return _result(
+        'recipe_info',
+        'A receita não fala de $display.'
+            '${names.isEmpty ? '' : ' Os ingredientes são: ${RecipeLanguage.joinPt(names)}.'}',
+        confidence: medium,
+      );
+    }
+    return null;
+  }
+
   RecipeAssistantIntent? _absentIngredientAnswer(_Utterance u) {
     // Procura o "objeto" da pergunta: "leva manteiga?", "tem coco nessa receita?"
     const notFood = {
@@ -1849,8 +1918,14 @@ class LocalRecipeInterpreter {
   }
 
   RecipeAssistantIntent? _recipeInfoIntent(_Utterance u) {
-    if (_isTimeQuestion(u)) return _timeAnswer(u);
-    if (_isTemperatureQuestion(u)) return _temperatureAnswer(u);
+    final isTime = _isTimeQuestion(u);
+    final isTemperature = !isTime && _isTemperatureQuestion(u);
+    if (isTime || isTemperature) {
+      final unknown = _unknownFoodAnswer(u);
+      if (unknown != null) return unknown;
+    }
+    if (isTime) return _timeAnswer(u);
+    if (isTemperature) return _temperatureAnswer(u);
 
     final countsSteps = u.has(r'quant(os|as) (passos?|etapas?|partes?)');
     final remainingWords = u.has(
@@ -1902,24 +1977,18 @@ class LocalRecipeInterpreter {
     for (var s = 0; s < _stepCount; s++) {
       // "1:30" = 1 hora e 30 minutos; no micro-ondas, 1 minuto e 30 segundos
       // (P28, dono 2026-12-14); o normalize trocaria ":" por espaço (BUG-M4-12)
-      final microwave = RecipeLanguage.re(r'\bmicro ?ondas\b').hasMatch(RecipeLanguage.normalize(ctx.instructions[s]));
-      final raw = ctx.instructions[s].replaceAllMapped(
-        RecipeLanguage.re(r'(?<!(?:^|[^A-Za-zÀ-ÿ])(?:[aAàÀ][sS]|[pP]elas|[dD]as|[aA]t[eé]) )(?<!\d)(\d{1,2}):([0-5]\d)(?!\d)(?:\s*(h|horas?|min|minutos?)\b)?'),
-        (m) {
-          // A unidade escrita depois manda: "1:30 h" = horas, "1:30 min" =
-          // minutos e segundos; sem unidade, micro-ondas = minutos (P28)
-          final unit = m[3];
-          final asMinutes = unit != null ? unit.startsWith('min') : microwave;
-          if (!asMinutes) return '${m[1]}h${m[2]}';
-          final min = int.parse(m[1]!);
-          final sec = int.parse(m[2]!);
-          final minText = min == 1 ? '1 minuto' : '$min minutos';
-          if (min == 0) return '$sec segundos';
-          return sec == 0 ? minText : '$minText e $sec segundos';
-        },
-      );
-      final text = RecipeLanguage.normalize(raw);
+      final text = RecipeLanguage.normalize(_clockTimes(ctx.instructions[s]));
+      int? prevStart;
+      var prevEnd = -1;
       for (final m in _timePattern.allMatches(text)) {
+        // Faixa "1:30 a 2:00" / "1h a 1h30": vale a ponta maior, como em
+        // "20 a 30 minutos" (BUG-L50); a menção anterior do passo sai
+        final rangeOf = prevStart != null && RecipeLanguage.re(r'^\s*(?:a|ate|ou)\s*$').hasMatch(text.substring(prevEnd, m.start))
+            ? prevStart
+            : null;
+        if (rangeOf != null) result.removeLast();
+        prevStart = null;
+        prevEnd = m.end;
         final token = m.group(1)!;
         final number = token == 'meia' ? 0.5 : (double.tryParse(token) ?? _wordNumber(token));
         final upper = m.group(2) == null ? null : double.tryParse(m.group(2)!);
@@ -1933,7 +2002,12 @@ class LocalRecipeInterpreter {
         // "1 h e 30" no fim do passo (BUG-L52)
         if (isHour && m.group(7) != null) extraMinutes += double.parse(m.group(7)!);
         if (unit.startsWith('min') && m.group(6) != null) extraMinutes += double.parse(m.group(6)!) / 60;
-        result.add(_TimeMention(s, (upper ?? number) * factor + extraMinutes, m.group(0)!));
+        result.add(_TimeMention(
+          s,
+          (upper ?? number) * factor + extraMinutes,
+          rangeOf != null ? text.substring(rangeOf, m.end) : m.group(0)!,
+        ));
+        prevStart = rangeOf ?? m.start;
       }
     }
     return result;
@@ -2247,14 +2321,13 @@ class LocalRecipeInterpreter {
 
   String _formatMinutes(double minutes) {
     // Menos de 1 minuto: em segundos (P28, micro-ondas)
-    if (minutes < 1) return '${(minutes * 60).round()} segundos';
+    if (minutes < 1) return _plural((minutes * 60).round(), 'segundo', 'segundos');
     final total = minutes.round();
-    if (total == 1) return '1 minuto';
-    if (total < 60) return '$total minutos';
+    if (total < 60) return _plural(total, 'minuto', 'minutos');
     final h = total ~/ 60;
     final m = total % 60;
-    final hours = h == 1 ? '1 hora' : '$h horas';
-    return m == 0 ? hours : '$hours e $m minutos';
+    final hours = _plural(h, 'hora', 'horas');
+    return m == 0 ? hours : '$hours e ${_plural(m, 'minuto', 'minutos')}';
   }
 
   RecipeAssistantIntent _temperatureAnswer(_Utterance u, {int? onlyStep}) {
@@ -2787,7 +2860,11 @@ class LocalRecipeInterpreter {
     if (_stepCount > 0) {
       return 'Quando quiser, peça para começar o preparo.';
     }
-    return 'Pode me perguntar o que quiser sobre a receita.';
+    // L5 (designer, RN-027): sem IA, não prometer resposta livre
+    if (_ingredientCount > 0) {
+      return 'Posso dizer os ingredientes e as quantidades. Esta receita não tem modo de preparo cadastrado.';
+    }
+    return 'Esta receita ainda não tem ingredientes nem modo de preparo. Edite a receita para eu poder ajudar.';
   }
 
   // ---------------------------------------------------------------------------
@@ -2883,7 +2960,37 @@ class LocalRecipeInterpreter {
 
   String _stepText(int index) {
     if (index < 0 || index >= _stepCount) return '';
-    return RecipeLanguage.trimEnd(RecipeLanguage.speakable(ctx.instructions[index]));
+    // Na fala, "1:30" sai por extenso como no cálculo (P28); a tela não muda
+    return RecipeLanguage.trimEnd(RecipeLanguage.speakable(_clockTimes(ctx.instructions[index], spoken: true)));
+  }
+
+  static String _plural(int n, String one, String many) => n == 1 ? '1 $one' : '$n $many';
+
+  // "1:30" = 1 hora e 30 minutos; no micro-ondas, 1 minuto e 30 segundos
+  // (P28, dono 2026-12-14); o normalize trocaria ":" por espaço (BUG-M4-12).
+  // spoken: horas por extenso para a fala; senão "1h30" para o cálculo.
+  static String _clockTimes(String step, {bool spoken = false}) {
+    final microwave = RecipeLanguage.re(r'\bmicro ?ondas\b').hasMatch(RecipeLanguage.normalize(step));
+    return step.replaceAllMapped(
+      RecipeLanguage.re(r'(?<!(?:^|[^A-Za-zÀ-ÿ])(?:[aAàÀ][sS]|[pP]elas|[dD]as|[aA]t[eé]) )(?<!\d)(\d{1,2}):([0-5]\d)(?!\d)(?:\s*(h|horas?|min|minutos?)\b)?'),
+      (m) {
+        // A unidade escrita depois manda: "1:30 h" = horas, "1:30 min" =
+        // minutos e segundos; sem unidade, micro-ondas = minutos (P28)
+        final unit = m[3];
+        final asMinutes = unit != null ? unit.startsWith('min') : microwave;
+        final big = int.parse(m[1]!);
+        final small = int.parse(m[2]!);
+        if (!asMinutes) {
+          if (!spoken) return '${m[1]}h${m[2]}';
+          final hours = _plural(big, 'hora', 'horas');
+          return small == 0 ? hours : '$hours e ${_plural(small, 'minuto', 'minutos')}';
+        }
+        final minText = _plural(big, 'minuto', 'minutos');
+        final secText = _plural(small, 'segundo', 'segundos');
+        if (big == 0) return secText;
+        return small == 0 ? minText : '$minText e $secText';
+      },
+    );
   }
 
   String _stepSentence(int index) => 'Passo ${index + 1}: ${_stepText(index)}.${_cookingNote(index)}';
@@ -2896,7 +3003,7 @@ class LocalRecipeInterpreter {
     if (index < 0 || index >= _stepCount) return '';
     final text = RecipeLanguage.normalize(ctx.instructions[index]);
     final meat = RecipeLanguage.re(
-      r'\b(frangos?|galinhas?|perus?|patos?|codornas?|chester|coxas?|sobrecoxas?|asas?|asinhas?|(carne|carne bovina|carne suina|frango|peru|porco|patinho|acem|musculo|alcatra|fraldinha) moid[oa]s?|lombinho|hamburguer(es)?|almondegas?|porcos?|suin[oa]s?|lombos?(?! (de )?(bacalhau|salmao|atum|peixe|tilapia|merluza|pescada|cordeiro|carneiro|cabrito|boi|vitela|bovino)s?\b)|(pernil|pernis)(?! de (cordeiro|carneiro|cabrito)s?\b)|linguicas?|bistecas?|costelinhas? de porco)\b',
+      r'\b(frangos?|galinhas?|perus?|patos?|codornas?|chester|coxas?|sobrecoxas?|asas?|asinhas?|(carne|carne bovina|carne suina|frango|peru|porco|patinho|acem|musculo|alcatra|fraldinha) moid[oa]s?|lombinho|hamburguer(es)?|almondegas?|porcos?|suin[oa]s?|(lombos?|pernil|pernis)(?! (?:(?:de|do|da|dos|das) )?(?:bacalhau|salmao|atum|peixe|tilapia|merluza|pescada|cordeiro|carneiro|cabrito|boi|vaca|novilho|novilha|vitela|bovino)s?\b)|linguicas?|bistecas?|costelinhas? de porco)\b',
     ).hasMatch(text);
     if (!meat) return '';
     final cooks = RecipeLanguage.re(
