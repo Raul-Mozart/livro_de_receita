@@ -656,7 +656,7 @@ class LocalRecipeInterpreter {
     // BUG-L73: "não entendi o ingrediente anterior" lê o ingrediente, não explica o passo
     if (_wantsExplanation(u) && !asksPreviousIngredient) return null;
     if (asksIngredient && _ingredients.isEmpty) return null;
-    // T-378 (RN-005, recomendação do analista 2026-12-20, PENDENTE DE CONFIRMAÇÃO):
+    // T-378 (RN-005, DONO 2026-12-20, confirmada a recomendação do analista):
     // "repete/lê o ingrediente anterior" lê o ingrediente antes do indicador, sem mover
     if (asksPreviousIngredient) {
       final current = ctx.currentIngredientIndex;

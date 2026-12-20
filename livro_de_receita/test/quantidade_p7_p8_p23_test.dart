@@ -75,7 +75,7 @@ void main() {
     expect(formatarQuantidade(double.infinity), '');
   });
 
-  // T-369 (RN-013 "Ponto de milhar", recomendação do analista 2026-12-20, PENDENTE DE CONFIRMAÇÃO)
+  // T-369 (RN-013 "Ponto de milhar", DONO 2026-12-20, confirmada a recomendação do analista)
   test('SEC-LB-03: "-0" e "-0,0" viram 0, sem sinal', () {
     for (final t in ['-0', '-0,0', '-0.0']) {
       final v = lerQuantidade(t);

@@ -378,7 +378,7 @@ ingrediente" só lê o próximo ingrediente (`ingredient_info`, sem `ingredientI
 Implementação: feita (99b2fda e commit seguinte, `_wantsReadOther`/`_repeatIntent`); lacunas (a) e (b) da
 conferência de 2026-12-20 fechadas.
 **"Lê/repete o ingrediente anterior" só lê** (T-378, 2026-12-20; recomendação do analista, implementada por
-autorização "fazer tudo"; PENDENTE DE CONFIRMAÇÃO do dono). Espelho do "lê o próximo ingrediente" (T-367), em
+autorização "fazer tudo"; **CONFIRMADA PELO DONO em 2026-12-20**). Espelho do "lê o próximo ingrediente" (T-367), em
 qualquer modo: "repete/lê/fala o ingrediente anterior" lê o ingrediente **imediatamente antes do indicador na ordem da
 lista** (índice atual - 1), separado ou não, **sem mover** o indicador e sem ler nem mover o passo
 (`ingredient_info`, sem `ingredientIndex`). Fala: "O ingrediente anterior é <ingrediente no formato da RN-013>."
@@ -646,7 +646,7 @@ Bordas sem regra (BAIXO, conferência 2026-12-20): nome vazio ("| 2 | xícara") 
 unidade e descarta o resto em silêncio. Recomendação (PENDENTE DE CONFIRMAÇÃO): nome vazio entra como nome inteiro
 sem contar no aviso de quantidade; a partir da 4ª parte, juntar ao nome ou à unidade em vez de descartar.
 **Ponto de milhar** (T-369, 2026-12-20; recomendação do analista, implementada por autorização "fazer tudo";
-PENDENTE DE CONFIRMAÇÃO do dono). Na quantidade (digitação e importação, nos dois formatos; mesma leitura):
+**CONFIRMADA PELO DONO em 2026-12-20**). Na quantidade (digitação e importação, nos dois formatos; mesma leitura):
 (1) vírgula é sempre decimal; (2) ponto é **milhar** quando a parte antes dele tem 1 a 3 dígitos sem começar por 0 e
 cada grupo depois dele tem exatamente 3 dígitos; (3) com ponto e vírgula juntos, o ponto é milhar (grupos de 3) e a
 vírgula decimal; (4) qualquer outro ponto é decimal; (5) fora disso (vírgula antes do ponto, grupos de tamanho
