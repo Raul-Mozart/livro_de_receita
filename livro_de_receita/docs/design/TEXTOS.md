@@ -155,7 +155,10 @@ Regras:
 | Receita sem temperatura | A receita não informa a temperatura. |
 | Próximo ingrediente (T-283) | O próximo ingrediente é {item}. ({item} = forma falada: "2 ovos", "sal a gosto") |
 | Preaquecer sem tempo | A receita não informa um tempo para preaquecer o forno. Ela só pede o forno já quente no passo {N}. |
+| Ingrediente anterior (T-378; só lê, não move o indicador) | O ingrediente anterior é {item}. |
+| Ingrediente anterior no 1º ingrediente (T-378) | Você está no primeiro ingrediente, não tem ingrediente antes dele. |
 | Anterior no passo 1 | Você está no primeiro passo, não tem passo antes dele. Quer que eu repita o passo 1? |
+| Ingrediente em temperatura ambiente (T-366; "a manteiga é em temperatura ambiente?") | A receita pede {item}. (sem "Sim", para não parecer aprovar troca, como em "posso usar derretida em vez de temperatura ambiente?"; só quando o texto do ingrediente diz "temperatura ambiente" e o nome bate com a pergunta) |
 | Ler passo | O passo {N} é: {texto} |
 | Aviso de cozimento (ave, carne moída, porco) | Antes de servir, corte um pedaço: por dentro não pode ficar rosado e o caldo deve sair claro. |
 | Dica final, receita sem passos e com ingredientes (L5) | Posso dizer os ingredientes e as quantidades. Esta receita não tem modo de preparo cadastrado. |

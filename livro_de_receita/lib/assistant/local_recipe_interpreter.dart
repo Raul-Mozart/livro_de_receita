@@ -644,15 +644,28 @@ class LocalRecipeInterpreter {
   // P26: "lê/leia/fala o próximo (passo)" também só lê
   bool _wantsReadOther(_Utterance u) =>
       // T-367 / BUG-L65 (DONO 2026-12-20): "lê o próximo ingrediente" e "lê o próximo, por favor" só leem
-      u.has(r'^(me )?(le|leia|ler|fala|fale|falar)( (para|pra) mim)?( de novo)? (o|a) (passo |etapa )?(proximo|proxima|seguinte|anterior)( passo| etapa| ingrediente)?( (para|pra) mim)?( por favor)?$');
+      u.has(r'^(me )?(le|leia|ler|fala|fale|falar)( (para|pra) mim)?( de novo)? (o|a) (passo |etapa |ingrediente )?(proximo|proxima|seguinte|anterior)( passo| etapa| ingrediente)?( (para|pra) mim)?( por favor)?$');
 
   RecipeAssistantIntent? _repeatIntent(_Utterance u) {
     if (!_wantsRepeat(u) && !_wantsReadOther(u)) return null;
-    if (_wantsExplanation(u)) return null;
     // T-367 (DONO 2026-12-20, "só lê, sem mover o marcador"): "lê/repete o próximo
     // ingrediente" em qualquer modo só lê; nunca vira "próximo passo"
     final asksIngredient = u.has(r'\bingrediente\b');
+    final asksPreviousIngredient =
+        asksIngredient && u.has(r'anterior|de antes|antes desse|antes deste|que era antes|o de antes');
+    // BUG-L73: "não entendi o ingrediente anterior" lê o ingrediente, não explica o passo
+    if (_wantsExplanation(u) && !asksPreviousIngredient) return null;
     if (asksIngredient && _ingredients.isEmpty) return null;
+    // T-378 (RN-005, recomendação do analista 2026-12-20, PENDENTE DE CONFIRMAÇÃO):
+    // "repete/lê o ingrediente anterior" lê o ingrediente antes do indicador, sem mover
+    if (asksPreviousIngredient) {
+      final current = ctx.currentIngredientIndex;
+      final previous = current >= _ingredients.length ? _ingredients.length - 1 : current - 1;
+      if (previous < 0) {
+        return _result('ingredient_info', 'Você está no primeiro ingrediente, não tem ingrediente antes dele.', confidence: high);
+      }
+      return _result('ingredient_info', 'O ingrediente anterior é ${_ingredients[previous].spoken}.', confidence: high);
+    }
 
     if (_stepCount > 0 && u.has(r'anterior|de antes|antes desse|antes deste|que era antes|o de antes')) {
       // P26: "repete o anterior" só lê, sem mudar o passo atual
@@ -2410,6 +2423,18 @@ class LocalRecipeInterpreter {
   }
 
   RecipeAssistantIntent _temperatureAnswer(_Utterance u, {int? onlyStep}) {
+    // T-366 / BUG-L64: "a manteiga é em temperatura ambiente?" responde pelo ingrediente
+    if (onlyStep == null && u.has(r'\bambiente\b')) {
+      for (var i = 0; i < ctx.ingredients.length && i < _ingredients.length; i++) {
+        if (!RecipeLanguage.normalize(ctx.ingredients[i]).contains('temperatura ambiente')) continue;
+        // BUG-L71: a palavra depois de "sem" não é o ingrediente ("manteiga sem sal" não responde ao sal)
+        final semExcluido = RecipeLanguage.normalize(ctx.ingredients[i]).replaceAll(RegExp(r'\bsem \S+'), ' ');
+        final names = RecipeLanguage.contentWords(semExcluido).where((w) => w != 'temperatura' && w != 'ambiente');
+        if (names.any((n) => u.content.any((w) => RecipeLanguage.wordsMatch(w, n)))) {
+          return _result('ingredient_info', 'A receita pede ${_ingredients[i].spoken}.', confidence: high);
+        }
+      }
+    }
     final degrees = <int, String>{};
     final heat = <int, String>{};
     for (var s = 0; s < _stepCount; s++) {

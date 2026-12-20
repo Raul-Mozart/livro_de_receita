@@ -698,7 +698,8 @@ class _CadastroState extends State<Cadastro> {
       }
       if (textoItem.isEmpty) return null;
 
-      final match = RegExp(r'^([0-9]+(?:[.,][0-9]+)?)\s+(.+)$').firstMatch(
+      // T-369: "1.000 g", "1.000,5 g" e "100.000 g" também (ponto de milhar)
+      final match = RegExp(r'^([0-9]+(?:[.,][0-9]+)*)\s+(.+)$').firstMatch(
         textoItem,
       );
       if (match != null) {
@@ -718,18 +719,21 @@ class _CadastroState extends State<Cadastro> {
       }
 
       final partes = textoItem.split('|').map((p) => p.trim()).toList();
+      // BUG-L74: "sal | a gosto" é a gosto (quantidade 0), sem aviso
+      if (partes.length >= 2 && RegExp(r'^a gosto$', caseSensitive: false).hasMatch(partes[1])) partes[1] = '';
       // Quantidade inválida ou negativa (P7, P23): não vira 0; a linha entra
       // inteira como nome, como os outros formatos não reconhecidos
-      final quantidadeDaLinha = partes.length >= 3 ? lerQuantidade(partes[1]) : null;
+      // T-368 / BUG-L66: "leite | 2" (sem unidade) também vale: 2 de leite, sem unidade
+      final quantidadeDaLinha = partes.length >= 2 && partes[0].isNotEmpty ? lerQuantidade(partes[1]) : null;
       if (quantidadeDaLinha != null) {
         return Ingrediente(
           nome: partes[0],
           quantidade: quantidadeDaLinha,
-          unidadeMedida: partes[2],
+          unidadeMedida: partes.length >= 3 ? partes[2] : '',
         );
       }
       // "sal | |" (vazia) é a gosto de propósito; "abc", "1/2", "-1" são inválidas
-      if (partes.length >= 3 && partes[1].isNotEmpty) quantidadesInvalidas++;
+      if (partes.length >= 2 && partes[1].isNotEmpty) quantidadesInvalidas++;
 
       return Ingrediente(
         nome: textoItem,

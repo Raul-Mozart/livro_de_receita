@@ -59,7 +59,13 @@ const PERMISSION = /\b(medo|problema|preocup\w*)\b/;
 // ovo"), não o adjetivo ("a calda fica clara"); "claras" sempre (seg MÉDIO 1: "claras cruas"
 // sem artigo passava); membros novos de peixe e marisco ("dourado" fora: é cor)
 const RISKY_OTHER =
-  /\b(peixes?|salmao|atum|tilapia|bacalhau|merluza|pescadas?|pescadinhas?|sardinhas?|trutas?|robalos?|linguados?|cacao|pintados?|tambaquis?|camaro(es)?|camarao|mariscos?|lulas?|polvos?|mexilh(ao|oes)|ostras?|vieiras?|sururus?|lagostas?|lagostins?|caranguejos?|siris?|frutos? do mar|ovos?|gemas?|claras|(a|uma|\d+|da|na|com|e) clara|clara (de ovos?|em neve|crua|mole|mal ?cozida))\b/;
+  /\b(peixes?|salmao|atum|tilapia|bacalhau|merluza|pescadas?|pescadinhas?|sardinhas?|trutas?|robalos?|linguados?|cacao|pintados?|tambaquis?|tucunares?|camaro(es)?|camarao|mariscos?|lulas?|polvos?|mexilh(ao|oes)|ostras?|vieiras?|sururus?|lagostas?|lagostins?|caranguejos?|siris?|frutos? do mar|ovos?|gemas?|claras|(a|uma|\d+|da|na|com|e) clara|clara (de ovos?|em neve|crua|mole|mal ?cozida))\b/;
+
+// Dourado como peixe (não a cor): "filé/posta/moqueca de dourado", "dourado assado/na brasa/ao forno",
+// "dourada crua" (SEC-LB-02, BUG-L69). Cor de outro alimento fica fora: "batatas douradas assadas",
+// "pão dourado frito" (BUG-L70)
+const DOURADO_FISH =
+  /(?<!\b(batatas?|paes|pao|frangos?|legumes?|cebolas?|alhos?|rabanadas?|bolos?|tortas?|massas?|crostas?|cascas?|peles?|queijos?|bem|ate ficar|ficar) )\b((files?|postas?|lombos?|moquecas?|caldeiradas?|ensopados?|caldos?|iscas?|espetos?) de dourad[ao]s?|dourad[ao]s? (cru[as]{0,2}|assad[ao]s?|grelhad[ao]s?|frit[ao]s?|na brasa|na grelha|ao forno|no forno|inteir[ao]s?|rechead[ao]s?|ao molho|com))\b/;
 
 // Recusa por tema (RN-004), igual ao _foodSafetyIntent do interpretador local:
 // validade/sobras e saúde (alergia, gestante, bebê). Vale com e sem IA (T-311).
@@ -119,7 +125,13 @@ function applyFoodSafety(responseText, req, action) {
   const recipeContext = normalize([req.title, ...(req.ingredients || []), ...(req.instructions || [])].join(' '));
   const responseMeat = RISKY_MEAT.test(normalize(responseText));
   const riskyRecipe = responseMeat || RISKY_MEAT.test(recipeContext);
-  const riskyOther = RISKY_OTHER.test(normalize(responseText)) || RISKY_OTHER.test(recipeContext);
+  const riskyOther =
+    RISKY_OTHER.test(normalize(responseText)) ||
+    RISKY_OTHER.test(recipeContext) ||
+    DOURADO_FISH.test(normalize(responseText)) ||
+    DOURADO_FISH.test(recipeContext);
+  // SEC-LB-02: em receita de dourado (peixe), "dourado" sozinho na frase também é o peixe
+  const douradoFish = DOURADO_FISH.test(recipeContext);
 
   // Frase que é (ou contém) um passo da receita lido como está: não sai (RN-002)
   const core = (s) => s.replace(/^passo \d+:\s*/, '').replace(/[.!?\s]+$/, '').trim();
@@ -155,7 +167,7 @@ function applyFoodSafety(responseText, req, action) {
     // Negação com "medo/problema/preocupe" no meio é permissão ("não pode ter medo de deixar rosado", T-313)
     const negated = NEGATED_UNDERCOOKED.test(meatOnly) && !PERMISSION.test(meatOnly);
     // Peixes, frutos do mar e ovos: ponto cru inventado pela IA sai, mas sem aviso automático (T-312)
-    const otherHere = riskyOther && RISKY_OTHER.test(meatOnly);
+    const otherHere = riskyOther && (RISKY_OTHER.test(meatOnly) || DOURADO_FISH.test(meatOnly) || (douradoFish && /\bdourad[ao]s?\b/.test(meatOnly)));
     const under = (riskyRecipe || otherHere) && !negated ? meatOnly.match(UNDERCOOKED) : null;
     if (under) {
       removed = true;

@@ -429,3 +429,19 @@ test('T-322 / seg MÉDIO 1: "claras cruas" sem artigo sai; "pintado" é peixe (B
   const pintado = sanitizeRequest({ title: 'Pintado na brasa', ingredients: ['pintado'], instructions: ['Asse o pintado'] });
   assert.equal(run('Pode servir o pintado malpassado.', pintado), FALLBACK_TEXT);
 });
+
+test('T-370: "tucunaré" é peixe; "dourado cru" sai, "deixe dourado" fica', () => {
+  const tucunare = sanitizeRequest({ title: 'Tucunaré assado', ingredients: ['tucunaré'], instructions: ['Asse o tucunaré'] });
+  assert.equal(run('Pode servir o tucunaré malpassado.', tucunare), FALLBACK_TEXT);
+  assert.equal(run('Pode servir o dourado cru.', bolo), FALLBACK_TEXT);
+  assert.equal(run('Asse até ficar dourado.', bolo), 'Asse até ficar dourado.');
+});
+
+test("SEC-LB-02: \"dourada crua\" e receita de dourado (contexto de peixe)", () => {
+  const bolo = sanitizeRequest({ title: "Bolo", ingredients: ["farinha"], instructions: ["Asse"] });
+  assert.equal(run("Pode servir a dourada crua.", bolo), FALLBACK_TEXT);
+  const dourado = sanitizeRequest({ title: "Dourado assado", ingredients: ["postas de dourado"], instructions: ["Asse o peixe"] });
+  assert.equal(run("Pode servir o dourado malpassado.", dourado), FALLBACK_TEXT);
+  const pao = sanitizeRequest({ title: "Pão dourado", ingredients: ["farinha"], instructions: ["Asse o pão"] });
+  assert.equal(run("Deixe a casca bem dourada.", pao), "Deixe a casca bem dourada.");
+});

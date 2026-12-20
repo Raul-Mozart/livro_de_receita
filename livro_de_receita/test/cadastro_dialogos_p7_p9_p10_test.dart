@@ -371,7 +371,14 @@ açúcar | 100001 | g
           find.textContaining('2 Leite').evaluate().isNotEmpty;
       final avisou = find.textContaining('não foi entendida').evaluate().isNotEmpty;
       expect(aproveitou || avisou, isTrue);
-    }, skip: true); // BUG-L66: linha "nome | qtd" com 2 partes entra como nome "leite | 2" a gosto, sem aviso
+    }); // BUG-L66 corrigido (T-368)
+
+    testWidgets('T-369: "1.000 g de farinha" importa 1000 g, sem aviso', (tester) async {
+      await abrir(tester, const Cadastro(categoriaInicial: 2));
+      await importar(tester, 'Receita: Pão\nIngredientes:\n- 1.000 g de farinha');
+      expect(find.textContaining('1000 g de farinha'), findsOneWidget);
+      expect(find.textContaining('não foi entendida'), findsNothing);
+    });
   });
 
   group('RN-028 bordas: diálogo com chip de unidade (testador 2026-12-20)', () {

@@ -97,6 +97,53 @@ void main() {
       expect(sep().interpret('qual o próximo?').ingredientIndex, 1);
     });
   });
+  group('T-378 "repete o ingrediente anterior" (RN-005)', () {
+    LocalRecipeInterpreter em({int atual = 1, List<bool> marcados = const [true, false, false], String modo = RecipeAssistantModes.ingredientes}) =>
+        LocalRecipeInterpreter(RecipeAssistantService.buildContext(
+          title: 'Bolo',
+          ingredients: const ['1 xícara de leite', '2 xícaras de açúcar', '3 ovos'],
+          instructions: const ['Misture tudo.', 'Leve ao forno por 30 minutos.'],
+          currentStepIndex: 1,
+          ingredientChecked: marcados,
+          currentIngredientIndex: atual,
+          mode: modo,
+        ));
+
+    for (final fala in ['repete o ingrediente anterior', 'lê o ingrediente anterior', 'fala o ingrediente anterior', 'lê o anterior ingrediente']) {
+      test('"$fala": lê o anterior sem mover', () {
+        final r = em().interpret(fala);
+        expect(r.responseText, 'O ingrediente anterior é 1 xícara de leite.');
+        expect(r.ingredientIndex, isNull);
+        expect(r.stepIndex, anyOf(isNull, 1));
+      });
+    }
+
+    test('cozinhando: lê o ingrediente, não o passo anterior', () {
+      final r = em(modo: RecipeAssistantModes.passos).interpret('repete o ingrediente anterior');
+      expect(r.responseText, 'O ingrediente anterior é 1 xícara de leite.');
+      expect(r.responseText, isNot(contains('Misture')));
+    });
+
+    test('conferência: "repete os ingredientes anteriores" lista os ingredientes, não lê o passo', () {
+      final r = em(modo: RecipeAssistantModes.passos).interpret('repete os ingredientes anteriores');
+      expect(r.responseText, startsWith('Os ingredientes são:'));
+      expect(r.responseText, isNot(contains('Misture')));
+    });
+
+    test('no primeiro ingrediente: avisa', () {
+      expect(em(atual: 0).interpret('repete o ingrediente anterior').responseText,
+          'Você está no primeiro ingrediente, não tem ingrediente antes dele.');
+    });
+
+    test('todos separados (indicador no fim): lê o último', () {
+      expect(em(atual: 3, marcados: const [true, true, true]).interpret('repete o ingrediente anterior').responseText,
+          'O ingrediente anterior é 3 ovos.');
+    });
+
+    test('"repete o anterior" sem "ingrediente" segue no passo (P26)', () {
+      expect(em(modo: RecipeAssistantModes.passos).interpret('repete o anterior').responseText, contains('Misture'));
+    });
+  });
   test('analista BAIXO 5: "qual a temperatura da cobertura?" sem fogo diz "a temperatura"', () {
     final i = LocalRecipeInterpreter(RecipeAssistantService.buildContext(
       title: 'Bolo',

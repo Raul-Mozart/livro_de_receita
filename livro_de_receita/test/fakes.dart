@@ -73,9 +73,14 @@ class FakeAuthService implements AuthService {
   bool contaFoiExcluida = false;
   int verificacoesDaConta = 0;
 
+  // T-372: resposta do servidor por conta, quando o teste quer controlar a demora
+  Future<bool> Function(String uid)? respostaDaConta;
+
   @override
   Future<bool> contaExcluida(String uid) async {
     verificacoesDaConta++;
+    final resposta = respostaDaConta;
+    if (resposta != null) return resposta(uid);
     return contaFoiExcluida;
   }
 }

@@ -117,7 +117,15 @@ void main() {
       final r = pergunta('a manteiga é em temperatura ambiente?', 'Bolo', const ['manteiga em temperatura ambiente'],
           const ['Bata a manteiga.', 'Asse a 180 graus.'], modo: RecipeAssistantModes.passos).responseText;
       expect(r, isNot(startsWith('A receita não informa a temperatura')));
-    }, skip: 'BUG-L64: P4 responde "não informa a temperatura para o passo 1" ignorando o ingrediente');
+      expect(r, startsWith('A receita pede'));
+      expect(r, contains('manteiga'));
+    }); // BUG-L64 corrigido (T-366)
+
+    test('T-366: outro ingrediente (sem "temperatura ambiente") segue a regra P4', () {
+      final r = pergunta('o ovo é em temperatura ambiente?', 'Bolo', const ['manteiga em temperatura ambiente', '2 ovos'],
+          const ['Bata a manteiga.', 'Asse a 180 graus.'], modo: RecipeAssistantModes.passos).responseText;
+      expect(r, isNot(startsWith('A receita pede')));
+    });
   });
 
   group('T-283 bordas: "lê o próximo" separando ingredientes (RN-005)', () {

@@ -63,6 +63,15 @@ cebola?" → "A receita não informa um tempo para o passo 1. Em geral, a cebola
 transparente." (plano pago); no gratuito, só a primeira frase. Nunca "No passo 3: Cozinhe o macarrão por 10 minutos."
 Ex.: cozinhando no passo 2 (sem tempo), fala "quanto tempo leva?" → "A receita não informa um tempo para o passo 2..."
 sem "os tempos da receita são 10 minutos no passo 3".
+**Temperatura do ingrediente** (T-366 / BUG-L64, 2026-12-20; esclarecimento do analista, consequência direta da
+parte 1: a receita traz o dado). Pergunta com "ambiente" sobre um ingrediente cuja linha diz "temperatura ambiente"
+responde pelo ingrediente, não pelo forno nem pelo fogo, e não diz "a receita não informa". Ex.: ingrediente "manteiga
+em temperatura ambiente"; "a manteiga é em temperatura ambiente?" → "Sim: a receita pede manteiga em temperatura
+ambiente." Pergunta sobre outro ingrediente cuja linha não diz isso ("o ovo é em temperatura ambiente?") segue as
+regras de temperatura (P4) e nunca responde pelo ingrediente errado. Conferência 2026-12-20 (BAIXO): o "Sim:" soa
+errado em pergunta de alternativa ou troca ("é gelada ou em temperatura ambiente?", "posso usar derretida em vez de
+temperatura ambiente?"); recomendação: falar só "A receita pede <ingrediente>." (texto final com o designer-ux). Aplicado em 2026-12-20:
+a fala é "A receita pede <ingrediente>." (sem "Sim:"; TEXTOS.md atualizado).
 Casos de borda:
 - pergunta sobre a receita inteira ("quanto tempo leva a receita toda?", "quanto falta?") continua somando os tempos
   informados (RN-002); a regra do passo sem tempo vale quando a pergunta aponta um passo;
@@ -367,7 +376,18 @@ xícaras de açúcar." e o indicador fica no leite. Cozinhando no passo 1: "lê 
 Modo passos (DONO, 2026-12-20, "só lê, sem mover o marcador", vale em qualquer modo): "lê/repete o próximo
 ingrediente" só lê o próximo ingrediente (`ingredient_info`, sem `ingredientIndex`), sem ler nem mover o passo.
 Implementação: feita (99b2fda e commit seguinte, `_wantsReadOther`/`_repeatIntent`); lacunas (a) e (b) da
-conferência de 2026-12-20 fechadas. "repete o ingrediente anterior" ainda lê o passo anterior (BAIXO, sem regra).
+conferência de 2026-12-20 fechadas.
+**"Lê/repete o ingrediente anterior" só lê** (T-378, 2026-12-20; recomendação do analista, implementada por
+autorização "fazer tudo"; PENDENTE DE CONFIRMAÇÃO do dono). Espelho do "lê o próximo ingrediente" (T-367), em
+qualquer modo: "repete/lê/fala o ingrediente anterior" lê o ingrediente **imediatamente antes do indicador na ordem da
+lista** (índice atual - 1), separado ou não, **sem mover** o indicador e sem ler nem mover o passo
+(`ingredient_info`, sem `ingredientIndex`). Fala: "O ingrediente anterior é <ingrediente no formato da RN-013>."
+Indicador no 1º ingrediente (ou separação ainda sem indicador) → "Você está no primeiro ingrediente, não tem
+ingrediente antes dele." (espelho da P17; texto final com o designer-ux). Todos separados (indicador além do fim) →
+lê o último da lista. "Repete o anterior" **sem** a palavra "ingrediente" continua falando do passo (P26, linha da
+T-283). Ex.: lista farinha, ovos, leite; indicador no leite: "repete o ingrediente anterior" → "O ingrediente anterior
+é 3 ovos." e o indicador fica no leite; cozinhando no passo 4, a mesma fala → lê os ovos e continua no passo 4.
+Indicador na farinha → "Você está no primeiro ingrediente, não tem ingrediente antes dele.".
 **Exceção: "qual o próximo?" no preparo** (DONO, P16, 2026-12-13). Durante o preparo (modo passos), "qual o próximo
 (passo)?" e "o que faço depois?" são pedido de avançar: vão ao passo seguinte e o leem (`next_step`). Fora do preparo
 (lista de ingredientes ou receita só aberta), a mesma fala só lê o próximo passo, sem mover nem mudar o modo.
@@ -516,6 +536,16 @@ Casos de borda:
   delas voltam da nuvem no próximo login). Lacuna aceita (BAIXO, analista, 2026-12-20): se o próprio Firebase
   desconectar a conta antes da conferência, o app vai ao login sem o aviso e sem limpar, pois não há como distinguir
   conta excluída de sessão encerrada por troca de senha; a cópia fica na área privada do app até a desinstalação.
+  **Resposta atrasada com outra conta já conectada** (T-372, 2026-12-20; lacuna aceita BAIXO, analista, na mesma
+  linha da anterior): se a resposta "conta A excluída" chega quando outra conta B já entrou no aparelho, o app **não**
+  limpa nem mostra o aviso. Limpar faria sair da conta B e apagaria o banco local, com alterações de B ainda não
+  enviadas, ferindo a P21 (dados de outras contas não são tocados). A cópia local de A fica no
+  aparelho (área privada do app) até a desinstalação; a conta A não entra mais (o servidor recusa o login), então a
+  conferência não se repete. Ex.: A excluída no tablet; no celular, A sai e B entra antes de o servidor responder →
+  B continua conectada, sem aviso; as receitas de A ficam no banco local. Recomendação do analista (PENDENTE DE
+  CONFIRMAÇÃO do dono): nesse caso, apagar ao menos os arquivos por conta de A (pasta `contas/<uid A>/`; fotos de A
+  só se o app souber quais são, a confirmar no código), que não afetam B, e deixar só o banco local compartilhado; ou marcar A como "pendente de limpeza" e concluir a
+  limpeza completa no próximo "Sair" (sem conta conectada). Juridico confere se a Política cita essa retenção.
   Implementação: feita em 2026-12-20 (T-280; `auth_service.dart` `contaExcluida`, `exclusao_conta.dart`
   `LimpezaDeContaExcluida`, `auth_gate.dart`, `main.dart`);
 - **página web** (DONO, 2026-12-13): **não haverá página web que exclui a conta** (substitui a opção A do ADR-001).
@@ -608,6 +638,24 @@ no aparelho e separada por conta** (P21) para reaproveitar e pode ser excluída 
 **Quantidade** (P7): aceita vírgula ou ponto ("1,5" = "1.5" = 1,5). Vazia = 0, que significa "a gosto". Texto que não
 é número ("um", "1/2", "abc") mostra erro no campo e o ingrediente não é salvo até corrigir; nunca vira 0 em silêncio.
 Vale na digitação (adicionar e editar) e no formato "nome | quantidade | unidade" da importação.
+Nesse formato a unidade pode faltar (T-368 / BUG-L66, 2026-12-20; esclarecimento do analista pela P7 "nunca vira 0
+em silêncio" e pela P23 "ingrediente sem unidade"): "leite | 2" → 2 de leite, sem unidade, sem aviso; "leite | abc"
+→ entra inteira como nome, com 0, e conta no aviso de quantidade inválida; "sal | |" → "sal a gosto", sem aviso.
+Bordas sem regra (BAIXO, conferência 2026-12-20): nome vazio ("| 2 | xícara") entra como nome inteiro e conta como
+"quantidade inválida", embora o problema seja o nome; mais de 3 partes ("leite | 2 | xícara | morno") usa a 3ª como
+unidade e descarta o resto em silêncio. Recomendação (PENDENTE DE CONFIRMAÇÃO): nome vazio entra como nome inteiro
+sem contar no aviso de quantidade; a partir da 4ª parte, juntar ao nome ou à unidade em vez de descartar.
+**Ponto de milhar** (T-369, 2026-12-20; recomendação do analista, implementada por autorização "fazer tudo";
+PENDENTE DE CONFIRMAÇÃO do dono). Na quantidade (digitação e importação, nos dois formatos; mesma leitura):
+(1) vírgula é sempre decimal; (2) ponto é **milhar** quando a parte antes dele tem 1 a 3 dígitos sem começar por 0 e
+cada grupo depois dele tem exatamente 3 dígitos; (3) com ponto e vírgula juntos, o ponto é milhar (grupos de 3) e a
+vírgula decimal; (4) qualquer outro ponto é decimal; (5) fora disso (vírgula antes do ponto, grupos de tamanho
+errado com mais de um separador) = quantidade inválida (P7; na importação, aviso de quantidade inválida).
+Ex.: "1.000 g" → 1000; "2.500 kg" → 2500; "12.500" → 12500; "1.000,5" → 1000,5; "1.5" → 1,5; "0.5" → 0,5;
+"1.25" → 1,25; "0.500" → 0,5 (começa por 0: decimal); "1.0000" → 1 (4 dígitos: decimal); "1,000" → 1 (vírgula
+decimal); "1.000.000" → acima do limite de 100.000 (S-02), inválida; "1,000.5" e "1.5,2" → inválidas.
+Caso de borda aceito: "1.500" é sempre 1500, mesmo se o autor quis dizer 1,5 em notação inglesa (raro em receita
+brasileira); a pessoa corrige na edição.
 **Na tela** (P8): quantidade 0 aparece como "<nome> a gosto" (sem quantidade nem unidade); número inteiro sem ".0".
 Ex.: nome "sal", quantidade vazia → salvo com 0; tela "sal a gosto"; assistente "sal a gosto".
 Ex.: "2" xícaras de farinha → tela "2 xícaras de farinha" (não "2.0"). "1,5" → salvo 1,5.

@@ -80,6 +80,12 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
     _verificandoConta = uid;
     try {
       if (!await widget.auth.contaExcluida(uid)) return;
+      // T-372: outra conta entrou enquanto o servidor respondia. Limpar agora desconectaria
+      // essa conta e apagaria o banco local dela; o aviso também ficaria na tela errada.
+      if (_uid != null && _uid != uid) {
+        debugPrint('Conta excluída: outra conta já conectada, limpeza ignorada');
+        return;
+      }
       avisoDoLogin.value = msgContaExcluidaFora;
       if (mounted) setState(() => _limpando = true);
       try {

@@ -156,6 +156,43 @@ void main() {
       expect(find.text(msgContaExcluidaFora), findsOneWidget);
     });
 
+    testWidgets('T-372: B entra antes da resposta sobre A: não limpa nem avisa na tela de B', (tester) async {
+      final auth = FakeAuthService();
+      final respostaA = Completer<bool>();
+      auth.respostaDaConta = (uid) => uid == 'a' ? respostaA.future : Future.value(false);
+      final limpezas = <String>[];
+      await tester.pumpWidget(app(auth, limpezas));
+      await tester.pumpAndSettle();
+      auth.emitir('a');
+      await tester.pumpAndSettle();
+      auth.emitir(null); // o Firebase desconecta A sozinho
+      await tester.pumpAndSettle();
+      auth.emitir('b');
+      await tester.pumpAndSettle();
+      respostaA.complete(true);
+      await tester.pumpAndSettle();
+      expect(limpezas, isEmpty, reason: 'limpar agora desconectaria B e apagaria o banco dele');
+      expect(avisoDoLogin.value, isNull);
+      expect(find.text('Tela inicial'), findsOneWidget);
+    });
+
+    testWidgets('T-372 controle: A sai e ninguém entra: limpa e avisa', (tester) async {
+      final auth = FakeAuthService();
+      final respostaA = Completer<bool>();
+      auth.respostaDaConta = (uid) => respostaA.future;
+      final limpezas = <String>[];
+      await tester.pumpWidget(app(auth, limpezas));
+      await tester.pumpAndSettle();
+      auth.emitir('a');
+      await tester.pumpAndSettle();
+      auth.emitir(null);
+      await tester.pumpAndSettle();
+      respostaA.complete(true);
+      await tester.pumpAndSettle();
+      expect(limpezas, ['a']);
+      expect(find.text(msgContaExcluidaFora), findsOneWidget);
+    });
+
     testWidgets('sem usuário conectado não consulta o servidor', (tester) async {
       final auth = FakeAuthService();
       await tester.pumpWidget(app(auth, []));

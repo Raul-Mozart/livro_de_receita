@@ -74,4 +74,39 @@ void main() {
     expect(erroQuantidade('100001'), 'A quantidade máxima é 100.000. Confira o número.');
     expect(formatarQuantidade(double.infinity), '');
   });
+
+  // T-369 (RN-013 "Ponto de milhar", recomendação do analista 2026-12-20, PENDENTE DE CONFIRMAÇÃO)
+  test('SEC-LB-03: "-0" e "-0,0" viram 0, sem sinal', () {
+    for (final t in ['-0', '-0,0', '-0.0']) {
+      final v = lerQuantidade(t);
+      expect(v, 0, reason: t);
+      expect(v!.isNegative, isFalse, reason: t);
+    }
+  });
+  group('T-369 ponto de milhar', () {
+    test('ponto com grupos de 3 é milhar; vírgula é decimal', () {
+      expect(lerQuantidade('1.000'), 1000);
+      expect(lerQuantidade('2.500'), 2500);
+      expect(lerQuantidade('12.500'), 12500);
+      expect(lerQuantidade('100.000'), 100000);
+      expect(lerQuantidade('1.000,5'), 1000.5);
+      expect(lerQuantidade('1,000'), 1);
+    });
+
+    test('outro ponto é decimal', () {
+      expect(lerQuantidade('1.5'), 1.5);
+      expect(lerQuantidade('0.5'), 0.5);
+      expect(lerQuantidade('1.25'), 1.25);
+      expect(lerQuantidade('0.500'), 0.5);
+      expect(lerQuantidade('1.0000'), 1);
+    });
+
+    test('combinações inválidas e acima do teto', () {
+      expect(lerQuantidade('1,000.5'), isNull);
+      expect(lerQuantidade('1.5,2'), isNull);
+      expect(lerQuantidade('1.000.000'), isNull);
+      expect(erroQuantidade('1.000.000'), 'A quantidade máxima é 100.000. Confira o número.');
+      expect(lerQuantidade('-1.000'), isNull);
+    });
+  });
 }
