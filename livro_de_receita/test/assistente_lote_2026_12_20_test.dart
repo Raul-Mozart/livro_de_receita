@@ -72,17 +72,22 @@ void main() {
       expect(r.ingredientIndex, isNull);
     });
 
-    test('T-367: cozinhando, "lê o próximo ingrediente" não lê o próximo passo', () {
-      final r = LocalRecipeInterpreter(RecipeAssistantService.buildContext(
-        title: 'Bolo',
-        ingredients: const ['1 xícara de leite', '2 xícaras de açúcar', '3 ovos'],
-        instructions: const ['Misture tudo.', 'Leve ao forno por 30 minutos.'],
-        currentStepIndex: 0,
-        mode: RecipeAssistantModes.passos,
-      )).interpret('lê o próximo ingrediente');
-      expect(r.responseText, isNot(contains('forno')));
-      expect(r.stepIndex, isNot(1));
-    });
+    for (final fala in ['lê o próximo ingrediente', 'repete o próximo ingrediente']) {
+      test('T-367: cozinhando, "$fala" só lê o ingrediente (sem passo, sem mover)', () {
+        final r = LocalRecipeInterpreter(RecipeAssistantService.buildContext(
+          title: 'Bolo',
+          ingredients: const ['1 xícara de leite', '2 xícaras de açúcar', '3 ovos'],
+          instructions: const ['Misture tudo.', 'Leve ao forno por 30 minutos.'],
+          currentStepIndex: 0,
+          ingredientChecked: const [true, false, false],
+          currentIngredientIndex: 0,
+          mode: RecipeAssistantModes.passos,
+        )).interpret(fala);
+        expect(r.responseText, 'O próximo ingrediente é 2 xícaras de açúcar.');
+        expect(r.ingredientIndex, isNull);
+        expect(r.responseText, isNot(contains('forno')));
+      });
+    }
 
     test('"lê o próximo passo" continua falando do passo', () {
       expect(sep().interpret('lê o próximo passo').responseText, isNot(contains('açúcar')));

@@ -357,9 +357,17 @@ Ex.: indicador no leite (já separado), açúcar ainda não: "qual o próximo?" 
 açúcar." e o indicador vai ao açúcar; "lê o próximo" → "O próximo ingrediente é 2 xícaras de açúcar." e o indicador
 fica no leite; "lê o próximo passo" → "O passo 1 é: ...". Texto da fala nova com o designer-ux (pode trocar sem
 mudar o sentido). Implementação: feita (da26359/a5a33ed, `_repeatIntent`; conferência de 2026-12-20).
-Lacuna (PENDENTE DE CONFIRMAÇÃO, recomendação do analista em 2026-12-20): "lê/repete/fala o próximo **ingrediente**"
-(verbo de leitura + a palavra "ingrediente") hoje segue a P25 e **move** o indicador. Recomendação: só ler, sem mover,
-coerente com "lê o próximo passo" (P26 só lê) e com "lê o próximo"; "qual o próximo ingrediente?" continua movendo (P25).
+**"Lê o próximo ingrediente" só lê** (DONO, 2026-12-20, T-367 / BUG-L65, recomendação do analista): separando
+ingredientes, "lê o próximo ingrediente" e as variações ("lê o próximo, por favor", "lê o próximo ingrediente, por
+favor") leem o próximo ingrediente a pegar **sem mover** o indicador (mesmo cálculo e fala de "lê o próximo"),
+coerente com "lê o próximo passo" (P26). "Qual o próximo ingrediente?" continua movendo (P25).
+Fora da separação (modo passos), "lê o próximo ingrediente" **não** vira "próximo passo": não lê nem move o passo.
+Ex.: indicador no leite (separado), açúcar não: "lê o próximo ingrediente, por favor" → "O próximo ingrediente é 2
+xícaras de açúcar." e o indicador fica no leite. Cozinhando no passo 1: "lê o próximo ingrediente" → não lê o passo 2.
+Modo passos (DONO, 2026-12-20, "só lê, sem mover o marcador", vale em qualquer modo): "lê/repete o próximo
+ingrediente" só lê o próximo ingrediente (`ingredient_info`, sem `ingredientIndex`), sem ler nem mover o passo.
+Implementação: feita (99b2fda e commit seguinte, `_wantsReadOther`/`_repeatIntent`); lacunas (a) e (b) da
+conferência de 2026-12-20 fechadas. "repete o ingrediente anterior" ainda lê o passo anterior (BAIXO, sem regra).
 **Exceção: "qual o próximo?" no preparo** (DONO, P16, 2026-12-13). Durante o preparo (modo passos), "qual o próximo
 (passo)?" e "o que faço depois?" são pedido de avançar: vão ao passo seguinte e o leem (`next_step`). Fora do preparo
 (lista de ingredientes ou receita só aberta), a mesma fala só lê o próximo passo, sem mover nem mudar o modo.

@@ -649,8 +649,10 @@ class LocalRecipeInterpreter {
   RecipeAssistantIntent? _repeatIntent(_Utterance u) {
     if (!_wantsRepeat(u) && !_wantsReadOther(u)) return null;
     if (_wantsExplanation(u)) return null;
-    // "lê o próximo ingrediente" fora da separação não vira "próximo passo"
-    if (!_wantsRepeat(u) && u.has(r'\bingrediente\b') && !(_gathering && _ingredients.isNotEmpty)) return null;
+    // T-367 (DONO 2026-12-20, "só lê, sem mover o marcador"): "lê/repete o próximo
+    // ingrediente" em qualquer modo só lê; nunca vira "próximo passo"
+    final asksIngredient = u.has(r'\bingrediente\b');
+    if (asksIngredient && _ingredients.isEmpty) return null;
 
     if (_stepCount > 0 && u.has(r'anterior|de antes|antes desse|antes deste|que era antes|o de antes')) {
       // P26: "repete o anterior" só lê, sem mudar o passo atual
@@ -659,7 +661,7 @@ class LocalRecipeInterpreter {
     }
     // T-283 (RN-005, DONO 2026-12-20, opção A): separando ingredientes,
     // "lê/repete o próximo" sem "passo" lê o próximo ingrediente, sem mover
-    if (_gathering &&
+    if ((_gathering || asksIngredient) &&
         _ingredients.isNotEmpty &&
         u.has(r'proximo|proxima|seguinte') &&
         !u.has(r'passo|etapa')) {
