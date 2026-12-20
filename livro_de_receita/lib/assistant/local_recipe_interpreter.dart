@@ -654,6 +654,18 @@ class LocalRecipeInterpreter {
       if (_currentStep == 0) return _noOtherStep('Você está no primeiro passo, não tem passo antes dele.');
       return _readStep(_currentStep - 1);
     }
+    // T-283 (RN-005, DONO 2026-12-20, opção A): separando ingredientes,
+    // "lê/repete o próximo" sem "passo" lê o próximo ingrediente, sem mover
+    if (_gathering &&
+        _ingredients.isNotEmpty &&
+        u.has(r'proximo|proxima|seguinte') &&
+        !u.has(r'passo|etapa')) {
+      final remaining = _uncheckedIngredients;
+      if (remaining.isEmpty) return _allIngredientsReady();
+      final current = ctx.currentIngredientIndex;
+      final next = remaining.firstWhere((i) => i >= current, orElse: () => remaining.first);
+      return _result('ingredient_info', 'O próximo ingrediente é ${_ingredients[next].spoken}.', confidence: high);
+    }
     if (_stepCount > 0 && u.has(r'proximo|proxima|seguinte|que vem depois')) {
       if (!_cooking && _currentStep == 0 && !ctx.instructionChecked.contains(true)) return _readStep(0);
       if (_currentStep >= _stepCount - 1) return _noOtherStep('Este é o último passo, não há próximo.');
@@ -1624,10 +1636,9 @@ class LocalRecipeInterpreter {
   // macarrão) não recebe o tempo de outro passo. Só dispara com palavra da
   // lista de alimentos comuns, em qualquer posição da fala (BUG-L56..L58):
   // palavra fora da lista segue o caminho normal (lado seguro).
-  // Fora da lista (revisão do analista N1..N3, 2026-12-15): termos-família que a
-  // receita escreve pelo nome específico (peixe, macarrão, porco, marisco,
-  // cogumelo, mandioca), nomes de prato (manjar, hambúrguer, almôndega) e "pera"
-  // (a fala "pera aí"). Frango/galinha contam como presentes com os cortes.
+  // Fora da lista (revisão do analista N1..N3, 2026-12-15): nomes de prato
+  // (manjar, hambúrguer, almôndega) e "pera" (a fala "pera aí"). Frango/galinha
+  // contam como presentes com os cortes. Termos-família: ver _foodFamilies (T-357).
   static const Set<String> _commonFoods = {
     'arroz', 'feijao', 'frango', 'galinha', 'peru', 'pato', 'carneiro', 'cordeiro',
     'cabrito', 'lombo', 'pernil', 'costela', 'costelinha', 'bife', 'picanha',
@@ -1646,20 +1657,74 @@ class LocalRecipeInterpreter {
   };
   static const Set<String> _chickenCuts = {'frango', 'galinha', 'coxa', 'sobrecoxa', 'peito', 'asa', 'asinha', 'coxinha'};
 
+  // T-357 (RN-003, DONO 2026-12-20, opção b do analista): termo geral → membros.
+  // Termo geral na fala conta como presente se a receita cita o termo ou um
+  // membro; membro na fala, se a receita cita o membro ou o termo geral (outro
+  // membro da mesma família não conta). "filé" e "massa" não entram.
+  static const Map<String, Set<String>> _foodFamilies = {
+    'peixe': {'salmao', 'tilapia', 'bacalhau', 'atum', 'sardinha', 'merluza', 'pescada', 'pescadinha', 'truta',
+      'robalo', 'linguado', 'cacao', 'pintado', 'tambaqui', 'dourado'},
+    'marisco': {'camarao', 'lula', 'polvo', 'mexilhao', 'lagosta', 'caranguejo', 'siri', 'ostra', 'vieira', 'sururu'},
+    'macarrao': {'espaguete', 'spaghetti', 'penne', 'talharim', 'fettuccine', 'linguine', 'fusilli', 'parafuso',
+      'rigatoni', 'farfalle', 'gravatinha', 'lasanha', 'canelone', 'nhoque', 'miojo'},
+    'porco': {'lombo', 'lombinho', 'pernil', 'costelinha', 'bisteca', 'suino', 'suina', 'leitao', 'bacon', 'toucinho',
+      'panceta', 'linguica', 'calabresa'},
+    'cogumelo': {'champignon', 'shimeji', 'shiitake', 'portobello', 'funghi'},
+  };
+  // Sinônimos: qualquer um vale pelos outros
+  static const List<Set<String>> _foodSynonyms = [
+    {'mandioca', 'aipim', 'macaxeira'},
+  ];
+  // Disparam "A receita não fala de X" além da _commonFoods
+  static const Set<String> _familyTriggers = {
+    'peixe', 'marisco', 'macarrao', 'porco', 'cogumelo', 'mandioca', 'aipim', 'macaxeira',
+    'espaguete', 'spaghetti', 'penne', 'talharim', 'fusilli', 'champignon', 'shimeji', 'shiitake',
+    'truta', 'robalo', 'ostra',
+  };
+  // Lombo/pernil que não são de porco (mesma lista da RN-004, T-337)
+  static final RegExp _notPorkCut = RegExp(
+      r'\b(lombos?|pernil|pernis) (?:(?:de|do|da|dos|das) )?(?:bacalhau|salmao|atum|peixe|tilapia|merluza|pescada|cordeiro|carneiro|cabrito|boi|vaca|novilho|novilha|vitela|bovino)s?\b');
+
   RecipeAssistantIntent? _unknownFoodAnswer(_Utterance u) {
     final known = [
       ...RecipeLanguage.contentWords(ctx.title),
       for (final ing in ctx.ingredients) ...RecipeLanguage.contentWords(ing),
       for (final s in _stepWords) ...s,
     ];
+    final knownSet = {for (final k in known) RecipeLanguage.singular(k)};
+    // "frutos do mar" na receita vale como marisco
+    final recipeText = RecipeLanguage.normalize([ctx.title, ...ctx.ingredients, ...ctx.instructions].join(' . '));
+    if (recipeText.contains('frutos do mar') || recipeText.contains('fruto do mar')) knownSet.add('marisco');
+    // Lombo/pernil de boi, bacalhau... não contam como porco
+    // (todo lombo/pernil da receita vem seguido de outro animal)
+    final porkCutsOnlyOther = _notPorkCut.allMatches(recipeText).length ==
+        RegExp(r'\b(lombos?|pernil|pernis)\b').allMatches(recipeText).length;
     bool inRecipe(String w) {
       if (known.any((k) => RecipeLanguage.wordsMatch(w, k))) return true;
-      final chicken = RecipeLanguage.singular(w) == 'frango' || RecipeLanguage.singular(w) == 'galinha';
-      return chicken && known.any((k) => _chickenCuts.contains(RecipeLanguage.singular(k)));
+      final sw = RecipeLanguage.singular(w);
+      final chicken = sw == 'frango' || sw == 'galinha';
+      if (chicken && known.any((k) => _chickenCuts.contains(RecipeLanguage.singular(k)))) return true;
+      for (final syn in _foodSynonyms) {
+        if (syn.contains(sw) && syn.any(knownSet.contains)) return true;
+      }
+      final members = _foodFamilies[sw];
+      if (members != null) {
+        return members.any((m) {
+          if (!knownSet.contains(m)) return false;
+          if (sw == 'porco' && (m == 'lombo' || m == 'pernil') && porkCutsOnlyOther) return false;
+          return true;
+        });
+      }
+      for (final e in _foodFamilies.entries) {
+        if (e.value.contains(sw) && knownSet.contains(e.key)) return true;
+      }
+      return false;
     }
     String? absent;
     for (final w in u.words) {
-      final food = _commonFoods.contains(w) || _commonFoods.contains(RecipeLanguage.singular(w));
+      final sw = RecipeLanguage.singular(w);
+      final food = _commonFoods.contains(w) || _commonFoods.contains(sw) ||
+          _familyTriggers.contains(w) || _familyTriggers.contains(sw);
       if (!food) continue;
       // Algum alimento da fala está na receita: a pergunta é sobre ela
       if (inRecipe(w)) return null;
@@ -2361,6 +2426,23 @@ class LocalRecipeInterpreter {
       final g = degrees[heatStep];
       if (g == null) return _stepWithoutInfo(heatStep, 'o fogo');
       return _result('recipe_info', 'O passo ${heatStep + 1} não usa fogo: o forno deve estar a $g. Ele diz: ${_stepText(heatStep)}.${_cookingNote(heatStep)}', confidence: high);
+    }
+    // P4 (RN-003, DONO 2026-12-20): no preparo, "qual a temperatura?" sem
+    // "forno"/"preaquecer" fala do passo atual (ou do passo nomeado pelo que faz,
+    // "para assar"); se ele não informa, diz isso, sem citar outro passo.
+    if (onlyStep == null && _cooking && !asksHeat && !u.has(r'forno|pre ?aquec\w*')) {
+      final named = _bestMatchingStep(_Utterance.parse(
+        u.text.replaceAll(RecipeLanguage.re(r'\b(temperatura|graus?|quantos|qual|quente|calor)\b'), ' '),
+        alreadyNormalized: true,
+      ));
+      final step = named ?? _currentStep;
+      final g = degrees[step];
+      if (g != null) {
+        return _result('recipe_info', 'O forno deve estar a $g, no passo ${step + 1}: ${_stepText(step)}.${_cookingNote(step)}', confidence: high);
+      }
+      final v = heat[step];
+      if (v != null) return _result('recipe_info', 'Use $v no passo ${step + 1}: ${_stepText(step)}.${_cookingNote(step)}', confidence: high);
+      return _stepWithoutInfo(step, 'a temperatura');
     }
     final parts = <String>[];
     if (!asksHeat || heat.isEmpty) {

@@ -82,7 +82,7 @@ void main() {
     expect(pergunta('pera aí, quanto tempo falta?').responseText, isNot(contains('não fala de')));
   });
 
-  test('N1: termo-família segue o caminho normal (peixe no salmão, macarrão no penne)', () {
+  test('N1/T-357: termo-família presente pelo membro (peixe no salmão, macarrão no penne)', () {
     final peixe = pergunta('quanto tempo assa o peixe?',
         titulo: 'Salmão assado', ingredientes: const ['1 posta de salmão'], passos: const ['Asse o salmão por 20 minutos.']);
     expect(peixe.responseText, contains('20 minutos'));
@@ -101,5 +101,65 @@ void main() {
     final r = pergunta('quanto tempo gela o manjar?',
         titulo: 'Doce de coco com ameixa', ingredientes: const ['coco', 'ameixa'], passos: const ['Leve à geladeira por 4 horas.']);
     expect(r.responseText, isNot(contains('não fala de')));
+  });
+  // T-357 (RN-003, DONO 2026-12-20, opção b): mapa de famílias de termos
+  group('T-357 famílias', () {
+    String fala(String f, String titulo, List<String> ings, List<String> passos) =>
+        pergunta(f, titulo: titulo, ingredientes: ings, passos: passos).responseText;
+
+    test('peixe na receita de salmão: tempo do passo do salmão', () {
+      final r = fala('quanto tempo assa o peixe?', 'Salmão assado', const ['1 posta de salmão', 'limão'],
+          const ['Tempere o salmão com limão.', 'Asse o salmão por 25 minutos.']);
+      expect(r, contains('25 minutos'));
+      expect(r, isNot(contains('não fala de')));
+    });
+
+    test('peixe na receita de frango: não fala de peixe', () {
+      expect(fala('quanto tempo cozinha o peixe?', 'Frango assado', const ['frango', 'alho', 'sal'], const ['Asse o frango por 50 minutos.']),
+          'A receita não fala de peixe. Os ingredientes são: frango, alho e sal.');
+    });
+
+    test('outro membro da família não conta: salmão na tilápia', () {
+      expect(fala('quanto tempo assa o salmão?', 'Tilápia grelhada', const ['tilápia'], const ['Grelhe a tilápia por 8 minutos.']),
+          startsWith('A receita não fala de salmão.'));
+    });
+
+    test('membro na fala, termo geral na receita: tilápia no "Peixe ao forno"', () {
+      expect(fala('quanto tempo assa a tilápia?', 'Peixe ao forno', const ['1 kg de peixe'], const ['Asse o peixe por 30 minutos.']),
+          isNot(contains('não fala de')));
+    });
+
+    test('macarrão no espaguete; macarrão no bolo dispara', () {
+      expect(fala('quanto tempo cozinha o macarrão?', 'Espaguete à carbonara', const ['espaguete', 'bacon'],
+          const ['Cozinhe o espaguete por 9 minutos.']), contains('9 minutos'));
+      expect(fala('quanto tempo cozinha o macarrão?', 'Bolo de cenoura', const ['cenoura', 'farinha'],
+          const ['Despeje a massa na forma.', 'Asse por 40 minutos.']), startsWith('A receita não fala de macarrão.'));
+    });
+
+    test('porco: lombo de bacalhau não conta; lombo assado conta', () {
+      expect(fala('quanto tempo assa o porco?', 'Lombo de bacalhau', const ['lombo de bacalhau'], const ['Asse por 30 minutos.']),
+          startsWith('A receita não fala de porco.'));
+      expect(fala('quanto tempo assa o porco?', 'Lombo assado', const ['1 kg de lombo'], const ['Asse o lombo por 60 minutos.']),
+          isNot(contains('não fala de')));
+    });
+
+    test('sinônimos mandioca/aipim/macaxeira e cogumelo/champignon', () {
+      expect(fala('quanto tempo cozinha a mandioca?', 'Escondidinho de aipim', const ['aipim'], const ['Cozinhe o aipim por 20 minutos.']),
+          isNot(contains('não fala de')));
+      expect(fala('quanto tempo refoga o cogumelo?', 'Strogonoff', const ['champignon'], const ['Refogue o champignon por 5 minutos.']),
+          isNot(contains('não fala de')));
+      expect(fala('quanto tempo cozinha a macaxeira?', 'Bolo de cenoura', const ['cenoura'], const ['Asse por 40 minutos.']),
+          startsWith('A receita não fala de macaxeira.'));
+    });
+
+    test('marisco com "frutos do mar" na receita', () {
+      expect(fala('quanto tempo cozinha o camarão?', 'Risoto de frutos do mar', const ['frutos do mar', 'arroz'],
+          const ['Cozinhe por 18 minutos.']), isNot(contains('não fala de camarão')));
+    });
+
+    test('só presença: lasanha não dispara', () {
+      expect(fala('quanto tempo assa a lasanha?', 'Bolo de cenoura', const ['cenoura'], const ['Asse por 40 minutos.']),
+          isNot(contains('não fala de')));
+    });
   });
 }

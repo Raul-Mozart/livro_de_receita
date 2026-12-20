@@ -48,3 +48,15 @@ O serviço de IA pode processar dados nos Estados Unidos ou em outros países. [
 
 ## Para o item 6 (retenção), acrescentar
 [SE Gemini gratuito:] o conteúdo já enviado ao assistente com IA segue as regras do Google e não conseguimos apagá-lo.
+
+## Para a seção "Como excluir sua conta" (T-307, 2026-12-20), acrescentar
+A seção da versão de lançamento continua valendo; com o plano pago, acrescentar:
+- **Antes de excluir, cancele a assinatura** na Google Play (Play Store > ícone do perfil > Pagamentos e assinaturas >
+  Assinaturas). Excluir a conta do app **não** cancela a cobrança da Play. [Conferir o caminho atual na Play e se o
+  app passa a cancelar ou avisar sozinho; a Play exige que passo prévio como cancelar assinatura seja descrito com
+  clareza e tenha um caminho de suporte. Ajustar a tela de exclusão do app com o designer-ux.]
+- Em "O que pode ficar": registros da compra (identificador, datas, valor) pelo prazo exigido pela lei fiscal
+  [prazo: confirmar com contador]; relatos de respostas do assistente, que não levam o seu e-mail nem ficam ligados à
+  conta, apagados em até 90 dias depois de analisados; [SE Gemini gratuito:] o conteúdo já enviado ao assistente com
+  IA, que segue as regras do Google.
+- Servidor do assistente: o IP [e o identificador da conta] usados no limite de uso somem em até 24 horas.

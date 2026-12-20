@@ -9,8 +9,10 @@
 Ordem dos itens:
 1. e-mail conectado (desabilitado, como hoje);
 2. **Sair** (`Icons.logout`);
-3. `PopupMenuDivider()`;
-4. **Excluir conta** (`Icons.delete_forever`, valor `'excluir'`), ícone e texto em `colorScheme.error`.
+3. **Política de Privacidade** (`Icons.privacy_tip_outlined`, valor `'privacidade'`; J-04, 2026-12-20; textos e
+   falha ao abrir em `TEXTOS.md` seção "Política de Privacidade");
+4. `PopupMenuDivider()`;
+5. **Excluir conta** (`Icons.delete_forever`, valor `'excluir'`), ícone e texto em `colorScheme.error`.
 
 Por quê: fica ao lado de "Sair" (exigência da Play: fácil de achar), mas por último e separado por divisor, para
 não ser tocado por engano no lugar de "Sair" (Fitts/prevenção de erro). O menu não apaga nada: só abre a tela.
@@ -48,7 +50,7 @@ Android e cabe o texto sem cortar.
 | | Não é possível desfazer.             | |  titleMedium bold
 | +--------------------------------------+ |
 | Quer uma cópia das suas receitas antes?  |  só se houver e-mail de contato (ver 6)
-| Peça por e-mail: contato@...             |
+| Peça por e-mail: mozartlabs.suporte      |
 | O que acontece com os meus dados  ->     |  TextButton, só se houver URL da Política
 |                                          |
 | [ Digite sua senha para confirmar  (o) ] |  TextFormField
@@ -108,8 +110,10 @@ Detalhes:
 - Não depender só de cor: o botão diz "Excluir conta" e o aviso diz "Não é possível desfazer." em texto.
 
 ## 6. Pendências (não bloqueiam a tela)
-- "[e-mail de contato]" ainda não definido (jurídico). Enquanto não houver, **ocultar** a frase "Quer uma cópia…";
-  não publicar com o placeholder.
-- Link "O que acontece com os meus dados" → seção 6 da Política: mostrar só quando a URL existir (abre no navegador,
-  `url_launcher` exige ADR se ainda não estiver nas dependências).
+- E-mail de contato: `mozartlabs.suporte@gmail.com` (dono, 2026-12-20; constante `kEmailContato` em `lib/util/links.dart`). A frase
+  "Quer uma cópia…" aparece desde então.
+- Link "O que acontece com os meus dados" → seção "Como excluir sua conta e seus dados" da Política (âncora
+  `kAncoraExclusao`; traz "O que é apagado" e "O que pode ficar"), atualizado em 2026-12-20 (antes: seção 6). Mostrar só
+  quando a URL existir; abre no navegador pelo helper `abrirPolitica` (`url_launcher`, ADR-004). Posição: depois do
+  aviso "Não é possível desfazer.", antes do campo de senha. Falha ao abrir: SnackBar de `TEXTOS.md`.
 - Revisão do designer-ux após implementar (passo 6 do fluxo).

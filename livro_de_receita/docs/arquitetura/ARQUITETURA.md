@@ -10,8 +10,8 @@ flowchart LR
   App -->|HTTPS + ID token + x-assistant-token| BE[backend Node/Express<br/>só a IA]
   BE -->|verifica assinatura| Keys[Chaves públicas securetoken]
   BE -->|chave no servidor| Gemini[Gemini API]
-  Web[Página excluir-conta<br/>Firebase Hosting] --> Auth
-  Web --> FS
+  Pol[Política de Privacidade HTML<br/>Cloudflare Pages, #como-excluir-sua-conta] -.->|pedido por e-mail| Dono[Dono apaga no<br/>console do Firebase]
+  App -.->|link externo| Pol
 ```
 
 ## Stack atual
@@ -32,6 +32,8 @@ flowchart LR
 - Backend: só contadores em memória (uid, 24 h); nada em disco.
 
 ## ADRs do projeto
-- [ADR-001](ADR-001-pagina-web-exclusao-conta.md) · página web de exclusão de conta no Firebase Hosting (proposto)
+- [ADR-001](ADR-001-pagina-web-exclusao-conta.md) · página web de exclusão de conta no Firebase Hosting (substituído por ADR-004)
 - [ADR-002](ADR-002-limite-itens-enviados-ia.md) · IA recebe 200 + 200 itens com orçamento de texto (proposto)
 - [ADR-003](ADR-003-limite-ia-por-conta-id-token.md) · limite da IA por conta com verificação do ID token (proposto)
+- [ADR-004](ADR-004-politica-privacidade-web-exclusao-por-email.md) · Política na web (Cloudflare Pages) e exclusão
+  de conta pela web por e-mail (proposto)

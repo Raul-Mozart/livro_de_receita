@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:livro_de_receita/pages/cadastro_page.dart';
+import 'package:livro_de_receita/util/links.dart';
 
 class AppbarCustomizado extends StatelessWidget implements PreferredSizeWidget {
   final String? titulo;
@@ -72,6 +73,8 @@ class AppbarCustomizado extends StatelessWidget implements PreferredSizeWidget {
             onSelected: (opcao) {
               if (opcao == 'sair') aoSair!();
               if (opcao == 'excluir') aoExcluirConta?.call();
+              // J-04: depois que o menu fecha, pelo ScaffoldMessenger da página
+              if (opcao == 'privacidade') LinksDoApp.abrirPolitica(context);
             },
             itemBuilder: (context) => [
               if (emailUsuario != null)
@@ -92,6 +95,24 @@ class AppbarCustomizado extends StatelessWidget implements PreferredSizeWidget {
                   ],
                 ),
               ),
+              if (LinksDoApp.temPolitica)
+                PopupMenuItem<String>(
+                  value: 'privacidade',
+                  child: Semantics(
+                    link: true,
+                    label: 'Política de Privacidade, abre no navegador',
+                    excludeSemantics: true,
+                    child: const Row(
+                      children: [
+                        Icon(Icons.privacy_tip_outlined, size: 20),
+                        SizedBox(width: 8),
+                        Flexible(child: Text('Política de Privacidade')),
+                        SizedBox(width: 4),
+                        Icon(Icons.open_in_new, size: 16),
+                      ],
+                    ),
+                  ),
+                ),
               if (aoExcluirConta != null) ...[
                 const PopupMenuDivider(),
                 PopupMenuItem<String>(

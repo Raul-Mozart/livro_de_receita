@@ -11,6 +11,8 @@ Status: ativa, salvo indicação. "Implementação" indica se o código já cump
 > **2026-12-14 (DONO, T-333):** o lançamento sai **sem IA**: o assistente usa só o interpretador local. A IA (Gemini,
 > via backend) passa a ser recurso de um **plano pago que ainda não existe** (RN-027). Onde uma regra diz "com IA",
 > leia "no plano pago (futuro)"; o comportamento "sem IA" é o de todo usuário no lançamento.
+> **2026-12-20 (DONO):** recomendações adotadas em T-283, T-284, T-307, T-322, T-357 e T-237/T-239 (RN-028, nova).
+> Seguem pendentes: P28 miúdos ("micro" sozinho, redação da fala, arredondamento) e os itens não listados nesse lote.
 
 ## Assistente de voz
 
@@ -109,15 +111,23 @@ Casos de borda:
   primeira frase. Nunca "fogo baixo" (é do passo 5). Passo de forno com graus e sem fogo (ex.: "Leve ao forno a 180 graus"):
   "qual o fogo?" responde só os graus do próprio passo ("O passo 2 não usa fogo: o forno deve estar a 180 graus.").
   Implementação: feita (a9ab196; passo de forno em ce0b74c, reconferência de 2026-12-13);
-  - **fogo de passo nomeado** (implementado em a9ab196; PENDENTE DE CONFIRMAÇÃO): se a fala cita outro passo pelo que
-    ele faz ("qual o fogo da cobertura?"), responde sobre esse passo, não sobre o atual (mesma lógica do "pelo
-    ingrediente ou técnica que ele cita" acima);
-  - **temperatura do forno** (implementado em a9ab196; PENDENTE DE CONFIRMAÇÃO): proposta do analista: "qual a
-    temperatura do forno?" (fala que cita forno) responde a temperatura do forno informada na receita em qualquer
+  - **fogo de passo nomeado** (DONO, 2026-12-20, T-284, recomendação do analista; implementado em a9ab196): se a
+    fala cita outro passo pelo que ele faz ("qual o fogo da cobertura?"), responde sobre esse passo, não sobre o atual
+    (mesma lógica do "pelo ingrediente ou técnica que ele cita" acima);
+  - **temperatura do forno** (DONO, 2026-12-20, T-284, recomendação do analista): "qual a temperatura do forno?" (fala
+    que cita "forno" ou "preaquecer/pré-aquecer") responde a temperatura do forno informada na receita em qualquer
     passo, sempre dizendo de qual passo ela vem ("O forno deve estar a 180 graus, no passo 3"), porque o forno é
-    preaquecido antes do passo que o usa. Já "qual a temperatura?" sem citar forno, durante o preparo, segue o passo
-    atual, como o fogo: graus do passo, ou fogo do passo, ou "A receita não informa a temperatura para o passo N".
-    Hoje o código responde a temperatura do forno também na fala sem "forno";
+    preaquecido antes do passo que o usa; dentro e fora do preparo. Já "qual a temperatura?" **sem citar forno**,
+    **durante o preparo**, segue o passo atual, como o fogo: graus do passo, ou fogo do passo, ou "A receita não
+    informa a temperatura para o passo N. Ele diz: {texto}."; se a fala cita outro passo pelo que ele faz ("qual a
+    temperatura para assar?", "da cobertura"), vale esse passo (fogo de passo nomeado). Fora do preparo, sem citar
+    forno, continua respondendo pela receita inteira (como hoje).
+    Ex.: passos 2 "Refogue a cebola." e 5 "Asse a 180 graus por 30 minutos."; no preparo, passo 2: "qual a
+    temperatura?" → "A receita não informa a temperatura para o passo 2. Ele diz: Refogue a cebola."; "qual a
+    temperatura do forno?" → "O forno deve estar a 180 graus, no passo 5: ..."; "qual a temperatura para assar?" → a
+    do passo 5. Na lista de ingredientes, "qual a temperatura?" → "O forno deve estar a 180 graus, no passo 5: ...".
+    Implementação: pendente a parte "sem citar forno, no preparo" (o código de a9ab196 responde o forno de qualquer
+    passo também na fala sem "forno");
 - dado de segurança alimentar: ver RN-004;
 - **alimento que a receita não cita** (T-338, item (c) do T-225; decisão do analista, 2026-12-15; aplica a RN-001 e
   o "nunca citar o tempo de outro passo"): pergunta de tempo ("quanto tempo cozinha/leva/demora/assa o X?") cujo
@@ -140,17 +150,58 @@ Casos de borda:
   A lista **não pode conter**: nomes de prato ou tipo de preparo (bolo, pão, torta, pudim, sopa, manjar, hambúrguer,
   almôndega etc.: a pessoa fala do que está fazendo, mesmo que o título não diga, BUG-M4-14); genéricos (massa,
   carne, molho, caldo, creme, recheio, legume, verdura etc.); palavras de uso comum fora da cozinha na fala falada
-  ("pera", de "pera aí"); termos-família que a receita costuma escrever por um nome específico (peixe → tilápia,
-  salmão; macarrão → espaguete, penne; frango → peito, coxa, sobrecoxa) a menos que o código trate a família
-  (ver pendência abaixo). Palavra fora da lista (processo: cozimento, fervura, descanso; utensílio; advérbio;
+  ("pera", de "pera aí"). Termos-família (peixe, macarrão, porco, marisco, cogumelo, mandioca, frango) entram na
+  lista **com o mapa de famílias** abaixo (DONO, 2026-12-20, T-357). Palavra fora da lista (processo: cozimento, fervura, descanso; utensílio; advérbio;
   alimento raro) **nunca dispara** e segue o caminho normal, que já é proibido de citar o tempo de outro passo (P29).
   Risco aceito (BAIXO): alimento fora da lista numa receita que não o cita segue o caminho normal.
   Pergunta de presença "quanto tempo leva o X?" é pergunta de duração, não "a receita leva X?" (BUG-L59).
-  **PENDENTE DE CONFIRMAÇÃO (analista, 2026-12-15):** termos-família. Recomendação: tirar da lista peixe, macarrão,
-  marisco e porco, ou tratá-los como presentes quando a receita cita um membro da família (peixe: salmão, tilápia,
-  bacalhau, atum, sardinha, merluza, pescada, filé; macarrão: espaguete, penne, talharim, fusilli, parafuso,
-  lasanha, nhoque, massa; frango: galinha, peito, coxa, sobrecoxa, asa, filé; porco: lombo, pernil, costelinha,
-  suíno; cogumelo = champignon; mandioca = aipim = macaxeira).
+  **Mapa de famílias** (DONO, 2026-12-20, T-357, opção (b): "pode seguir"; substitui a opção (a) aplicada em
+  f533588, que tirava esses termos da lista). Cada família tem um **termo geral** e **membros**:
+
+  | Termo geral (dispara) | Membros (contam como presença do termo geral) |
+  |---|---|
+  | peixe | salmão, tilápia, bacalhau, atum, sardinha, merluza, pescada, pescadinha, truta, robalo, linguado, cação, pintado, tambaqui, dourado |
+  | marisco (e "fruto(s) do mar") | camarão, lula, polvo, mexilhão, lagosta, caranguejo, siri, ostra, vieira, sururu |
+  | macarrão | espaguete, spaghetti, penne, talharim, fettuccine, linguine, fusilli, parafuso, rigatoni, farfalle, gravatinha, lasanha, canelone, nhoque, miojo |
+  | porco | lombo, lombinho, pernil, costelinha, bisteca, suíno, suína, leitão, bacon, toucinho, panceta, linguiça, calabresa |
+  | frango (já feito) | galinha, peito, coxa, sobrecoxa, asa, asinha, coxinha |
+  | cogumelo | champignon, shimeji, shiitake, portobello, funghi |
+  | mandioca = aipim = macaxeira | (sinônimos: qualquer um vale pelos três) |
+
+  Regras do mapa (singular/plural e acentos como no resto da lista; comparação tolerante igual):
+  1. **Termo geral na fala**: conta como presente se a receita (título, ingredientes ou passos) cita o termo geral
+     **ou qualquer membro**. Ex.: "quanto tempo assa o peixe?" em "Salmão assado" → caminho normal.
+  2. **Membro na fala**: conta como presente se a receita cita o **próprio membro** ou o **termo geral** (o "peixe"
+     da receita pode ser o salmão da pessoa). Membro diferente **não** conta: são alimentos diferentes. Ex.: "quanto
+     tempo assa o salmão?" em "Tilápia grelhada" → "A receita não fala de salmão. Os ingredientes são: ...".
+     Exceção: sinônimos (mandioca/aipim/macaxeira; espaguete/spaghetti; frango/galinha) valem um pelo outro.
+  3. **Membros que disparam sozinhos** (entram em `_commonFoods`, além dos que já estão): espaguete, spaghetti,
+     penne, talharim, fusilli, champignon, shimeji, shiitake, aipim, macaxeira, truta, robalo, ostra. Membros que são
+     **nome de prato ou palavra ambígua** (lasanha, canelone, nhoque, miojo, bacon, linguiça, calabresa, suíno/suína,
+     leitão, peito, asa, coxinha, parafuso, gravatinha) **só contam para presença**, nunca disparam (BUG-M4-14 e lado
+     seguro).
+  4. **Fora do mapa de propósito**: "filé" (filé mignon é boi) e "massa" (massa de bolo, de pão) não são membros de
+     peixe, frango nem macarrão.
+  5. **Lombo e pernil que não são de porco** (mesma lista da T-337, RN-004): "lombo/pernil (de/do/da) bacalhau,
+     salmão, boi, cordeiro..." **não** contam como membro de porco. Ex.: "quanto tempo cozinha o porco?" em "Lombo de
+     bacalhau" → "A receita não fala de porco. ..."; em "Lombo assado" → caminho normal.
+  Exemplos (resposta de tempo do caminho normal = formato atual, "No passo N: {texto}."):
+  - "Salmão assado" (salmão, limão, sal; passo 2 "Asse o salmão por 25 minutos."), "quanto tempo assa o peixe?" →
+    "No passo 2: Asse o salmão por 25 minutos.".
+  - "Frango assado" (frango, alho, sal), "quanto tempo cozinha o peixe?" → "A receita não fala de peixe. Os
+    ingredientes são: frango, alho e sal." Nunca o tempo do frango.
+  - "Peixe ao forno" (filé de peixe; "Asse o peixe por 20 minutos."), "quanto tempo assa a tilápia?" → caminho
+    normal (passo com 20 minutos).
+  - "Espaguete à carbonara" ("Cozinhe o espaguete por 8 minutos."), "quanto tempo cozinha o macarrão?" → o passo
+    com 8 minutos. "Bolo de cenoura" ("Despeje a massa na forma."), "quanto tempo cozinha o macarrão?" → "A receita
+    não fala de macarrão. ...".
+  - "Escondidinho de aipim", "quanto tempo cozinha a mandioca?" → caminho normal. "Strogonoff" com champignon,
+    "quanto tempo refoga o cogumelo?" → caminho normal. "Moqueca de camarão", "e o marisco, quanto tempo?" → caminho
+    normal. Receita com bacon e sem outro porco, "quanto tempo frita o porco?" → caminho normal (bacon é porco).
+  Risco aceito (BAIXO): membro fora do mapa (peixe regional, formato de massa raro) segue o caminho normal ou, se o
+  termo geral for perguntado e a receita só citar esse membro raro, responde "A receita não fala de peixe..."; o
+  mapa pode crescer sem decisão do dono (ajuste de lista, mesma regra).
+  Implementação: pendente (T-357).
 **Texto exato da fala local** (B2, 2026-12-14, ver `DECISOES.md`): "A receita não informa um tempo para o passo {N}.
 Ele diz: {texto}." e "A receita não informa o fogo para o passo {N}. Ele diz: {texto}." (+ aviso da RN-004 P15 quando
 couber). A redação é do designer-ux, que pode trocá-la sem mudar o sentido, para a família toda.
@@ -191,8 +242,8 @@ Ex.: passo "Frite o frango por 10 minutos." → lê o passo + o aviso. Passo "Co
 → sem aviso.
 Casos de borda: peixes, frutos do mar e ovos não recebem aviso automático na leitura do passo (seguem só as
 salvaguardas acima, na referência geral); o aviso não marca, desmarca nem muda o passo (RN-005).
-Termos e verbos usados no código (ce0b74c; lista do analista na conferência de 2026-12-13, PENDENTE DE
-CONFIRMAÇÃO): carne = frango, galinha, peru, pato, chester, coxa, sobrecoxa, asa/asinha, codorna, "<carne | frango |
+Termos e verbos usados no código (ce0b74c; lista do analista na conferência de 2026-12-13, confirmada pelo DONO em
+2026-12-20, T-284): carne = frango, galinha, peru, pato, chester, coxa, sobrecoxa, asa/asinha, codorna, "<carne | frango |
 peru | porco | patinho | acém | músculo | alcatra | fraldinha> moído/moída", hambúrguer, almôndega, porco,
 suíno/suína, lombo, pernil, linguiça, bisteca, costelinha de porco; cozimento = cozinhar/cozido, assar, fritar,
 frigideira, grelhar, dourar, selar, refogar, ferver/fervente, forno, panela, fogo, chapa, brasa, churrasqueira,
@@ -200,7 +251,8 @@ airfryer, micro-ondas. "Moído" só conta depois de carne ou corte da lista, par
 é dito **uma vez** por leitura de passo, inclusive nas respostas de ingrediente ("o frango entra no passo 2: ..." +
 aviso).
 Implementação desta parte: feita (a9ab196; termos novos e aviso uma vez em ce0b74c, reconferência de 2026-12-13).
-Lacunas conhecidas (BAIXO, aceitas até o dono decidir a lista): "bacon", "toucinho" e "panceta" não disparam o aviso.
+Fora da lista por decisão (DONO, 2026-12-20, T-284, com a lista): "bacon", "toucinho" e "panceta" não disparam o
+aviso (são curados/defumados e ficam rosados mesmo prontos: o aviso "por dentro não pode ficar rosado" seria errado).
 "Carne bovina/suína moída" e "lombinho" passaram a disparar no app e no backend (T-313, 2026-12-14). No backend,
 "lombo de bacalhau/salmão/atum/peixe/tilápia/merluza/pescada" não conta como porco. Desde o T-322 (parcial,
 2026-12-14), no app e no backend: "lombo de cordeiro/carneiro/cabrito/boi/vitela" e "lombo bovino", "pernil de
@@ -217,10 +269,11 @@ de porco", "lombo suíno", "pernil", "pernil suíno", "pernil de porco", "lombo 
 lista). A exclusão vale só para aquela ocorrência: "Asse o lombo de boi com linguiça por 1 hora." continua com aviso
 (linguiça). Fora da lista (lado seguro, recebe aviso; BAIXO): "lombo de carne bovina", "lombo de bezerro", "lombo
 de búfalo".
-Em aberto (BUG-L25, PENDENTE DE CONFIRMAÇÃO): passo que só cita o fogo para desligá-lo ("Desligue o fogo e junte o
-frango desfiado") hoje recebe o aviso. Recomendação do analista: **manter o aviso** (o frango vai a uma panela
+**Fogo desligado** (BUG-L25; DONO, 2026-12-20, T-284, recomendação do analista): passo que só cita o fogo para
+desligá-lo ("Desligue o fogo e junte o frango desfiado") **recebe o aviso**, como hoje (o frango vai a uma panela
 quente e o aviso é inofensivo; tirar exigiria reconhecer negação de cozimento, com risco de calar o aviso em passo que
-cozinha). Alternativa: não avisar quando o único termo de cozimento for "desligue/apague o fogo".
+cozinha). Descartada: não avisar quando o único termo de cozimento for "desligue/apague o fogo". Código já cumpre;
+o teste do BUG-L25 passa a exigir o aviso.
 Pós-filtro da IA (T-224; ampliado em T-310 a T-313 com aprovação do DONO em 2026-12-14): a fala da IA passa por um
 filtro no backend (`backend/src/foodSafety.js`). Receita "de risco" = ave, moída ou porco no título, nos ingredientes,
 nos passos ou na própria fala. (0) Frase da fala com 15+ caracteres que está inteira dentro de um passo (sem contar "Passo N:")
@@ -239,6 +292,14 @@ negação no meio ("não pode ter medo de deixar rosado" sai). "Não precisa lav
 da lista do item (ii) como aceitável sai ("pode servir o salmão cru", "pode usar as gemas cruas"), sem aviso automático;
 o passo da receita lido como está continua valendo (item 0; sushi, ceviche, mousse). "Menos cozimento que a receita"
 (ex.: IA sugerir tirar o peixe antes do tempo do passo) segue só no prompt (risco aceito pelo DONO).
+**Afinação** (T-322, BAIXO 4; DONO, 2026-12-20, recomendação do analista): para peixe, fruto do mar e ovo, a frase
+só sai quando **ela mesma nomeia** o alimento (peixe, membro da família da RN-003, fruto do mar, ovo, gema, clara de
+ovo); frase com "rosado/ao ponto/malpassado" que **não nomeia** o alimento fica. "Clara(s)" só conta como ovo quando
+é substantivo ("a clara", "as claras", "clara(s) de ovo", "claras em neve"), não como cor ("calda clara", "o caldo
+sai claro"). Ex. (receita "Salmão grelhado", plano pago): "Pode servir o salmão ao ponto." sai; "Pode servir
+levemente rosado por dentro." fica (não nomeia o peixe); "A calda fica clara; pode servir ao ponto." fica ("clara" é
+cor); "Pode usar as gemas cruas." sai. Não muda: em receita de ave/moída/porco vale o item (ii), com qualquer frase. A repetição do aviso em falas de
+tempo sem carne (T-310) continua aceita (caso aceito acima).
 (iii) Acrescenta o aviso, em receita de risco, quando uma frase foi retirada, ou a fala cita ave/moída/porco +
 cozimento, ou (T-310) a resposta é de informação (`general` = referência geral, `recipe_info`, `explain_step`,
 `ingredient_info`) e fala de cozimento ou de tempo, mesmo sem citar a carne ("em geral leva mais de uma hora").
@@ -274,15 +335,20 @@ indicador continua no leite, mesmo que a IA devolva `ingredientIndex` do açúca
 (`next_ingredient`, `missing_ingredients`) não são ações de informação: continuam mudando o indicador para o próximo
 ingrediente a pegar. Ex.: indicador no leite (já separado), "qual o próximo ingrediente?" → responde com o açúcar e o
 indicador vai para ele.
-"Próximo" **sem dizer passo nem ingrediente**, separando ingredientes (PENDENTE DE CONFIRMAÇÃO, conferência de
-2026-12-13): hoje "qual o próximo?" fala do ingrediente e move o indicador (como a P25), mas "lê/repete o próximo" fala
-do passo (P26). A P16 ("fora do preparo, a mesma fala só lê o próximo passo") e a P25 se sobrepõem nesse caso.
-Opções: (A, recomendação do analista) sem a palavra, "próximo" segue o modo: separando ingredientes, "qual o
-próximo?" fala do ingrediente e move o indicador; "lê/repete o próximo" lê o próximo ingrediente a pegar sem mover;
-com a palavra "passo" ou "ingrediente", a palavra manda. (B) manter o código como está. (C) P16 ao pé da letra: as
-duas falas leem o próximo passo. Risco BAIXO em qualquer opção (nada é marcado nem pulado).
-Ex. (opção A): indicador no leite, "qual o próximo?" → "Agora o açúcar: ..." e o indicador vai ao açúcar; "lê o
-próximo" → "O próximo é o açúcar: ..." e o indicador fica no leite; "lê o próximo passo" → "O passo 1 é: ...".
+"Próximo" **sem dizer passo nem ingrediente**, separando ingredientes (DONO, 2026-12-20, T-283, opção A,
+recomendação do analista; descartadas: (B) manter o código, (C) as duas falas leem o próximo passo): "próximo" segue
+o modo. Separando ingredientes, "qual o próximo?" fala do ingrediente e move o indicador (P25, como hoje);
+"lê/repete/fala o próximo" lê o próximo ingrediente a pegar **sem mover** o indicador (ação de informação). Com a
+palavra "passo" ou "ingrediente", a palavra manda ("lê o próximo passo" → P16, passo 1 se nenhum concluído).
+Vale só para falas com "próximo/próxima/seguinte"; "o que faço depois?", "o que vem depois?" e "anterior" não mudam
+(seguem a P16 e a P26: falam do passo).
+"Próximo ingrediente a pegar" = o mesmo cálculo da P25: o primeiro não separado a partir do indicador (se o
+indicador está num ingrediente ainda não separado, é ele mesmo). Todos separados → a mesma fala de "todos separados"
+da P25, sem mover.
+Ex.: indicador no leite (já separado), açúcar ainda não: "qual o próximo?" → "Próximo ingrediente: 2 xícaras de
+açúcar." e o indicador vai ao açúcar; "lê o próximo" → "O próximo ingrediente é 2 xícaras de açúcar." e o indicador
+fica no leite; "lê o próximo passo" → "O passo 1 é: ...". Texto da fala nova com o designer-ux (pode trocar sem
+mudar o sentido). Implementação: pendente ("lê o próximo" separando ingredientes hoje lê o passo).
 **Exceção: "qual o próximo?" no preparo** (DONO, P16, 2026-12-13). Durante o preparo (modo passos), "qual o próximo
 (passo)?" e "o que faço depois?" são pedido de avançar: vão ao passo seguinte e o leem (`next_step`). Fora do preparo
 (lista de ingredientes ou receita só aberta), a mesma fala só lê o próximo passo, sem mover nem mudar o modo.
@@ -315,8 +381,8 @@ sozinho, "próximo"/"avança"/"segue" e, no preparo, "qual o próximo?" (P16).
 Ex.: no passo 3, "repete o anterior" → lê o passo 2 e continua no 3; "volta" → vai ao passo 2. No 1º passo, "repete o
 anterior" → "Você está no primeiro passo, não tem passo antes dele."
 Pela mesma lógica (RN-005: "explica o passo 2" não move), "repete/lê o passo N" também só lê; "vai/volta para o
-passo N" move (dedução do analista a partir da RN-005, implementada em 833744d; PENDENTE DE CONFIRMAÇÃO do dono,
-baixo risco).
+passo N" move (dedução do analista a partir da RN-005, implementada em 833744d; confirmada pelo DONO em 2026-12-20,
+T-284).
 Implementação: feita ("repete" em 833744d; "lê/leia/fala o anterior/próximo" em ce0b74c). Lacuna (BAIXO,
 reconferência de 2026-12-13): fora do preparo sem passo concluído, "repete/lê o próximo" lê o passo 2 (atual + 1);
 pela regra do "próximo passo" fora do preparo (P16), deveria ler o passo 1.
@@ -426,10 +492,14 @@ Casos de borda:
   Implementação: pendente;
 - **página web** (DONO, 2026-12-13): **não haverá página web que exclui a conta** (substitui a opção A do ADR-001).
   A Google Play continua exigindo um **link na web** para pedir a exclusão (formulário "Segurança dos dados"); e-mail
-  de atendimento é forma aceita. PROPOSTA do analista, PENDENTE DE CONFIRMAÇÃO do dono: o link aponta para uma seção
-  "Como excluir sua conta" da Política de Privacidade (que já precisa estar na web), com os passos no app e o pedido
-  pelo e-mail de contato único dos apps; prazo de atendimento e prova de identidade (pedido vindo do e-mail da conta)
-  com o juridico. Sem esse link, o app não passa na Play;
+  de atendimento é forma aceita. **Link web** (DONO, 2026-12-20, T-307, proposta do analista: "Pode fazer"): o link
+  aponta para a seção "Como excluir sua conta" da Política de Privacidade publicada na web, com os passos no app
+  (ícone da conta > "Excluir conta" > senha) e o pedido pelo e-mail de contato único dos apps, enviado **a partir do
+  e-mail da conta**; prazo de atendimento e prova de identidade com o juridico (texto em
+  `docs/juridico/POLITICA-PRIVACIDADE.md`; hospedagem no ADR-004 do arquiteto). Até o e-mail existir (T-282), a
+  seção fica com o marcador "mozartlabs.suporte@gmail.com" e a publicação continua bloqueada. Sem esse link, o app não passa
+  na Play. Ex.: pessoa sem o app instalado abre o link da ficha da Play → lê a seção → manda e-mail do endereço da
+  conta → o pedido é atendido no prazo da Política e ela recebe a confirmação;
 - **e-mail de contato** (DONO, 2026-12-13): um único e-mail para todos os apps, a criar pelo dono; até existir, Política
   de Privacidade e ficha da Play ficam incompletas (bloqueia a publicação, não o desenvolvimento);
 - conta do dono usada na apresentação do TCC: excluir uma conta não remove o login nem a configuração do Firebase do
@@ -457,7 +527,8 @@ Implementação (conferência de 2026-12-13, commit 1e63086; `lib/data/exclusao_
   Lacuna aceita (BAIXO): fotos gravadas antes do T-285 em `receitas_images/` só saem se citadas por uma receita da
   conta; a pasta comum não é apagada inteira porque pode ter fotos de outra conta do mesmo aparelho (P21).
   Foto órfã continua ocupando espaço enquanto a conta existe (sem efeito na LGPD: é da própria conta).
-- Fora do escopo do commit (pendentes): "outro aparelho" (P24) e a página web.
+- Fora do escopo do commit (pendentes): "outro aparelho" (P24) e o link web (sem código no app: seção da Política
+  já redigida; faltam o e-mail, T-282, o aceite do ADR-004 e a publicação da página).
 
 ## Receitas: cadastro e edição
 
@@ -512,15 +583,20 @@ pode ser negativa." (final com o designer-ux). O assistente usa as mesmas string
 é aceitável; o código fala "meia xícara" para 0,5 e arredonda a fala em 2 casas, o que o analista recomenda aceitar,
 PENDENTE DE CONFIRMAÇÃO). Ex.: 0,5 xícara de açúcar → "0,5 xícara de açúcar"; 3 sem unidade, "ovos" → "3 ovos"; 0 sem unidade,
 "sal" → "sal a gosto"; "-2" → erro.
-**Quantidade inválida na importação** (PENDENTE DE CONFIRMAÇÃO; conferência de 2026-12-13). Hoje (833744d) a linha
-"farinha | abc | xícara" ou "farinha | -1 | xícara" entra inteira como nome, com quantidade 0, e aparece como
-"farinha | abc | xícara a gosto", sem aviso: isso é o "vira 0 em silêncio" que a P7 proíbe. Proposta do analista:
-manter a linha inteira como nome (a pessoa vê o texto original e corrige na edição) **e** avisar ao fim da
-importação, como no aviso de categoria (sugestão: "2 ingredientes com quantidade inválida entraram como 'a gosto'.
-Confira na lista."; texto final com o designer-ux). Alternativa mais rígida: não importar essas linhas e listar quais
-ficaram de fora.
-Ex.: texto com "farinha | abc | xícara" e "leite | 1,5 | xícara" → 2 ingredientes, leite com 1,5; aviso citando 1
-ingrediente com quantidade inválida.
+**Quantidade inválida na importação** (DONO, 2026-12-20, T-284 "MÉDIO 6", proposta do analista; descartada: não
+importar essas linhas e listar quais ficaram de fora). A linha com quantidade inválida entra inteira como nome, com
+quantidade 0 (a pessoa vê o texto original e corrige na edição), **e** a importação avisa ao fim, junto do aviso de
+categoria (mesmo aviso na tela, que o TalkBack lê). Texto (sugestão do analista; final com o designer-ux): 1 linha →
+"1 ingrediente com quantidade inválida entrou como 'a gosto'. Confira na lista."; N linhas → "N ingredientes com
+quantidade inválida entraram como 'a gosto'. Confira na lista.".
+Conta como "quantidade inválida": (a) formato "nome | quantidade | unidade" com a quantidade preenchida e que não é
+número válido ("abc", "1/2", "-1"); (b) linha que começa com número que o app recusa (negativo não chega aqui, ver
+abaixo; número acima do limite da validação S-02). **Não** conta: quantidade vazia no formato com "|" ("sal | |",
+= 0 = "a gosto", P7); linha sem "|" e sem número no início ("sal a gosto", "1/2 xícara de açúcar", RN-016: fração
+não reconhecida segue como hoje, sem aviso).
+Ex.: texto com "farinha | abc | xícara" e "leite | 1,5 | xícara" → 2 ingredientes, leite com 1,5; aviso "1
+ingrediente com quantidade inválida entrou como 'a gosto'. Confira na lista.". Texto com "sal | | " → "sal a gosto",
+sem aviso. Implementação: pendente.
 Vale também para a linha "-1 xícara de leite": hoje o "-" é lido como marcador de lista e a linha entra com
 quantidade 1 (caso de borda aceito: "-" no início é marcador, RN-016).
 Fonte: `cadastro_page.dart` (diálogos de ingrediente, `_salvarUnidade`), `recipe_language.dart` (`spoken`),
@@ -578,7 +654,7 @@ rascunho volta. É apagado ao salvar a receita. Falha de disco no rascunho não 
 nova, o app pergunta "Continuar o rascunho?" com "Continuar" (restaura) e "Descartar" (apaga e abre vazio).
 Ex.: abriu a câmera com nome "Pudim" e desistiu; depois toca "+" → "Continuar o rascunho?"; "Descartar" → cadastro
 vazio e o rascunho "Pudim" não volta mais.
-Casos de borda (PROPOSTA, PENDENTE DE CONFIRMAÇÃO): fechar a pergunta pelo "voltar" do aparelho abre o cadastro vazio
+Casos de borda (PROPOSTA do analista, confirmada pelo DONO em 2026-12-20, T-284): fechar a pergunta pelo "voltar" do aparelho abre o cadastro vazio
 **sem** apagar o rascunho (pergunta de novo na próxima vez); "Continuar" traz a categoria do rascunho, não a da página
 de origem (RN-020); rascunho sem categoria + "Continuar" mantém a categoria da página de origem. O código (a9ab196)
 segue esta proposta; tocar fora do diálogo não o fecha.
@@ -600,6 +676,30 @@ O progresso do preparo guardado para a receita também é apagado (RN-023, a par
 Fonte: `recipe_details_page.dart` (`_mostrarDialogoConfirmacao`, `_excluirReceita`), `receita_repository.dart`
 (`delete`, `isFotoLocal`).
 
+**RN-028 · Como os diálogos fecham.** (nova; DONO, 2026-12-20, T-237 e T-239, recomendação do designer-ux: "Pode
+corrigir"; amplia a T-236, relato do dono de 2026-12-13: tocar fora apagava o que foi digitado.)
+- **Toque fora nunca fecha** diálogo, em todo o app.
+- **Diálogo com campo de texto** (cadastro: adicionar/editar ingrediente, adicionar/editar passo, importar receita):
+  fecha pelos botões (Cancelar fecha sem perguntar; Salvar/Adicionar/Importar aplica). O "voltar" do aparelho (botão
+  ou gesto): **sem alteração** desde que o diálogo abriu → fecha como Cancelar; **com alteração** → pergunta
+  "Descartar o que digitou?" com dois botões: "Continuar editando" (volta ao diálogo com o texto intacto) e
+  "Descartar" (fecha o diálogo sem aplicar nada). Toque fora e "voltar" na própria pergunta = "Continuar editando".
+  "Alteração" = algum campo (nome, quantidade, unidade, texto do passo, texto colado) diferente do valor com que o
+  diálogo abriu; digitar e apagar até voltar ao valor inicial não é alteração.
+- **Diálogo sem campo de texto** (confirmação ou informação: "Alterações ainda não enviadas", "Confirmar Exclusão",
+  "Como usar o assistente", "Continuar o rascunho?"): o "voltar" fecha como Cancelar/Fechar (nada se perde); em
+  "Continuar o rascunho?" o voltar é "decidir depois" (RN-017).
+- Diálogo de carregamento (excluindo receita) não fecha por nada; tela de exclusão de conta segue o
+  `docs/design/TELA-EXCLUIR-CONTA.md`.
+Ex.: editando o passo "Asse por 30 minutos", troca para "Asse por 40 minutos" e aperta voltar → "Descartar o que
+digitou?"; "Continuar editando" → o diálogo continua com "40"; "Descartar" → o passo continua "Asse por 30 minutos".
+Abre "Adicionar ingrediente" e aperta voltar sem digitar → fecha, nada criado. "Alterações ainda não enviadas": toque
+fora → nada acontece; voltar → como Cancelar (não sai da conta).
+Texto da pergunta e dos botões: sugestão; final com o designer-ux (pode trocar sem mudar o sentido).
+Implementação: pendente (T-237: hoje o voltar não faz nada nos diálogos do cadastro; T-239: "Alterações ainda não
+enviadas" e "Como usar o assistente" fecham com toque fora).
+Fonte: `cadastro_page.dart` (`_abrirDialogo`), `main.dart` (`_sair`), `recipe_details_page.dart`.
+
 ## Categorias e listagem
 
 **RN-020 · Categorias fixas.** Três categorias, definidas no app: 1 Salgados, 2 Doces, 3 Bebidas. A pessoa não cria,
@@ -609,9 +709,11 @@ renomeia nem exclui categoria. Toda receita tem exatamente uma. No cadastro, a l
 página de uma categoria, começa nessa categoria. Ex.: "+" na página Doces → Doces (antes: Bebidas). Pelo "+" da tela
 inicial, que não tem categoria de origem: **nenhuma categoria pré-selecionada** (DONO, P20, 2026-12-13); salvar sem
 escolher mostra "Selecione uma categoria" (RN-011). A pessoa pode trocar a categoria antes de salvar.
-Casos de borda: "Continuar o rascunho?" traz a categoria do rascunho (RN-017); importação com "Categoria:" conhecida
-preenche a categoria; com categoria desconhecida e nenhuma selecionada, continua sem categoria e avisa (sugestão:
-"Categoria "Massas" não encontrada. Selecione uma categoria.", texto final com o designer-ux).
+Casos de borda (confirmados pelo DONO em 2026-12-20, T-284): "Continuar o rascunho?" traz a categoria do rascunho
+(RN-017); importação com "Categoria:" conhecida preenche a categoria; com categoria desconhecida e nenhuma
+selecionada, continua sem categoria e avisa. Texto do designer-ux (já no código): 'A categoria "Massas" não existe no
+app. Escolha uma categoria antes de salvar.'; com categoria já selecionada: '... A receita ficou em Doces; troque se
+quiser.'; sem "Categoria:" e nenhuma selecionada: "Receita importada. Escolha a categoria antes de salvar.".
 Fonte: `lib/models/categoria.dart`, `cadastro_page.dart` (`_carregarCategorias`), `categoria_page.dart`,
 `receita_repository.dart` (`receitaFromFirestore`), `firestore.rules`.
 

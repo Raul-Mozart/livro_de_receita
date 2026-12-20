@@ -72,6 +72,44 @@
 | Sucesso (no login) | Sua conta foi excluída. |
 - Não usar "Tem certeza?" nem exclamação; o botão repete o verbo do título ("Excluir conta"), nunca "OK"/"Sim".
 
+## Política de Privacidade (J-04 · ADR-004 · especificado em 2026-12-20)
+URL em constante única (ex.: `lib/util/links.dart`): `kUrlPoliticaPrivacidade` =
+`https://<projeto>.pages.dev/livro-de-receitas/privacidade/` e `kAncoraExclusao` = id da seção "Como excluir sua conta"
+no HTML publicado = `como-excluir-sua-conta` (id da `POLITICA-PRIVACIDADE.md`; ADR-004 alinhado em 2026-12-20). Um helper só,
+`abrirPolitica(context, {String? ancora})`, usado pelos 3 pontos: `launchUrl(uri, mode: LaunchMode.externalApplication)`.
+Enquanto a URL não existir, os 3 pontos ficam ocultos (não publicar com placeholder).
+
+| Onde | Componente | Texto visível | Rótulo TalkBack (`Semantics(label:…, link: true)`) |
+|---|---|---|---|
+| Login e Criar conta (rodapé, os 2 modos) | `TextButton` | Política de Privacidade | Política de Privacidade, abre no navegador |
+| Menu da conta (tela inicial) | `PopupMenuItem` valor `'privacidade'`, ícone `Icons.privacy_tip_outlined` + `Icons.open_in_new` (16 dp, decorativo) à direita | Política de Privacidade | Política de Privacidade, abre no navegador |
+| Excluir conta (link já previsto) | `TextButton`, abre `kUrlPoliticaPrivacidade#kAncoraExclusao` | O que acontece com os meus dados | O que acontece com os meus dados, abre no navegador |
+| Falha ao abrir (`launchUrl` retorna `false` ou lança exceção) | SnackBar 6 s, ação "Copiar link" | Não foi possível abrir o navegador. Copie o link e abra em outro aplicativo. | (lido pelo TalkBack automaticamente) |
+| Após "Copiar link" (`Clipboard.setData` com a URL completa, inclusive âncora) | SnackBar 3 s | Link copiado. | idem |
+
+Regras:
+- Login/cadastro: rodapé **neutro e informativo**, sem "Ao criar a conta, você concorda…". Motivo: não há Termos de
+  Uso, a base legal da conta não é consentimento (Política, item 3) e "concordar" implícito não vale como consentimento
+  na LGPD (art. 8º) e soaria como aceite forçado. Mudança para aceite explícito só por parecer do juridico.
+- Posição no login: último item da coluna, depois de "Já tenho conta: entrar" / "Não tem conta? Criar conta", com
+  `SizedBox(height: 16)` antes; centralizado. Fica habilitado mesmo com `_enviando` (só abre o navegador).
+  ```
+  [        Entrar / Criar conta        ]
+         Esqueci minha senha
+       Não tem conta? Criar conta
+                (16 dp)
+         Política de Privacidade       <- sublinhado, onSurfaceVariant
+  ```
+- Estilo do rodapé: `foregroundColor: colorScheme.onSurfaceVariant` (≥ 4,5:1 nos temas claro e escuro), 14 sp,
+  `TextDecoration.underline` (link não depende só de cor), `minimumSize: Size(48, 48)` (o TextButton M3 tem 40 dp
+  de altura por padrão). Não usar o vermelho dos links de ação: é secundário, não deve competir com "Criar conta".
+- Menu da conta, ordem: e-mail (desabilitado) · Sair · **Política de Privacidade** · divisor · Excluir conta
+  (detalhe em `TELA-EXCLUIR-CONTA.md` seção 1). Item com 48 dp (padrão do `PopupMenuItem`); cor padrão do texto.
+- O ícone `open_in_new` sinaliza saída do app; fica fora da semântica (o rótulo já diz "abre no navegador").
+- SnackBar: mostrar com o `ScaffoldMessenger` da página (no menu, depois que o popup fecha). Sem internet o navegador
+  abre e mostra o próprio erro: o app não tenta detectar.
+- Log da falha só com o tipo (`debugPrint`), sem a URL completa nem dado do usuário.
+
 ## Progresso do preparo (RN-023 · layout em `TELA-PROGRESSO-PREPARO.md`)
 | Elemento | Texto |
 |---|---|

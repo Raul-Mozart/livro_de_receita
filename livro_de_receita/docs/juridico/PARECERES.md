@@ -4,6 +4,67 @@ Não sou advogado; estes pareceres orientam a conformidade e não substituem um 
 
 ---
 
+## 2026-12-20 · T-307: link web de exclusão como seção da Política de Privacidade
+
+**Pergunta.** Com a decisão do dono de não ter página web que exclui a conta, a seção "Como excluir sua conta" da
+Política publicada atende à Google Play? Qual prazo, como provar a identidade no pedido por e-mail, o que é apagado e o
+que fica, e como confirmar ao titular?
+
+**Resposta curta.** Atende. A Play (consulta de 2026-12-20 [CHECKLIST 1]) aceita e-mail de atendimento como caminho
+de pedido e aceita apontar para uma seção da política, desde que ela seja "destacada e razoavelmente proeminente",
+traga o nome do app ou do desenvolvedor como na ficha, os passos e o que é apagado e mantido. A seção foi escrita no
+início da Política, com âncora `#como-excluir-sua-conta`. **Achado novo (J-26, bloqueia):** a tela de exclusão do app
+(`lib/pages/excluir_conta_page.dart` l. 145-146) e o item 6 da Política prometiam que outros celulares saem da conta e
+apagam a cópia local ao se conectar (P24), mas a P24 não está implementada (RN-025). Hoje o outro aparelho mantém o
+cache das receitas do Firestore, as fotos e os arquivos de `contas/<uid>/`. No pedido por e-mail, isso vale até para
+o celular do próprio titular. A Política agora tem as duas versões, [SEM P24] e [COM P24].
+
+**Definições.**
+- **Prazo:** até 15 dias, contados da confirmação do titular. A LGPD fixa 15 dias para a declaração completa de acesso
+  (art. 19, II) e manda regulamento definir os prazos dos demais direitos (art. 18, §5º). O regulamento de direitos
+  dos titulares da ANPD continua em elaboração (agenda 2025-2026; sem texto publicado encontrado em 2026-12-20:
+  INCERTO). O pequeno porte teria prazo em dobro (Res. 2/2022, art. 14), mas 15 dias é simples e seguro.
+- **Identidade:** o pedido precisa vir do e-mail da conta, e a confirmação é pedida **a esse e-mail** antes de apagar.
+  O remetente de um e-mail pode ser falsificado, mas a resposta chega à caixa verdadeira. A exclusão é irreversível:
+  apagar a conta de outra pessoa por um pedido falso seria um incidente de segurança (art. 46). Pedido de outro e-mail:
+  responder sem confirmar se a conta existe. Sem acesso ao e-mail, mas com a senha: excluir pelo app. Sem e-mail e
+  sem senha: responder em 15 dias com as razões (art. 18, §4º, II). Se a pessoa insistir com outros meios de prova,
+  consultar um advogado.
+- **O que fica:** cópias de segurança do Firebase, até 180 dias; IP do login, algumas semanas [CHECKLIST 14];
+  registro do pedido, por até 5 anos; dados em outros aparelhos (J-26).
+- **Confirmação:** pelo app, "Sua conta foi excluída."; por e-mail, mensagem de conclusão com a data (texto C de
+  2026-12-13, "Exclusão concluída", ajustado: tirar "ao abri-lo os dados guardados no celular serão apagados"
+  enquanto não houver P24; usar "os dados guardados no celular continuam nele até você desinstalar o app ou apagar os
+  dados dele nas configurações do Android").
+
+**Roteiro interno do pedido por e-mail (não publicar; base para o revisor-seguranca e o arquiteto-solucoes):**
+1. Conferir no console do Firebase (Authentication) se o remetente é o e-mail de uma conta. Não sendo, mandar o texto
+   "pedido de outro e-mail".
+2. Responder ao e-mail da conta pedindo confirmação. Sem resposta em 30 dias, encerrar.
+3. Confirmado: apagar **primeiro** todos os documentos de `users/{uid}/receitas` no Firestore e só **depois** o usuário
+   no Authentication (mesma ordem da RN-025: conta apagada antes deixa receitas sem dono).
+4. Enviar o e-mail de conclusão com a data. Guardar só data, e-mail, pedido e ação (a própria troca de e-mails, numa
+   pasta separada, serve), por até 5 anos.
+5. O acesso ao console do Firebase precisa de verificação em duas etapas, porque é ele que apaga contas.
+
+### O que fazer agora
+1. Decidir J-26: implementar a P24 antes do AAB (recomendado: a promessa já está na tela) **ou** trocar o texto da
+   tela de exclusão e usar o [SEM P24] na Política.
+2. Dono: criar o e-mail de contato e definir o nome do desenvolvedor exatamente como vai aparecer na ficha (J-05).
+
+### O que fazer antes de lançar
+Publicar a Política com a seção no início e conferir a âncora abrindo o link fora do app; colocar
+`[URL]#como-excluir-sua-conta` no campo de exclusão de conta da Play Console e no formulário de Segurança dos dados;
+conferir no console que o Firestore não tem backup agendado nem PITR (se tiver, declarar o prazo); deixar pronto o
+roteiro interno e os textos de e-mail (J-27). Com o plano pago, acrescentar "cancele a assinatura antes" (trecho em
+`POLITICA-PRIVACIDADE-PLANO-PAGO-IA.md`).
+
+### O que monitorar
+Regulamento de direitos dos titulares da ANPD (prazos de eliminação e de confirmação de identidade); mudanças na
+página de exclusão de conta da Play; tempo real de atendimento dos pedidos (se passar de 15 dias, rever o processo).
+
+---
+
 ## 2026-12-14 (tarde) · T-333: documentos jurídicos para o lançamento sem IA (RN-027, opção d)
 
 **Pergunta.** Com o lançamento só com o interpretador local, o que muda na Política, no checklist, no formulário de
@@ -121,7 +182,7 @@ rascunho da Política: `POLITICA-PRIVACIDADE.md`.
 Pelo app: abra o Livro de Receitas, toque no menu da tela inicial e em "Excluir conta". Confirme com a sua senha.
 [Opção A, página com login:] Pela web: entre com o e-mail e a senha da conta abaixo e toque em "Excluir minha conta".
 A exclusão acontece na hora.
-[Opção B, pedido por e-mail:] Pela web, sem o app: envie um e-mail para [e-mail de contato], **a partir do e-mail da
+[Opção B, pedido por e-mail:] Pela web, sem o app: envie um e-mail para mozartlabs.suporte@gmail.com, **a partir do e-mail da
 sua conta**, com o assunto "Excluir minha conta". Respondemos e concluímos em até 15 dias.
 **O que é apagado:** a conta (e-mail e senha) e todas as receitas guardadas na nuvem.
 **O que fica no celular:** fotos, rascunho e progresso ficam só no aparelho. Abrir o app depois da exclusão apaga

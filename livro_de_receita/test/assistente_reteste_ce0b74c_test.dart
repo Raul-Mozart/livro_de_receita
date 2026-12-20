@@ -63,9 +63,11 @@ void main() {
       expect(r.stepIndex, 0, reason: 'pergunta não move (RN-005)');
     });
 
-    test('"qual a temperatura?" em qualquer passo responde o forno (180 graus)', () {
+    // P4 (DONO 2026-12-20): sem "forno", "qual a temperatura?" no preparo fala do passo atual
+    test('"qual a temperatura?" responde o passo atual; "do forno" responde o forno', () {
+      expect(em(0).interpret('qual a temperatura?').responseText, startsWith('Use fogo médio no passo 1'));
       for (final s in [0, 1, 3]) {
-        expect(em(s).interpret('qual a temperatura?').responseText, contains('180 graus'));
+        expect(em(s).interpret('qual a temperatura do forno?').responseText, contains('180 graus'));
       }
     });
   });
@@ -185,8 +187,9 @@ void main() {
     test('BUG-L28 separando ingredientes, nada concluído: "lê o próximo" não lê o passo 2', () {
       final r = ing().interpret('lê o próximo');
       expect(r.responseText, isNot(contains('Leve ao forno')));
+      expect(r.responseText, startsWith('O próximo ingrediente é'));
       expect(r.mode, isNot(RecipeAssistantModes.passos));
-    }); // BUG-L28 corrigido em 09c3d44 (lê o passo 1)
+    }); // BUG-L28 corrigido em 09c3d44; T-283 (2026-12-20): lê o próximo ingrediente
 
     test('BUG-L29 "o que vem em seguida?" fora do preparo é entendido', () {
       final r = _em(modo: null).interpret('o que vem em seguida?');

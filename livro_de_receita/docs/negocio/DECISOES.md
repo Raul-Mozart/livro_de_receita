@@ -67,6 +67,23 @@ do analista e do revisor-seguranca, repassada pelo agente principal).
 | 2026-12-15 | **(T-338, conferência de 108b7b5; analista)** RN-003: aceitos os ajustes do implementador: objeto achado pelo verbo de tempo ou por "tempo/fogo/temperatura de X"; nomes de tipo de prato e palavras que não são alimento entram na lista que nunca dispara; comparação tolerante (palavra parecida). Exigido: nomes de etapa/processo (cozimento, descanso...), utensílios e advérbios em "-mente" também não disparam; objeto antes do verbo deve disparar | Sem os nomes de prato, "quanto tempo asso o bolo?" quebrava o BUG-M4-14; o erro tolerável é seguir o caminho normal (que já não cita tempo de outro passo), nunca dizer "a receita não fala de cozimento" | Mesmo caminho da "receita leva X?" (não acha o objeto em pergunta de tempo); comparação exata (dispararia com erro de digitação ou plural irregular) |
 | 2026-12-15 | **(T-336/BUG-L50; analista)** RN-003: faixa "X a/até/ou Y" no mesmo passo é um tempo só; na soma vale a ponta maior; na leitura do passo, como está | Já era o comportamento de "20 a 30 minutos"; somar as duas pontas dobrava o total | Ponta menor (subestima o tempo); média (número que a receita não diz) |
 
+Fonte das linhas abaixo: dono, 2026-12-20, repassado pelo agente principal. Palavras do dono: T-307 "Pode fazer";
+T-357 "pode seguir"; T-283, T-284, T-237, T-239, T-322 "Pode corrigir" (= adotar em todos a recomendação já dada pelo
+analista ou pelo designer-ux); T-359: "não haverá troca de token (só o dono tem o app)".
+
+| Data | Decisão | Motivo | Alternativas descartadas |
+|---|---|---|---|
+| 2026-12-20 | **(T-307)** RN-025: o link web de exclusão exigido pela Play aponta para a seção "Como excluir sua conta" da Política de Privacidade (passos no app + pedido pelo e-mail de contato único, enviado do e-mail da conta) | Atende a Play sem hospedar página com login; a Política já precisa estar na web | Página web com login (ADR-001 A); Google Forms |
+| 2026-12-20 | **(T-357)** RN-003: opção (b), mapa de famílias de termos para o "A receita não fala de X" (peixe, marisco, macarrão, porco, frango, cogumelo, mandioca/aipim/macaxeira); termo geral presente quando a receita cita um membro, membro presente quando a receita cita o termo geral | "Quanto tempo assa o peixe?" numa receita de salmão deve responder o tempo do salmão; "quanto tempo cozinha o peixe?" no frango deve dizer que a receita não fala de peixe | (a) tirar os termos-família da lista (aplicada em f533588; não respondia "a receita não fala de peixe" no frango) |
+| 2026-12-20 | **(T-283)** RN-005: "próximo" sem dizer passo nem ingrediente segue o modo: separando ingredientes, "qual o próximo?" move o indicador (P25) e "lê/repete o próximo" lê o próximo ingrediente sem mover | Quem separa ingredientes e diz "próximo" fala do ingrediente | (B) manter o código ("lê o próximo" lia o passo); (C) as duas falas leem o próximo passo |
+| 2026-12-20 | **(T-284, P4)** RN-003: "fogo de passo nomeado" confirmado; "temperatura" sem citar forno, no preparo, segue o passo atual; com "forno", a do forno de qualquer passo, dizendo o passo | Coerência com o fogo (P4); o forno é preaquecido antes do passo que o usa | Responder o forno de qualquer passo mesmo sem "forno" (código atual) |
+| 2026-12-20 | **(T-284)** RN-017 (P10): voltar na pergunta do rascunho = decidir depois; "Continuar" traz a categoria do rascunho. RN-020 (P20): avisos de categoria da importação como no código. RN-005 (P26): "repete/lê o passo N" só lê | Já no código, baixo risco | — |
+| 2026-12-20 | **(T-284)** RN-004: lista de termos de carne e cozimento do analista confirmada; bacon, toucinho e panceta fora do aviso. BUG-L25: passo "desligue o fogo e junte o frango" mantém o aviso | Aviso inofensivo; reconhecer negação de cozimento arrisca calar o aviso em passo que cozinha | Não avisar quando o único termo de cozimento é "desligue/apague o fogo" |
+| 2026-12-20 | **(T-284, MÉDIO 6)** RN-013: linha importada com quantidade inválida entra inteira como nome, com 0, **e** a importação avisa quantas entraram como "a gosto" | Cumpre a P7 (nunca vira 0 em silêncio) sem perder o texto original | Não importar as linhas e listar as que ficaram de fora |
+| 2026-12-20 | **(T-237, T-239)** RN-028 (nova): toque fora nunca fecha diálogo; voltar fecha diálogo sem alteração; com alteração, pergunta "Descartar o que digitou?" | O "voltar" bloqueado não dava retorno; diálogos fora do cadastro se comportavam diferente | Manter o voltar bloqueado (T-236); deixar os demais diálogos fecharem com toque fora |
+| 2026-12-20 | **(T-322, BAIXO 4)** RN-004: no pós-filtro da IA (plano pago), frase com ponto cru/rosado sobre peixe, fruto do mar ou ovo só sai se nomeia o alimento; "clara" como cor não é ovo. Repetição do aviso em fala de tempo sem carne (T-310) segue aceita | Não retirar frase legítima que não fala do peixe | Retirar qualquer frase com "rosado" em receita de peixe |
+| 2026-12-20 | **(T-359)** Sem troca do `ASSISTANT_APP_TOKEN` agora: nenhum APK anterior a `4359c5a` circulou fora do aparelho do dono | Só o dono tem o app | Trocar o token já (sem ganho) |
+
 ## Perguntas abertas (para o dono)
 Nenhuma aberta em 2026-12-13. As perguntas 1 a 27 foram respondidas (tabela acima: P1 a P27, todas na recomendação
 do analista). Pendências que não dependem do dono: P6/P27 (arquiteto-solucoes), P14 (arquiteto-solucoes,
@@ -74,7 +91,13 @@ revisor-seguranca), página web da P1 e P24 (arquiteto-solucoes, juridico).
 
 P28 e P29 (abertas em 2026-12-14) foram respondidas no mesmo dia (tabela acima). Restam, de baixo risco e sem
 bloquear: na P28, contar "micro" sozinho como micro-ondas (recomendação: sim), a redação da fala ("1 minuto e 30
-segundos", "45 segundos") e o arredondamento da soma (minuto mais próximo).
+segundos", "45 segundos") e o arredondamento da soma (minuto mais próximo). Ainda sem resposta em 2026-12-20.
+
+Em 2026-12-20 o dono fechou T-283, T-284, T-307, T-322, T-357, T-237/T-239 e T-359 (tabela acima). Pendentes de
+baixo risco que não estavam nesse lote (todas com recomendação "manter" em `REGRAS.md`): empate de passos (RN-003,
+T-225); "o que faço em seguida?" = "depois?" (RN-005); "o que faço agora?" separando ingredientes e com a receita só
+aberta (RN-005, P18: manter o 1º, corrigir o 2º); "meia xícara" e arredondamento da fala em 2 casas (RN-013);
+"2 ovos" sem " de " e categoria sem acento na importação (RN-016); PP-08 (RN-027).
 
 ### Plano pago com IA (módulo futuro; abertas em 2026-12-14, T-333)
 Exige descoberta própria antes de qualquer código (analista → arquiteto-solucoes → juridico). Não bloqueiam o

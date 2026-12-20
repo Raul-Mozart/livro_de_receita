@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:livro_de_receita/util/links.dart';
 import 'package:flutter/semantics.dart';
 import 'package:livro_de_receita/data/auth_service.dart';
 import 'package:livro_de_receita/data/exclusao_conta.dart';
@@ -169,6 +170,26 @@ class _ExcluirContaPageState extends State<ExcluirContaPage> {
                     ],
                   ),
                 ),
+                // TELA-EXCLUIR-CONTA.md: pedido de cópia pelo e-mail de contato
+                const SizedBox(height: 16),
+                SelectableText(
+                  'Quer uma cópia das suas receitas antes? Peça por e-mail: $kEmailContato',
+                  style: texto.bodyMedium?.copyWith(color: cores.onSurfaceVariant),
+                ),
+                // J-04 (ADR-004): seção 'Como excluir sua conta' da Política
+                if (LinksDoApp.temPolitica) ...[
+                  const SizedBox(height: 8),
+                  Semantics(
+                    link: true,
+                    label: 'O que acontece com os meus dados, abre no navegador',
+                    excludeSemantics: true,
+                    child: TextButton(
+                      style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                      onPressed: () => LinksDoApp.abrirPolitica(context, ancora: kAncoraExclusao),
+                      child: const Text('O que acontece com os meus dados'),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 24),
                 TextField(
                   controller: _senhaController,

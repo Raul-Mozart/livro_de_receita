@@ -59,6 +59,33 @@ Formato: data · regra · antes → depois · motivo · fonte.
 | 2026-12-15 | RN-003 (BUG-L50) | Sem regra para faixa; "20 a 30 minutos" já valia a ponta maior só no código | Faixa ligada por a/até/ou = um tempo; soma usa a ponta maior | Registro do comportamento (T-336) | Analista. Impacto: `_timeMentions` (~l.1975-2004); `test/testador_lote_t225_t322_bordas_test.dart` l.45-59 |
 | 2026-12-15 | RN-004 (texto) | "Lacuna: plurais lombos/pernis não disparam" | Plurais disparam (BUG-L55) | Texto desatualizado | Analista |
 | 2026-12-15 | RN-003 (T-338, alimento que a receita não cita) | Objeto = palavra depois do verbo de tempo + listas de palavras genéricas, processos, utensílios e advérbios que nunca disparam | Dispara só com palavra da lista fechada de alimentos comuns, em qualquer posição, e nenhum alimento da fala presente na receita; fora da lista segue o caminho normal; "quanto tempo leva X" não é pergunta de presença (BUG-L59); termos-família pendentes | Lista negra nunca fecha (BUG-L56..L58); lista fechada põe o erro no lado seguro | Analista (reconferência f533588). Impacto: `_commonFoods`, `_unknownFoodAnswer`, `_absentIngredientAnswer` (~l.1627-1673) |
+| 2026-12-20 | RN-003 (T-357) | Opção (a): peixe, macarrão, porco, marisco, cogumelo, mandioca fora da lista de alimentos (nunca disparam) | Opção (b): mapa de famílias (termo geral + membros; geral presente se a receita cita membro; membro presente se cita o geral ou ele mesmo); novos gatilhos | "A receita não fala de peixe" no frango; tempo do salmão para "o peixe" | DONO ("pode seguir"). Impacto: lista abaixo |
+| 2026-12-20 | RN-003 (T-284, P4) | Fogo de passo nomeado e temperatura do forno pendentes; "qual a temperatura?" sem "forno" respondia o forno de qualquer passo | Confirmados; sem "forno", no preparo, segue o passo atual (ou o passo nomeado) | Coerência com o fogo | DONO ("Pode corrigir") |
+| 2026-12-20 | RN-004 (T-284) | Lista de termos pendente; bacon/toucinho/panceta lacuna; BUG-L25 em aberto | Lista confirmada; bacon/toucinho/panceta fora; "desligue o fogo" mantém o aviso | Recomendação do analista | DONO ("Pode corrigir") |
+| 2026-12-20 | RN-004 (T-322) | Peixe/ovo: frase sai se nomeia o alimento (sem regra para "clara" cor) | Mesma regra, explícita; "clara(s)" só como substantivo | BAIXO 4 do analista | DONO ("Pode corrigir") |
+| 2026-12-20 | RN-005 (T-283; P26) | "Próximo" sem a palavra, separando ingredientes, em aberto; "lê o passo N" pendente | Opção A: segue o modo ("lê o próximo" lê o ingrediente sem mover); "lê o passo N" só lê, confirmado | Recomendação do analista | DONO ("Pode corrigir") |
+| 2026-12-20 | RN-013 (T-284, MÉDIO 6) | Quantidade inválida na importação virava "a gosto" sem aviso | Linha inteira como nome, com 0, + aviso de quantas | P7: nunca vira 0 em silêncio | DONO ("Pode corrigir") |
+| 2026-12-20 | RN-017, RN-020 (T-284, P10, P20) | Casos de borda pendentes | Confirmados como no código | Recomendação do analista | DONO ("Pode corrigir") |
+| 2026-12-20 | RN-025 (T-307) | Link web: proposta pendente | Seção "Como excluir sua conta" da Política, pedido pelo e-mail único do e-mail da conta | Exigência da Play | DONO ("Pode fazer") |
+| 2026-12-20 | RN-028 (nova; T-237, T-239) | Diálogos do cadastro só fecham pelos botões (voltar mudo); demais fecham com toque fora | Toque fora nunca fecha; voltar fecha sem alteração; com alteração, "Descartar o que digitou?" | Voltar sem retorno; incoerência entre diálogos | DONO ("Pode corrigir"), recomendação do designer-ux |
+
+## Análise de impacto — 2026-12-20 (lote do dono: T-357, T-283, T-284, T-307, T-322, T-237, T-239)
+Base: código lido em 2026-12-20 (`main` do Livro). Detalhe de cada item na lista de implementação devolvida ao agente
+principal; resumo:
+- `lib/assistant/local_recipe_interpreter.dart`: `_commonFoods` + mapa de famílias em `_unknownFoodAnswer`
+  (~l.1631-1677; reaproveitar a lista da T-337 para lombo/pernil); `_temperatureAnswer` (~l.2334-2383, fala sem
+  "forno" no preparo); `_repeatIntent`/`_wantsReadOther` (~l.645-661, "lê o próximo" separando ingredientes).
+- `lib/pages/cadastro_page.dart`: `_importarReceitaTexto` (~l.699-733 e aviso ~l.819) contar quantidades inválidas;
+  `_abrirDialogo` (~l.986-1005) e os 5 diálogos (voltar com/sem alteração).
+- `lib/main.dart` `_sair` (l.225) e `lib/pages/recipe_details_page.dart` `_mostrarInfoAssistente` (l.465):
+  `barrierDismissible: false`.
+- `backend/src/foodSafety.js` `RISKY_OTHER` (l.58-59): "clara(s)" só substantivo; membros novos da família peixe/marisco.
+- Testes: `test/assistente_t338_alimento_fora_test.dart`, `test/assistente_bordas_p4_p15_p16_p26_test.dart` (BUG-L25
+  sem skip, exigindo o aviso), `test/dialogo_so_fecha_pelos_botoes_test.dart` (voltar muda de comportamento),
+  testes de importação do cadastro e do backend (`foodSafety`).
+- Sem código: T-307 (Política já tem a seção; faltam e-mail T-282, aceite do ADR-004, publicação), T-359.
+- Textos com o designer-ux: "Descartar o que digitou?" e botões (RN-028); aviso de quantidade inválida (RN-013);
+  "O próximo ingrediente é ..." (RN-005).
 
 ## Análise de impacto — 2026-12-13 (RN-003, RN-004, RN-005)
 Base: commit `9bc3f74`. Linhas aproximadas. Nada foi alterado no código por esta análise.

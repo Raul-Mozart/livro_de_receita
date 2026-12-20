@@ -1,27 +1,32 @@
 # Checklist jurídico — Livro de Receitas
 
-Atualizado em 2026-12-14 (tarde): **versão de lançamento sem IA na nuvem** (RN-027, decisão do dono, opção (d) da
-IA-06). Escopo: exclusão de conta, exportação, Política de Privacidade, assistente de voz, IA (T-200).
-Base legal e políticas consultadas em 2026-12-13 e 2026-12-14. Não sou advogado. Itens não analisados: no fim.
+Atualizado em 2026-12-20: **link web de exclusão = seção "Como excluir sua conta" da Política** (T-307, decisão do
+dono; sem página web que exclui). Antes: 2026-12-14 (tarde), versão de lançamento sem IA na nuvem (RN-027, opção (d)
+da IA-06). Escopo: exclusão de conta, exportação, Política de Privacidade, assistente de voz, IA (T-200).
+Base legal e políticas consultadas em 2026-12-13, 2026-12-14 e 2026-12-20 ([1], [5], [14]). Não sou advogado.
+Itens não analisados: no fim.
 Detalhe da IA (plano pago futuro), opções de idade e textos: `AVALIACAO-T200-IA.md` (IA-01 a IA-14).
 Legenda: ✅ ok · ⚠️ atenção · ❌ risco · ➖ não se aplica no lançamento (opção d). "Bloqueia" = bloqueia a publicação
 na Google Play.
 
 **Veredito desta rodada: NÃO APTO**, mas **sem bloqueio ligado à IA**. A parte de IA está resolvida pela opção (d)
-desde que o build de lançamento não ligue `ASSISTANT_AI_ENABLED` (J-24). Bloqueiam: J-02 (página web de exclusão),
-J-04 (Política publicada + link no app), J-05 (responsável e e-mail) e J-15 (formulário preenchido), além da revisão
-completa pré-Play (passo 8).
+desde que o build de lançamento não ligue `ASSISTANT_AI_ENABLED` (J-24). Bloqueiam: J-02 (seção de exclusão
+publicada: texto pronto em 2026-12-20, falta publicar e o e-mail), J-04 (Política publicada + link no app), J-05
+(responsável e e-mail), J-15 (formulário preenchido) e **J-26** (novo: o app e a Política prometem a limpeza de outros
+aparelhos, P24, que não está implementada), além da revisão completa pré-Play (passo 8).
 
 | ID | Item | Situação | Fundamento | Evidência | Ação | Bloqueia |
 |---|---|---|---|---|---|---|
 | J-01 | Exclusão de conta **pelo app** | ⚠️ implementada, conferir | Google Play, exclusão de conta [1]; LGPD art. 18, VI [3] | `lib/pages/excluir_conta_page.dart`, `lib/data/exclusao_conta.dart`, item "Excluir conta" em `lib/widgets/appbar_customizado.dart` (2026-12-14) | Conferir na revisão completa: caminho visível, apaga conta **e** dados (desativar não vale [2]), ordem receitas → conta → aparelho (RN-025) | sim, até conferir |
-| J-02 | Exclusão **por link na web** | ❌ não publicada | Play [1]: link funcional, nome do app/desenvolvedor igual ao da ficha, passos em destaque, pedido sem reinstalar o app; link também no formulário de Segurança dos dados | `docs/arquitetura/ADR-001-pagina-web-exclusao-conta.md` (status: proposto) | Dono autoriza o deploy do Hosting; textos em `PARECERES.md` (2026-12-13) | sim |
-| J-03 | Retenção depois da exclusão informada | ⚠️ texto pronto | Play [1][2]; LGPD art. 16 [3] | `DADOS-PESSOAIS.md` D1-D7, D12; Política item 6 | Política e página web dizem: backups do Firebase até 180 dias; IP de login algumas semanas; registro mínimo do pedido. (Retenção do Gemini saiu: ➖ no lançamento) | sim (vai na Política) |
+| J-02 | Exclusão **por link na web** | ❌ texto pronto, não publicado | Play [1] (2026-12-20): link funcional; nome do app ou do desenvolvedor como na ficha; caminho de pedido em destaque; pedido sem voltar ao app; e-mail de atendimento é caminho aceito; se for seção de uma política, "destacada e razoavelmente proeminente"; dados apagados/mantidos e retenção informados; prazo "razoavelmente rápido" | Política, seção "Como excluir sua conta" (início, âncora `#como-excluir-sua-conta`, 2026-12-20). Página web que exclui: descartada (RN-025, T-307; ADR-001 opção A não vale mais) | Criar o e-mail; preencher nome do desenvolvedor igual à ficha; publicar a Política; pôr `[URL]#como-excluir-sua-conta` no campo de exclusão da Play Console e no formulário de Segurança dos dados; abrir o link fora do app e conferir a âncora | sim |
+| J-03 | Retenção depois da exclusão informada | ⚠️ texto pronto | Play [1][2]; LGPD art. 16 [3]; Firebase [14] (Auth: apagado de sistemas ativos e backups em até 180 dias; IP do login "algumas semanas") | `DADOS-PESSOAIS.md` D1-D7, D12; Política, seção de exclusão e item 6 | Feito na seção de exclusão. Conferir no console que o projeto não tem backup agendado nem recuperação pontual (PITR) do Firestore; se tiver, declarar o prazo (arquiteto-solucoes) | sim (vai na Política) |
 | J-04 | Política de Privacidade publicada (URL na Play Console **e** link/texto dentro do app) | ❌ não publicada | Play, Dados do usuário [2]; LGPD art. 9º [3] | nenhum link no app (grep `lib/` 2026-12-14) | Publicar `POLITICA-PRIVACIDADE.md` (versão de lançamento, 2026-12-14) numa URL pública; link na tela de login/cadastro e no menu | sim |
 | J-05 | Identificação do controlador e canal do titular | ❌ | LGPD art. 9º, III e IV; Res. CD/ANPD 2/2022 art. 11, §1º [4]; Play [2] | — | Definir nome do responsável (e CNPJ, se MEI) e um e-mail de contato dedicado; preencher na Política | sim |
-| J-06 | Prazo de resposta aos pedidos | ⚠️ | LGPD art. 19, II [3]; Res. 2/2022 art. 14 [4]; regulamento de direitos dos titulares da ANPD: INCERTO, verificar [5] | RN-026 | Prometer **até 15 dias** | não |
+| J-06 | Prazo de resposta aos pedidos | ⚠️ | LGPD art. 18, §§3º-5º e art. 19, II [3]; Res. 2/2022 art. 14 [4]; regulamento de direitos dos titulares da ANPD: ainda em elaboração na agenda 2025-2026 (consulta de 2026-12-20, sem texto publicado encontrado: INCERTO, verificar) [5] | RN-026; Política item 7 e seção de exclusão | Prometer **até 15 dias** (exclusão por e-mail: contados da confirmação do titular) | não |
+| J-27 | Prova de identidade no pedido por e-mail | ✅ definido / ⚠️ procedimento | LGPD art. 18, §3º (requerimento do titular) e §4º, II (resposta com razões); art. 46 (apagar a conta de outra pessoa por pedido falso seria incidente) [3] | Política, seção de exclusão (2026-12-20); `PARECERES.md` 2026-12-20 | Pedido vindo do e-mail da conta + confirmação enviada a esse e-mail (o remetente pode ser falsificado; a resposta vai à caixa real). Outro e-mail: não confirmar se a conta existe. Sem e-mail e sem senha: responder com as razões em 15 dias. Ter o roteiro de atendimento pronto antes do 1º pedido | não (pronto antes do 1º pedido) |
 | J-07 | Exportação por e-mail (P13) | ✅ desenho / ⚠️ procedimento | LGPD art. 18, II e V; art. 19, §2º, I e §3º [3] | RN-026 | JSON + texto legível; só ao e-mail da conta. Falta o procedimento técnico (encaminhado) | não (ter pronto antes do 1º pedido) |
-| J-08 | Outros aparelhos após a exclusão (P24) | ✅ | LGPD art. 15-16 [3] | DECISOES P24 (a) | Coerente | não |
+| J-08 | Outros aparelhos após a exclusão (P24) | ✅ desenho / ❌ implementação (ver J-26) | LGPD art. 15-16 [3] | DECISOES P24 (a); RN-025 "outro aparelho": implementação pendente | Desenho coerente; falta implementar | ver J-26 |
+| J-26 | Promessa da P24 sem implementação | ❌ | LGPD art. 6º, VI e art. 9º (informação clara, precisa e verdadeira) [3]; Play [1][2] (informar com exatidão o que é apagado e o que fica) | `lib/pages/excluir_conta_page.dart` l. 145-146 ("Se a conta estiver aberta em outro celular, ele sai da conta e apaga as receitas guardadas nele quando se conectar à internet."); Política item 6 (versão de 2026-12-14); RN-025: P24 "Implementação: pendente"; nenhum tratamento de conta excluída em `lib/` (grep 2026-12-20) | Escolher um: (a) implementar a P24 antes do AAB e usar o texto [COM P24] da Política; ou (b) trocar o texto da tela de exclusão (designer-ux) e usar o [SEM P24]. Hoje a cópia das receitas (cache do Firestore), fotos e arquivos de `contas/<uid>/` ficam no outro aparelho | sim |
 | J-09 | API Gemini: público menor de 18 anos | ➖ | Termos da API Gemini [6] | IA desligada no lançamento (RN-027) | Volta como PP-06 na descoberta do plano pago | não (lançamento) |
 | J-10 | Política de Conteúdo gerado por IA da Play (relato no app) | ➖ | Play [7][8] | o build de lançamento não gera conteúdo com IA | Volta no plano pago (IA-02, T2) | não (lançamento) |
 | J-11 | Gemini **gratuito** usa o conteúdo | ➖ | Termos Gemini [6] | IA desligada | Decidir o plano do Gemini na descoberta do plano pago (IA-07) | não (lançamento) |
@@ -56,7 +61,7 @@ revisor-seguranca antes de enviar.
 | Texto enviado à IA, relatos, IP no backend | **não** (➖ no lançamento) | — | — | — | D9-D11, D13 |
 
 Outras respostas: dados criptografados em trânsito: **sim**; o usuário pode pedir exclusão: **sim** (no app + URL da
-página web, J-02); compartilhamento com terceiros: **nenhum** (o Google/Firebase é prestador de serviço); URL da
+seção "Como excluir sua conta" da Política, com âncora, J-02); compartilhamento com terceiros: **nenhum** (o Google/Firebase é prestador de serviço); URL da
 Política: a publicada (J-04).
 O que muda em relação à versão anterior deste checklist: **sai** "texto enviado à IA" (e relatos e IP do backend);
 **entra** a decisão explícita sobre áudio do reconhecimento de voz e sobre o IP do login.
@@ -66,7 +71,7 @@ Licenças open source (lockfile, `third_party/speech_to_text`), origem e licenç
 ECA Digital e idade (J-25), acessibilidade (LBI art. 63), MEI/ocupação (só se monetizar), conferência funcional da
 exclusão no app (J-01).
 
-## Fontes (consultadas em 2026-12-13; [11]-[13] em 2026-12-14)
+## Fontes (consultadas em 2026-12-13; [11]-[13] em 2026-12-14; [1], [5] e [14] em 2026-12-20)
 1. Google Play, requisitos de exclusão de conta: https://support.google.com/googleplay/android-developer/answer/13327111
 2. Google Play, política de Dados do usuário: https://support.google.com/googleplay/android-developer/answer/10144311
 3. LGPD (Lei 13.709/2018): https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm
@@ -80,3 +85,4 @@ exclusão no app (J-01).
 11. Google Play, seção Segurança dos dados ("coletar" = transmitir do app para fora do aparelho; processamento só local não se declara; categoria "Gravações de voz ou som"): https://support.google.com/googleplay/android-developer/answer/10787469
 12. Firebase, divulgação de dados para a Play (Auth: IP e user agent; Firestore: user agent): https://firebase.google.com/docs/android/play-data-disclosure
 13. Android, `SpeechRecognizer`: https://developer.android.com/reference/android/speech/SpeechRecognizer
+14. Firebase, Privacidade e segurança (Auth: dados apagados de sistemas ativos e de backup em até 180 dias após a exclusão do usuário; IP do login guardado "por algumas semanas"): https://firebase.google.com/support/privacy

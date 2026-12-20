@@ -1,0 +1,77 @@
+// Lote de 2026-12-20 (DONO "pode corrigir" nas recomendações do analista): P4 temperatura
+// do passo atual (RN-003) e T-283 "lê o próximo" separando ingredientes (RN-005).
+import 'package:flutter_test/flutter_test.dart';
+import 'package:livro_de_receita/assistant/local_recipe_interpreter.dart';
+import 'package:livro_de_receita/assistant/recipe_assistant_service.dart';
+
+void main() {
+  group('P4 temperatura no preparo (RN-003)', () {
+    const passos = ['Pique a cebola.', 'Refogue a cebola.', 'Misture tudo.', 'Coloque na forma.', 'Asse a 180 graus por 30 minutos.'];
+    LocalRecipeInterpreter em(int passo, {String? modo = RecipeAssistantModes.passos}) =>
+        LocalRecipeInterpreter(RecipeAssistantService.buildContext(
+          title: 'Torta de cebola',
+          ingredients: const ['2 cebolas', 'farinha'],
+          instructions: passos,
+          currentStepIndex: passo,
+          mode: modo,
+        ));
+
+    test('"qual a temperatura?" no passo 2: a receita não informa para o passo 2', () {
+      final r = em(1).interpret('qual a temperatura?').responseText;
+      expect(r, startsWith('A receita não informa a temperatura para o passo 2.'));
+      expect(r, contains('Refogue a cebola'));
+      expect(r, isNot(contains('180')));
+    });
+
+    test('"qual a temperatura do forno?" no passo 2: passo 5', () {
+      expect(em(1).interpret('qual a temperatura do forno?').responseText,
+          startsWith('O forno deve estar a 180 graus, no passo 5'));
+    });
+
+    test('"qual a temperatura para assar?" no passo 2: passo 5', () {
+      expect(em(1).interpret('qual a temperatura para assar?').responseText, contains('180 graus'));
+    });
+
+    test('no passo 5: os graus do passo', () {
+      expect(em(4).interpret('qual a temperatura?').responseText, startsWith('O forno deve estar a 180 graus, no passo 5'));
+    });
+
+    test('fora do preparo, sem "forno": como antes (forno da receita)', () {
+      expect(em(0, modo: null).interpret('qual a temperatura?').responseText, contains('180 graus'));
+    });
+  });
+  group('T-283 "lê o próximo" separando ingredientes (RN-005)', () {
+    LocalRecipeInterpreter sep({List<bool> marcados = const [true, false, false], int atual = 0}) =>
+        LocalRecipeInterpreter(RecipeAssistantService.buildContext(
+          title: 'Bolo',
+          ingredients: const ['1 xícara de leite', '2 xícaras de açúcar', '3 ovos'],
+          instructions: const ['Misture tudo.', 'Leve ao forno por 30 minutos.'],
+          currentStepIndex: 0,
+          ingredientChecked: marcados,
+          currentIngredientIndex: atual,
+          mode: RecipeAssistantModes.ingredientes,
+        ));
+
+    for (final fala in ['lê o próximo', 'repete o próximo', 'fala o próximo']) {
+      test('"$fala": lê o próximo ingrediente sem mover o indicador', () {
+        final r = sep().interpret(fala);
+        expect(r.responseText, 'O próximo ingrediente é 2 xícaras de açúcar.');
+        expect(r.ingredientIndex, isNull);
+        expect(r.responseText, isNot(contains('forno')));
+      });
+    }
+
+    test('todos separados: mesma fala de "tudo pronto"', () {
+      expect(sep(marcados: const [true, true, true]).interpret('lê o próximo').responseText,
+          contains('já separou todos os ingredientes'));
+    });
+
+    test('"lê o próximo passo" continua falando do passo', () {
+      expect(sep().interpret('lê o próximo passo').responseText, isNot(contains('açúcar')));
+    });
+
+    test('"qual o próximo?" continua movendo (P25)', () {
+      expect(sep().interpret('qual o próximo?').ingredientIndex, 1);
+    });
+  });
+}

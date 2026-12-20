@@ -125,9 +125,11 @@ void main() {
       });
     }
 
-    test('BUG-L25 "Desligue o fogo e junte o frango desfiado" não cozinha: sem aviso', () {
-      expect(falaNoPasso('Desligue o fogo e junte o frango desfiado.'), isNot(contains(aviso)));
-    }, skip: 'BUG-L25 (BAIXO): aguarda o analista confirmar se "desligue o fogo" conta como cozimento');
+    // BUG-L25 (RN-004, DONO 2026-12-20 na recomendação do analista): "desligue o fogo" com ave
+    // no mesmo passo mantém o aviso de conferência (lado seguro)
+    test('BUG-L25 "Desligue o fogo e junte o frango desfiado": mantém o aviso', () {
+      expect(falaNoPasso('Desligue o fogo e junte o frango desfiado.'), contains(aviso));
+    });
   });
 
   group('P16/P18 navegação no preparo (RN-005)', () {

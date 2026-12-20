@@ -1,7 +1,10 @@
 # ADR-001 · Página web de exclusão de conta no Firebase Hosting
 
 - Data: 2026-12-13
-- Status: proposto (aguarda o dono confirmar o deploy do Hosting e o juridico aprovar textos e prazo)
+- Status: **substituído por ADR-004** (2026-12-20). O dono decidiu que não haverá página web que exclui a conta
+  (RN-025, 2026-12-13; T-307, 2026-12-20): a opção A (e o uso do Firebase Hosting) não será implementada; o link da
+  Play aponta para a seção da Política de Privacidade hospedada no Cloudflare Pages (ADR-004). Texto abaixo mantido
+  como histórico; "O que a Play exige" foi reconferido no ADR-004.
 - Requisitos: RN-025 (excluir conta pelo app e pela web), RN-009 (só o dono acessa as receitas), RN-012, RN-026
   (exportação por e-mail), decisão P1 do dono (2026-12-13). Base técnica: ADR-015 do workspace
   (`.harness/memory/architecture-decisions/adr-015-livro-receitas-firebase.md`).

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:livro_de_receita/util/links.dart';
 import 'package:livro_de_receita/data/auth_service.dart';
 
 final RegExp _emailValido = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
@@ -259,6 +260,29 @@ class _LoginPageState extends State<LoginPage> {
                             : 'Não tem conta? Criar conta',
                       ),
                     ),
+                    // J-04 (ADR-004): link para a Política; habilitado mesmo enviando
+                    if (LinksDoApp.temPolitica) ...[
+                      const SizedBox(height: 16),
+                      Center(
+                        child: Semantics(
+                          link: true,
+                          label: 'Política de Privacidade, abre no navegador',
+                          excludeSemantics: true,
+                          child: TextButton(
+                            style: TextButton.styleFrom(
+                              foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
+                              minimumSize: const Size(48, 48),
+                              textStyle: const TextStyle(
+                                fontSize: 14,
+                                decoration: TextDecoration.underline,
+                              ),
+                            ),
+                            onPressed: () => LinksDoApp.abrirPolitica(context),
+                            child: const Text('Política de Privacidade'),
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
