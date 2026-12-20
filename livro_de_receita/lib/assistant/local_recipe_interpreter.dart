@@ -643,11 +643,14 @@ class LocalRecipeInterpreter {
 
   // P26: "lê/leia/fala o próximo (passo)" também só lê
   bool _wantsReadOther(_Utterance u) =>
-      u.has(r'^(me )?(le|leia|ler|fala|fale|falar)( (para|pra) mim)?( de novo)? (o|a) (passo |etapa )?(proximo|proxima|seguinte|anterior)( passo| etapa)?$');
+      // T-367 / BUG-L65 (DONO 2026-12-20): "lê o próximo ingrediente" e "lê o próximo, por favor" só leem
+      u.has(r'^(me )?(le|leia|ler|fala|fale|falar)( (para|pra) mim)?( de novo)? (o|a) (passo |etapa )?(proximo|proxima|seguinte|anterior)( passo| etapa| ingrediente)?( (para|pra) mim)?( por favor)?$');
 
   RecipeAssistantIntent? _repeatIntent(_Utterance u) {
     if (!_wantsRepeat(u) && !_wantsReadOther(u)) return null;
     if (_wantsExplanation(u)) return null;
+    // "lê o próximo ingrediente" fora da separação não vira "próximo passo"
+    if (!_wantsRepeat(u) && u.has(r'\bingrediente\b') && !(_gathering && _ingredients.isNotEmpty)) return null;
 
     if (_stepCount > 0 && u.has(r'anterior|de antes|antes desse|antes deste|que era antes|o de antes')) {
       // P26: "repete o anterior" só lê, sem mudar o passo atual

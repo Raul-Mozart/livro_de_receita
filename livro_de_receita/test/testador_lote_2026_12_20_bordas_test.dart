@@ -142,7 +142,7 @@ void main() {
         final r = sep(f);
         expect(r.responseText, contains('açúcar'));
         expect(r.ingredientIndex, isNull);
-      }, skip: 'BUG-L65: _wantsReadOther exige fim da frase logo após "próximo"; cai no P25 e move');
+      }); // BUG-L65 corrigido (T-367, dono 2026-12-20: só lê)
     }
   });
 }
