@@ -2,6 +2,27 @@
 
 > Rodadas mais antigas: `RELATORIO-HISTORICO.md` (rotate-report.js).
 
+## 2026-12-20 · Testador · P24 (RN-025 outro aparelho) + P28 "micro" · commit 4067d33 (base c5073b8)
+
+**Escopo:** `FirebaseAuthService.contaExcluida`, `LimpezaDeContaExcluida`, `apagarFotosDaConta` (extraída de `ExclusaoDeConta`), `ReceitaRepository.fotosNoAparelho`, `AuthGate` (verificação ao entrar e em resumed, SEC-P24-01, espera do onSignedIn, `msgContaExcluidaFora`); P28 regex `micro(?: ?ondas)?` em `local_recipe_interpreter.dart`; regressão da exclusão neste aparelho.
+**Comandos:** `flutter test --reporter failures-only` · `flutter test test/exclusao_conta_rn025_bordas_test.dart` (isolado) · `flutter analyze`.
+**Resumo:** **882 = 877 passaram, 0 falharam, 5 ignorados** (BUG-L68 novo + 4 skips antigos documentados). Suíte em 37 s. Analyze limpo. Cobertura não medida.
+**BUG-L31 (401 receitas) sob carga:** isolado o arquivo inteiro roda em 2 s e na suíte passou; o estouro de 30 s anterior foi carga da máquina, não regressão.
+
+**Casos novos:**
+- `test/conta_excluida_p24_bordas_test.dart` (27): `contaExcluida` com FirebaseAuth/User falsos: user-not-found = true; reload ok, network-request-failed, user-disabled, user-token-expired, too-many-requests, internal-error, tempo esgotado, SocketException/StateError = false; SEC-P24-03 uid diferente = false sem chamar reload; sem usuário = false. `fotosNoAparelho` só fotos locais da própria conta (sem assets/web/vazio), conta sem receitas = vazio. Limpeza: conta sem receitas; lista vazia de fotos; signOut que lança; pasta do app que lança (banco ainda apagado); `..` para outra conta/raiz, prefixo `u10` não apagados (S-05); foto sumida do disco; `apagarFotosDaConta` (regressão S-05 da exclusão neste aparelho). AuthGate: resumed 3x durante a limpeza = 1 limpeza; limpeza que lança sai do carregando com aviso; pergunta ao servidor sai antes do fim do onSignedIn e a limpeza espera por ele; troca rápida A (excluída, limpando) → B: só A limpa, carregando até o fim, depois a tela inicial de B; sem `aoContaExcluida` não consulta.
+- `test/assistente_p28_micro_bordas_test.dart` (7: 6 passam + 1 skip): "micro"/"Micro"/"MICRO-ONDAS"/"micro ondas" = 1 min 30 s; 1:30+2:00 = "3 minutos e 30 segundos"; 9:30+0:40 = "10 minutos"; "microverdes", "microfone", "microrralador" = 1 h 30 min; "micro" em outro passo não muda "Deixe gelar por 1:30.".
+
+**Bugs:**
+- **BUG-L68** (BAIXO, RN-003/P28) — `lib/assistant/local_recipe_interpreter.dart` `_clockTimes` (e `_processes`/nota de carne). Passo "Decore com micro-verdes e deixe gelar por 1:30." → esperado "1 hora e 30 minutos"; obtido "1 minuto e 30 segundos". Causa: `RecipeLanguage.normalize` troca "-" por espaço e `\bmicro\b` casa com "micro" de "micro-verdes" (idem "micro-ralador" etc.). Sugestão: aceitar "micro" sozinho só quando não seguido de hífen + letra no texto original (ex.: testar `\bmicro(?:[- ]?ondas)?\b(?!-\p{L})` no texto em minúsculas antes do normalize), ou excluir "micro <palavra>" exceto "ondas". Teste: `test/assistente_p28_micro_bordas_test.dart` (skip).
+
+**Bugs anteriores:** nenhum reteste pedido nesta rodada.
+
+**Riscos sem cobertura:**
+- `ReceitaRepository.apagarBancoLocal` (`terminate` + `clearPersistence`) não roda no Firestore falso: falta teste em aparelho/emulador. Pontos a conferir: repositório de outra conta (troca rápida A→B) ainda segura a instância terminada; `clearPersistence` apaga também gravações **não enviadas de outra conta** do mesmo aparelho (a regra diz "alterações não enviadas daquele aparelho são descartadas", mas não cita outra conta — confirmar com o analista).
+- Código real devolvido pelo Firebase Android para conta apagada com token vencido (> 1 h): se vier `user-token-expired` em vez de `user-not-found`, a P24 não dispara. Conferir no emulador do Auth.
+- Com B entrando durante a limpeza de A, o anúncio `msgContaExcluidaFora` sai com a tela de B aberta e `avisoDoLogin` fica guardado para o próximo login (cenário raro; só observado no código, sem teste de asserção).
+
 ## 2026-12-20 · Testador · bordas do lote da26359 + a5a33ed (base fbdc859) + T-358
 
 **Escopo:** T-357 famílias (`_foodFamilies`, `_unknownFoodAnswer`), P4 `_temperatureAnswer`, T-283 `_repeatIntent`, BUG-L25, MÉDIO 6 (`_importarReceitaTexto`), RN-028 (`_abrirDialogo`), J-04 (`links.dart`, menu da conta), T-322 backend (`RISKY_OTHER`). Testado sobre a árvore de trabalho, que já tinha correções do agente principal ainda não commitadas (dourado/pintado fora da família peixe, "frutos do mar" na fala, texto novo do aviso do MÉDIO 6, `RISKY_OTHER` com "claras" sempre).
@@ -79,8 +100,3 @@
 - **Observação BAIXO (sem ID, lado seguro):** "lombo do boi", "lombo de vaca", "pernil bovino/de vitela" recebem o aviso de porco (lista de exceção só com "de"/espécies citadas). Falso positivo inofensivo; decidir com o analista se entra na lista.
 
 **Riscos sem cobertura:** regras do Firestore em lote (`firebase/test/firestore.rules.test.mjs`) não rodadas (emulador); contraste/realce visual das bordas #616161 e foco do `autofocus` com TalkBack só em aparelho; gravação real de foto em `contas/<uid>/fotos/` no Android (path_provider simulado nos testes).
-
-## 2026-12-14 · Testador · reteste BUG-L44..L49 (base 415dfbd, não commitado)
-
-**Comandos:** `cd backend; npm test` → **123 passaram, 0 falharam, 0 todo**. `flutter test --reporter failures-only` → **514 passaram, 0 falharam, 4 ignorados**. Cobertura: não medida.
-**Reteste OK:** BUG-L44, L45, L46, L47, L48, L49 (testes antes `todo` agora normais e passando; paridade app em `test/assistente_t313_termos_test.dart`). Sondagem manual de `topicRefusal`: "fica bom até quando?" com tomate, "quantos dias posso guardar?" com "2 dias", "dura até quando na geladeira?" e "qual a validade?" recusam; "quantos dias deixo marinando?" (na receita) e "posso reaquecer o forno?" passam. Sem regressão nova.

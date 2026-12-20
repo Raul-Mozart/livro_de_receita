@@ -3074,7 +3074,9 @@ class LocalRecipeInterpreter {
   // (P28, dono 2026-12-14); o normalize trocaria ":" por espaço (BUG-M4-12).
   // spoken: horas por extenso para a fala; senão "1h30" para o cálculo.
   static String _clockTimes(String step, {bool spoken = false}) {
-    final microwave = RecipeLanguage.re(r'\bmicro(?: ?ondas)?\b').hasMatch(RecipeLanguage.normalize(step));
+    // BUG-L68: "micro-verdes" vira "microverdes" antes do normalize (que troca o hífen por espaço)
+    final semHifen = step.replaceAllMapped(RegExp(r'(micro)-(?!ondas)', caseSensitive: false), (m) => m[1]!);
+    final microwave = RecipeLanguage.re(r'\bmicro(?: ?ondas)?\b').hasMatch(RecipeLanguage.normalize(semHifen));
     // "1:30 até 2:00" é faixa, não horário: o "até" vira "a" (BUG-L60)
     step = step.replaceAllMapped(
       RecipeLanguage.re(r'(\d{1,2}:[0-5]\d(?:\s*(?:h|horas?|min|minutos?)\b)?)\s+[aA]t[eé]\s+(?=\d{1,2}:[0-5]\d)'),

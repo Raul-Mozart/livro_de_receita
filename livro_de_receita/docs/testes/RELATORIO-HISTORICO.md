@@ -1,5 +1,10 @@
 # Histórico de testes (rodadas antigas)
 
+## 2026-12-14 · Testador · reteste BUG-L44..L49 (base 415dfbd, não commitado)
+
+**Comandos:** `cd backend; npm test` → **123 passaram, 0 falharam, 0 todo**. `flutter test --reporter failures-only` → **514 passaram, 0 falharam, 4 ignorados**. Cobertura: não medida.
+**Reteste OK:** BUG-L44, L45, L46, L47, L48, L49 (testes antes `todo` agora normais e passando; paridade app em `test/assistente_t313_termos_test.dart`). Sondagem manual de `topicRefusal`: "fica bom até quando?" com tomate, "quantos dias posso guardar?" com "2 dias", "dura até quando na geladeira?" e "qual a validade?" recusam; "quantos dias deixo marinando?" (na receita) e "posso reaquecer o forno?" passam. Sem regressão nova.
+
 ## 2026-12-14 · Testador · lote T-238, T-310..T-313 (base 415dfbd, não commitado)
 
 **Escopo:** `lib/pages/cadastro_page.dart` (`_abrirDialogo` com `DialogRoute` + `descartar`, diálogos de passo com Form/`_erroPasso`); `backend/src/foodSafety.js` (`topicRefusal`, INFO_ACTIONS/TIME, RISKY_OTHER, PERMISSION, INTERNAL_MID, lombo de bacalhau); `backend/src/app.js` (recusa antes da cota/provedor). Casos novos: `test/cadastro_t238_bordas_test.dart` (4: duplo toque em Adicionar e em Cancelar durante a animação de saída com o Cadastro empilhado, trim + emoji, passo de 2000 caracteres) e `backend/test/food-safety-t310-t313-bordas.test.js` (13: 7 de comportamento + 6 `todo` = BUG-L44..L49).
