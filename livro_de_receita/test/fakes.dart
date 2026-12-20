@@ -68,6 +68,16 @@ class FakeAuthService implements AuthService {
     if (falhaExclusao != null) throw falhaExclusao!;
     emitir(null);
   }
+
+  // P24: resposta do servidor "a conta não existe mais"
+  bool contaFoiExcluida = false;
+  int verificacoesDaConta = 0;
+
+  @override
+  Future<bool> contaExcluida(String uid) async {
+    verificacoesDaConta++;
+    return contaFoiExcluida;
+  }
 }
 
 // Repositório sobre o Firestore falso, sem gravações pendentes

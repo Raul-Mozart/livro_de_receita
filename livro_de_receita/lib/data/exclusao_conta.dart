@@ -74,24 +74,8 @@ class ExclusaoDeConta {
     }
   }
 
-  // Best-effort: a conta já não existe; arquivo que sobrar não tem mais dono na nuvem
-  Future<void> _apagarFotos(List<String> fotos) async {
-    try {
-      final app = (await _pastaDoApp()).path;
-      // S-05 / SEC-T285-01: o campo imagem vem da nuvem; só apaga na pasta comum
-      // de fotos antigas ou na pasta desta conta, nunca na de outra conta
-      final permitidas = [
-        p.canonicalize(p.join(app, 'receitas_images')),
-        p.canonicalize(p.join(app, 'contas', repositorio.uid)),
-      ];
-      for (final caminho in fotos) {
-        final alvo = p.canonicalize(caminho);
-        if (permitidas.any((base) => p.isWithin(base, alvo))) await _apagar(File(caminho));
-      }
-    } catch (e) {
-      debugPrint('Exclusão de conta: pasta do app indisponível (${e.runtimeType})');
-    }
-  }
+  Future<void> _apagarFotos(List<String> fotos) =>
+      apagarFotosDaConta(fotos, uid: repositorio.uid, pastaDoApp: _pastaDoApp);
 
   Future<void> _apagarDadosLocais(List<String> fotos) async {
     await _apagarFotos(fotos);
@@ -100,12 +84,75 @@ class ExclusaoDeConta {
     await ProgressoPreparoStore.esvaziarFila();
     await ArquivosDaConta.apagarDaConta(repositorio.uid, pastaDoApp: _pastaDoApp);
   }
+}
 
-  Future<void> _apagar(File arquivo) async {
+// Best-effort: a conta já não existe; arquivo que sobrar não tem mais dono na nuvem.
+// S-05 / SEC-T285-01: o campo imagem vem da nuvem; só apaga na pasta comum de fotos
+// antigas ou na pasta desta conta, nunca na de outra conta.
+Future<void> apagarFotosDaConta(
+  List<String> fotos, {
+  required String uid,
+  required Future<Directory> Function() pastaDoApp,
+}) async {
+  try {
+    final app = (await pastaDoApp()).path;
+    final permitidas = [
+      p.canonicalize(p.join(app, 'receitas_images')),
+      p.canonicalize(p.join(app, 'contas', uid)),
+    ];
+    for (final caminho in fotos) {
+      final alvo = p.canonicalize(caminho);
+      if (permitidas.any((base) => p.isWithin(base, alvo))) await _apagarArquivo(File(caminho));
+    }
+  } catch (e) {
+    debugPrint('Exclusão de conta: pasta do app indisponível (${e.runtimeType})');
+  }
+}
+
+Future<void> _apagarArquivo(File arquivo) async {
+  try {
+    if (await arquivo.exists()) await arquivo.delete();
+  } catch (e) {
+    debugPrint('Exclusão de conta: arquivo não apagado (${e.runtimeType})');
+  }
+}
+
+// RN-025 / P24 · Conta excluída em outro aparelho (ou por pedido de e-mail): quando o
+// servidor diz que a conta não existe mais, o app sai dela e apaga o que é dela no
+// aparelho: fotos das receitas, pasta da conta (rascunho, unidades, progresso) e o
+// banco local das receitas (com as alterações não enviadas). Outras contas do
+// aparelho mantêm os seus arquivos (P21).
+class LimpezaDeContaExcluida {
+  LimpezaDeContaExcluida({
+    required this.auth,
+    required this.repositorio,
+    required this.apagarBancoLocal,
+    Future<Directory> Function()? pastaDoApp,
+  }) : _pastaDoApp = pastaDoApp ?? getApplicationDocumentsDirectory;
+
+  final AuthService auth;
+  // Repositório da conta excluída (só para ler o banco local e saber o uid)
+  final ReceitaRepository repositorio;
+  final Future<void> Function() apagarBancoLocal;
+  final Future<Directory> Function() _pastaDoApp;
+
+  Future<void> limpar() async {
+    final uid = repositorio.uid;
+    // Antes de apagar o banco: as fotos citadas pelas receitas desta conta
+    final fotos = await repositorio.fotosNoAparelho();
+    // Sair primeiro: as telas da conta fecham e param de gravar
     try {
-      if (await arquivo.exists()) await arquivo.delete();
+      await auth.signOut();
     } catch (e) {
-      debugPrint('Exclusão de conta: arquivo não apagado (${e.runtimeType})');
+      debugPrint('Conta excluída: falha ao sair (${e.runtimeType})');
+    }
+    await ProgressoPreparoStore.esvaziarFila();
+    await apagarFotosDaConta(fotos, uid: uid, pastaDoApp: _pastaDoApp);
+    await ArquivosDaConta.apagarDaConta(uid, pastaDoApp: _pastaDoApp);
+    try {
+      await apagarBancoLocal();
+    } catch (e) {
+      debugPrint('Conta excluída: banco local não apagado (${e.runtimeType})');
     }
   }
 }

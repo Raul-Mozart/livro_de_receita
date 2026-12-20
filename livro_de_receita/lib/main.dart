@@ -39,15 +39,27 @@ Future<void> _conectarUsuarioFirebase(String uid) async {
   await ArquivosDaConta.adotarArquivosAntigos(uid);
 }
 
+// RN-025 / P24: a conta foi excluída em outro aparelho (ou por pedido de e-mail)
+Future<void> _limparContaExcluidaFirebase(AuthService auth, String uid) {
+  final firestore = FirebaseFirestore.instance;
+  return LimpezaDeContaExcluida(
+    auth: auth,
+    repositorio: ReceitaRepository(firestore: firestore, uid: uid),
+    apagarBancoLocal: () => ReceitaRepository.apagarBancoLocal(firestore),
+  ).limpar();
+}
+
 class MainApp extends StatelessWidget {
   const MainApp({
     super.key,
     required this.auth,
     this.conectarUsuario = _conectarUsuarioFirebase,
+    this.limparContaExcluida = _limparContaExcluidaFirebase,
   });
 
   final AuthService auth;
   final Future<void> Function(String uid) conectarUsuario;
+  final Future<void> Function(AuthService auth, String uid) limparContaExcluida;
 
   @override
   Widget build(BuildContext context) {
@@ -62,6 +74,7 @@ class MainApp extends StatelessWidget {
               auth: auth,
               onSignedIn: conectarUsuario,
               onSignedOut: ReceitaRepository.desconectar,
+              aoContaExcluida: (uid) => limparContaExcluida(auth, uid),
               home: LivroDeReceitas(auth: auth),
             ),
         '/cadastro': (context) => const Cadastro(),

@@ -182,4 +182,16 @@ void main() {
     expect(semNada, isNot(contains('o que quiser')));
     expect(semNada, contains('Edite a receita'));
   });
+
+  // P28 miúdos (DONO 2026-12-20, "ok" à recomendação do analista)
+  test('P28: "micro" sozinho conta como micro-ondas ("leve ao micro por 1:30")', () {
+    final r = pergunta('Caneca', const ['farinha'], const ['Leve ao micro por 1:30.'], 'qual o tempo total?');
+    expect(r.responseText, contains('1 minuto e 30 segundos'));
+    expect(r.responseText, isNot(contains('hora')));
+  });
+
+  test('P28: "Micro" com maiúscula também conta; "microfone" e "microverdes" não', () {
+    expect(total(const ['Aqueça no Micro por 0:45.']), contains('45 segundos'));
+    expect(total(const ['Ligue o microfone e deixe descansar por 1:30.']), contains('1 hora e 30 minutos'));
+  });
 }

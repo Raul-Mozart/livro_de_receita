@@ -82,6 +82,9 @@ analista ou pelo designer-ux); T-359: "não haverá troca de token (só o dono t
 | 2026-12-20 | **(T-284, MÉDIO 6)** RN-013: linha importada com quantidade inválida entra inteira como nome, com 0, **e** a importação avisa quantas entraram como "a gosto" | Cumpre a P7 (nunca vira 0 em silêncio) sem perder o texto original | Não importar as linhas e listar as que ficaram de fora |
 | 2026-12-20 | **(T-237, T-239)** RN-028 (nova): toque fora nunca fecha diálogo; voltar fecha diálogo sem alteração; com alteração, pergunta "Descartar o que digitou?" | O "voltar" bloqueado não dava retorno; diálogos fora do cadastro se comportavam diferente | Manter o voltar bloqueado (T-236); deixar os demais diálogos fecharem com toque fora |
 | 2026-12-20 | **(T-322, BAIXO 4)** RN-004: no pós-filtro da IA (plano pago), frase com ponto cru/rosado sobre peixe, fruto do mar ou ovo só sai se nomeia o alimento; "clara" como cor não é ovo. Repetição do aviso em fala de tempo sem carne (T-310) segue aceita | Não retirar frase legítima que não fala do peixe | Retirar qualquer frase com "rosado" em receita de peixe |
+| 2026-12-20 | **(T-280, P24)** RN-025 "outro aparelho": opção (a), implementar antes da publicação na Play | Eliminação dos dados no aparelho (LGPD) já no lançamento | (b) publicar sem e implementar depois |
+| 2026-12-20 | **(P28 miúdos)** RN-003: "micro" sozinho conta como micro-ondas; fala "1 minuto e 30 segundos", "45 segundos"; soma da receita abaixo de 10 min em minutos e segundos (R-07), de 10 min para cima arredondada ao minuto. Palavra do dono: "ok" | Recomendações do analista e do designer-ux | Não contar "micro" sozinho; arredondar sempre ao minuto |
+| 2026-12-20 | **(P24, analista, baixo risco)** Lacuna aceita: Firebase desconecta sozinho antes da conferência → login sem aviso e sem limpar | O SDK não informa o motivo da desconexão; distinguir exigiria guardar estado extra para um caso raro, com a cópia na área privada do app | Limpar a cada desconexão sem motivo (apagaria dados de quem só trocou a senha) |
 | 2026-12-20 | **(T-359)** Sem troca do `ASSISTANT_APP_TOKEN` agora: nenhum APK anterior a `4359c5a` circulou fora do aparelho do dono | Só o dono tem o app | Trocar o token já (sem ganho) |
 
 ## Perguntas abertas (para o dono)
@@ -91,7 +94,7 @@ revisor-seguranca), página web da P1 e P24 (arquiteto-solucoes, juridico).
 
 P28 e P29 (abertas em 2026-12-14) foram respondidas no mesmo dia (tabela acima). Restam, de baixo risco e sem
 bloquear: na P28, contar "micro" sozinho como micro-ondas (recomendação: sim), a redação da fala ("1 minuto e 30
-segundos", "45 segundos") e o arredondamento da soma (minuto mais próximo). Ainda sem resposta em 2026-12-20.
+segundos", "45 segundos") e o arredondamento da soma (minuto mais próximo). Respondidos em 2026-12-20 ("ok").
 
 Em 2026-12-20 o dono fechou T-283, T-284, T-307, T-322, T-357, T-237/T-239 e T-359 (tabela acima). Pendentes de
 baixo risco que não estavam nesse lote (todas com recomendação "manter" em `REGRAS.md`): empate de passos (RN-003,

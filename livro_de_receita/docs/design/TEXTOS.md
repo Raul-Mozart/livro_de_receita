@@ -86,6 +86,11 @@
 | Muitas tentativas | Muitas tentativas. Aguarde alguns minutos e tente de novo. |
 | Falha no meio | Não foi possível concluir a exclusão. Tente de novo. |
 | Sucesso (no login) | Sua conta foi excluída. |
+| Excluída fora deste aparelho (no login, P24) | Esta conta foi excluída. As receitas guardadas neste celular também foram apagadas. |
+- P24: texto próprio, não reaproveitar o de sucesso. Quem vê não excluiu aqui: "Sua conta foi excluída." soa como erro do
+  app e não explica por que as receitas sumiram. Não citar "em outro aparelho" (a exclusão pode ter vindo de pedido por
+  e-mail ao suporte). Os dois avisos são lidos pelo TalkBack ao abrir o login (anúncio feito pela `LoginPage` quando
+  há aviso, não por quem o define), pois o cartão nasce junto com a tela e não é anunciado sozinho.
 - Não usar "Tem certeza?" nem exclamação; o botão repete o verbo do título ("Excluir conta"), nunca "OK"/"Sim".
 
 ## Política de Privacidade (J-04 · ADR-004 · especificado em 2026-12-20)

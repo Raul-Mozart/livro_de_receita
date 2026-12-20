@@ -12,7 +12,8 @@ Status: ativa, salvo indicação. "Implementação" indica se o código já cump
 > via backend) passa a ser recurso de um **plano pago que ainda não existe** (RN-027). Onde uma regra diz "com IA",
 > leia "no plano pago (futuro)"; o comportamento "sem IA" é o de todo usuário no lançamento.
 > **2026-12-20 (DONO):** recomendações adotadas em T-283, T-284, T-307, T-322, T-357 e T-237/T-239 (RN-028, nova).
-> Seguem pendentes: P28 miúdos ("micro" sozinho, redação da fala, arredondamento) e os itens não listados nesse lote.
+> Também em 2026-12-20: P28 miúdos confirmados ("ok") e P24 implementada antes da Play (T-280, opção a).
+> Seguem pendentes os itens não listados nesses lotes.
 
 ## Assistente de voz
 
@@ -78,15 +79,17 @@ Casos de borda:
   - **"N:NN" sem unidade e micro-ondas** (DONO, P28, 2026-12-14, opção b): "1:30" escrito sem unidade é **horas e
     minutos**, salvo quando o **próprio passo** cita micro-ondas: aí é **minutos e segundos**.
     Passo "cita micro-ondas" = o texto do passo, sem diferenciar maiúsculas e acentos, tem "micro-ondas",
-    "microondas" ou "micro ondas"; ou a palavra "micro" sozinha ("leve ao micro por 1:30"; PENDENTE DE CONFIRMAÇÃO,
-    recomendação do analista: incluir, é o jeito comum de escrever). Não contam: "micro" dentro de outra palavra
+    "microondas" ou "micro ondas"; ou a palavra "micro" sozinha ("leve ao micro por 1:30"; DONO, 2026-12-20). Não contam: "micro" dentro de outra palavra
     ("microverdes"), micro-ondas citado só em **outro** passo ou só no título.
     Unidade escrita depois do número manda, com ou sem micro-ondas: "1:30 h"/"1:30h" = 1 hora e 30 minutos;
     "1:30 min" = 1 minuto e 30 segundos.
-    Fala (PENDENTE DE CONFIRMAÇÃO na redação, designer-ux): singular e zeros omitidos: "1:30" → "1 minuto e 30
+    Fala (DONO, 2026-12-20): singular e zeros omitidos: "1:30" → "1 minuto e 30
     segundos"; "0:45" → "45 segundos"; "2:00" → "2 minutos"; "10:00" → "10 minutos".
-    Soma da receita inteira (proposta do analista, PENDENTE DE CONFIRMAÇÃO): somam-se os segundos; o total é dito em
-    minutos, arredondado ao minuto mais próximo (30 segundos para cima); abaixo de 1 minuto, em segundos.
+    Soma da receita inteira (DONO, 2026-12-20): somam-se os segundos. Total **abaixo de 10 minutos**: dito em
+    minutos e segundos, sem arredondar (designer-ux, R-07; abaixo de 1 minuto, só segundos). Total **de 10 minutos
+    para cima**: arredondado ao minuto mais próximo (30 segundos para cima), em horas e minutos a partir de 60.
+    Ex.: passos "micro-ondas por 1:30" e "micro-ondas por 2:00" → "3 minutos e 30 segundos". Passos "micro por
+    0:45" só → "45 segundos". Passos "micro-ondas por 9:30" e "por 0:40" (micro-ondas) → 10 min 10 s → "10 minutos".
     Ex.: passos 1 "Aqueça o leite no micro-ondas por 1:30." e 2 "Asse por 40 minutos." → passo 1 = 1 minuto e 30
     segundos; total ≈ 42 minutos (41,5 arredondado). Passo "Deixe crescer por 1:30." (sem micro-ondas) = 1 hora e 30
     minutos. Passo 1 "Derreta o chocolate no micro-ondas." e passo 2 "Deixe gelar por 1:30." → passo 2 = 1 hora e 30
@@ -493,11 +496,20 @@ Casos de borda:
 - **outro aparelho** em que a conta estava aberta (DONO, P24, 2026-12-13): quando o app perceber que a conta não
   existe mais (ao abrir ou ao renovar o login, com internet), sai da conta, apaga a cópia local das receitas e os
   dados do app daquela conta (fotos tiradas no app, rascunho, unidades, progresso; RN-017, RN-013, RN-023) e volta ao
-  login com "Sua conta foi excluída.". Sem internet, o app não tem como saber: a cópia fica até a próxima conexão.
+  login com "Esta conta foi excluída. As receitas guardadas neste celular também foram apagadas." (texto próprio,
+  designer-ux 2026-12-20, `docs/design/TEXTOS.md`; anunciado ao TalkBack; durante a limpeza a tela mostra o
+  carregando, sem login novo, SEC-P24-01). Sem internet, o app não tem como saber: a cópia fica até a próxima conexão.
   Rascunho, unidades e progresso de outras contas no mesmo aparelho não são tocados (P21). Alterações não enviadas
   daquele aparelho são descartadas. Ex.: conta aberta no celular e no tablet; excluída no celular; o tablet, offline há 3 dias, abre e
   mostra as receitas; ao conectar, sai e apaga. Texto final com designer-ux; Política de Privacidade com o juridico.
-  Implementação: pendente;
+  "Perceber" = o servidor responder que a conta não existe (user-not-found) ao conferir a conta, ao entrar no app e ao
+  voltar a ele; sem internet, tempo esgotado ou outro erro → nada muda. O banco local do Firestore é um só no
+  aparelho: apagá-lo descarta também alterações ainda não enviadas de **outras** contas do aparelho (as receitas
+  delas voltam da nuvem no próximo login). Lacuna aceita (BAIXO, analista, 2026-12-20): se o próprio Firebase
+  desconectar a conta antes da conferência, o app vai ao login sem o aviso e sem limpar, pois não há como distinguir
+  conta excluída de sessão encerrada por troca de senha; a cópia fica na área privada do app até a desinstalação.
+  Implementação: feita em 2026-12-20 (T-280; `auth_service.dart` `contaExcluida`, `exclusao_conta.dart`
+  `LimpezaDeContaExcluida`, `auth_gate.dart`, `main.dart`);
 - **página web** (DONO, 2026-12-13): **não haverá página web que exclui a conta** (substitui a opção A do ADR-001).
   A Google Play continua exigindo um **link na web** para pedir a exclusão (formulário "Segurança dos dados"); e-mail
   de atendimento é forma aceita. **Link web** (DONO, 2026-12-20, T-307, proposta do analista: "Pode fazer"): o link
@@ -542,7 +554,8 @@ Implementação (conferência de 2026-12-13, commit 1e63086; `lib/data/exclusao_
   Lacuna aceita (BAIXO): fotos gravadas antes do T-285 em `receitas_images/` só saem se citadas por uma receita da
   conta; a pasta comum não é apagada inteira porque pode ter fotos de outra conta do mesmo aparelho (P21).
   Foto órfã continua ocupando espaço enquanto a conta existe (sem efeito na LGPD: é da própria conta).
-- Fora do escopo do commit (pendentes): "outro aparelho" (P24) e o link web (sem código no app: seção da Política
+- "Outro aparelho" (P24): implementado em 2026-12-20 (T-280), ver o caso de borda acima.
+- Fora do escopo do commit (pendentes): o link web (sem código no app: seção da Política
   já redigida; faltam o e-mail, T-282, o aceite do ADR-004 e a publicação da página).
 
 ## Receitas: cadastro e edição

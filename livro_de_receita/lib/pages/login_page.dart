@@ -161,7 +161,15 @@ class _LoginPageState extends State<LoginPage> {
                                 color: cores.surfaceContainerHighest, // R-12: neutro, não parece erro
                                 child: Padding(
                                   padding: const EdgeInsets.all(12),
-                                  child: Text(aviso, style: TextStyle(color: cores.onSurface)),
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      // O texto já diz tudo: o ícone é só sinal visual
+                                      ExcludeSemantics(child: Icon(Icons.info_outline, size: 20, color: cores.onSurfaceVariant)),
+                                      const SizedBox(width: 8),
+                                      Expanded(child: Text(aviso, style: TextStyle(color: cores.onSurface))),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),

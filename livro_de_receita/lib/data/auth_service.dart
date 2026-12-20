@@ -98,6 +98,12 @@ abstract class AuthService {
 
   // Exclui a conta conectada; só depois de apagar as receitas (RN-025)
   Future<void> deleteAccount();
+
+  // RN-025 / P24: true só quando o servidor responde que a conta conectada não existe
+  // mais (excluída em outro aparelho ou por pedido de e-mail). Sem internet, tempo
+  // esgotado ou qualquer outra falha: false (o app não tem como saber; nada é apagado).
+  // SEC-P24-03: false se a conta conectada não for a do uid informado.
+  Future<bool> contaExcluida(String uid);
 }
 
 class FirebaseAuthService implements AuthService {
@@ -150,6 +156,24 @@ class FirebaseAuthService implements AuthService {
       falha: (code) => code == 'network-request-failed' ? falhaSemInternet : falhaExclusao,
       falhaTimeout: falhaExclusao,
     );
+  }
+
+  @override
+  Future<bool> contaExcluida(String uid) async {
+    final user = _auth.currentUser;
+    if (user == null || user.uid != uid) return false;
+    try {
+      await user.reload().timeout(timeout);
+      return false;
+    } on FirebaseAuthException catch (e) {
+      debugPrint('Firebase Auth: verificação da conta (${e.code})');
+      return e.code == 'user-not-found';
+    } on TimeoutException {
+      return false;
+    } catch (e) {
+      debugPrint('Firebase Auth: verificação da conta (${e.runtimeType})');
+      return false;
+    }
   }
 
   Future<void> _run(

@@ -228,6 +228,28 @@ class ReceitaRepository {
     return fotos;
   }
 
+  // RN-025 / P24: fotos locais das receitas desta conta que estão no banco do aparelho
+  // (conta já excluída: o servidor não responde mais por ela). Falha → lista vazia.
+  Future<List<String>> fotosNoAparelho() async {
+    try {
+      final snap = await _receitas.get(const GetOptions(source: Source.cache));
+      return [
+        for (final doc in snap.docs)
+          if (doc.data()['imagem'] case final String imagem when isFotoLocal(imagem)) imagem,
+      ];
+    } catch (e) {
+      return const [];
+    }
+  }
+
+  // RN-025 / P24: apaga o banco local do Firestore (cópia das receitas e gravações não
+  // enviadas). O banco é um só no aparelho: receitas de outra conta voltam da nuvem no
+  // próximo login. O plugin recria a instância depois do terminate.
+  static Future<void> apagarBancoLocal(FirebaseFirestore firestore) async {
+    await firestore.terminate();
+    await firestore.clearPersistence();
+  }
+
   // Espera o envio do que está pendente; false se não terminou no prazo (ex.: sem internet)
   Future<bool> waitForPendingWrites({Duration timeout = const Duration(seconds: 5)}) async {
     try {

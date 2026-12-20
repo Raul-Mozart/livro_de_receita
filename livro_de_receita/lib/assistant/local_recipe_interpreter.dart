@@ -2127,7 +2127,7 @@ class LocalRecipeInterpreter {
   bool _processes(int step) {
     final text = RecipeLanguage.normalize(ctx.instructions[step]);
     return RecipeLanguage.re(
-          r'\b(cozinh\w*|cozid\w*|ferv\w*|micro ?ondas|ass[aeo]\w*|frit\w*|frig\w*|grelh\w*|dour\w*|sel[ea]r?|refog\w*|forno|panela|fogo|chapa|brasa|churrasqueira|airfryer|air fryer)\b',
+          r'\b(cozinh\w*|cozid\w*|ferv\w*|micro(?: ?ondas)?|ass[aeo]\w*|frit\w*|frig\w*|grelh\w*|dour\w*|sel[ea]r?|refog\w*|forno|panela|fogo|chapa|brasa|churrasqueira|airfryer|air fryer)\b',
         ).hasMatch(text) ||
         _timeConcepts.any((c) => RecipeLanguage.re('\\b(?:$c)').hasMatch(text));
   }
@@ -3074,7 +3074,7 @@ class LocalRecipeInterpreter {
   // (P28, dono 2026-12-14); o normalize trocaria ":" por espaço (BUG-M4-12).
   // spoken: horas por extenso para a fala; senão "1h30" para o cálculo.
   static String _clockTimes(String step, {bool spoken = false}) {
-    final microwave = RecipeLanguage.re(r'\bmicro ?ondas\b').hasMatch(RecipeLanguage.normalize(step));
+    final microwave = RecipeLanguage.re(r'\bmicro(?: ?ondas)?\b').hasMatch(RecipeLanguage.normalize(step));
     // "1:30 até 2:00" é faixa, não horário: o "até" vira "a" (BUG-L60)
     step = step.replaceAllMapped(
       RecipeLanguage.re(r'(\d{1,2}:[0-5]\d(?:\s*(?:h|horas?|min|minutos?)\b)?)\s+[aA]t[eé]\s+(?=\d{1,2}:[0-5]\d)'),
@@ -3117,7 +3117,7 @@ class LocalRecipeInterpreter {
     ).hasMatch(text);
     if (!meat) return '';
     final cooks = RecipeLanguage.re(
-      r'\b(cozinh\w*|cozid\w*|ferv\w*|micro ?ondas|ass[aeo]\w*|frit\w*|frig\w*|grelh\w*|dour\w*|sel[ea]r?|refog\w*|forno|panela|fogo|chapa|brasa|churrasqueira|airfryer|air fryer)\b',
+      r'\b(cozinh\w*|cozid\w*|ferv\w*|micro(?: ?ondas)?|ass[aeo]\w*|frit\w*|frig\w*|grelh\w*|dour\w*|sel[ea]r?|refog\w*|forno|panela|fogo|chapa|brasa|churrasqueira|airfryer|air fryer)\b',
     ).hasMatch(text);
     return cooks ? _cookingNoteText : '';
   }
