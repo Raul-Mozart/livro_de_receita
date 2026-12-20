@@ -86,6 +86,8 @@ analista ou pelo designer-ux); T-359: "não haverá troca de token (só o dono t
 | 2026-12-20 | **(P28 miúdos)** RN-003: "micro" sozinho conta como micro-ondas; fala "1 minuto e 30 segundos", "45 segundos"; soma da receita abaixo de 10 min em minutos e segundos (R-07), de 10 min para cima arredondada ao minuto. Palavra do dono: "ok" | Recomendações do analista e do designer-ux | Não contar "micro" sozinho; arredondar sempre ao minuto |
 | 2026-12-20 | **(P24, analista, baixo risco)** Lacuna aceita: Firebase desconecta sozinho antes da conferência → login sem aviso e sem limpar | O SDK não informa o motivo da desconexão; distinguir exigiria guardar estado extra para um caso raro, com a cópia na área privada do app | Limpar a cada desconexão sem motivo (apagaria dados de quem só trocou a senha) |
 | 2026-12-20 | **(T-367 / BUG-L65)** RN-005: separando ingredientes, "lê o próximo ingrediente" (e "lê o próximo, por favor", "lê o próximo ingrediente, por favor") só lê, sem mover o indicador; no modo passos, "lê o próximo ingrediente" não vira "próximo passo" | Verbo de leitura = pedido de ouvir (P26); coerente com "lê o próximo" (T-283) | Seguir a P25 e mover o indicador (comportamento anterior) |
+| 2026-12-20 | **(T-387)** RN-005: opção A confirmada: "ingrediente(s) do passo anterior" lista os ingredientes do passo antes do atual, sem mover ("O passo N usa X e Y."; sem ingrediente: "O passo N não usa ingrediente da lista. Ele diz: ..."; no 1º passo, fala da P17). Vale também para o passo N ("quais os ingredientes do passo 3?", "repete os ingredientes do passo 3", "o que vai no passo 3?"); "vai para o passo 3" continua movendo | Pergunta sobre ingrediente de um passo é informação (RN-005) | (B) ler o ingrediente anterior da lista (T-378); (C) voltar ao passo anterior e lê-lo |
+| 2026-12-20 | **(T-388)** Backup automático do Android desligado (`allowBackup="false"` + regras de extração do Android 12+ excluindo nuvem e transferência entre aparelhos). Trocar de celular ou reinstalar não traz fotos, rascunho, unidades nem progresso; as receitas voltam pela nuvem ao entrar na conta | Dado de conta excluída não pode voltar por backup (RN-025, LGPD) e a Política fica exata ("só no seu celular") | Manter o backup ligado e explicar na Política (juridico, PARECERES 2026-12-20 (c)); backup só do rascunho/unidades |
 | 2026-12-20 | **(T-359)** Sem troca do `ASSISTANT_APP_TOKEN` agora: nenhum APK anterior a `4359c5a` circulou fora do aparelho do dono | Só o dono tem o app | Trocar o token já (sem ganho) |
 
 ## Perguntas abertas (para o dono)
@@ -102,6 +104,12 @@ baixo risco que não estavam nesse lote (todas com recomendação "manter" em `R
 T-225); "o que faço em seguida?" = "depois?" (RN-005); "o que faço agora?" separando ingredientes e com a receita só
 aberta (RN-005, P18: manter o 1º, corrigir o 2º); "meia xícara" e arredondamento da fala em 2 casas (RN-013);
 "2 ovos" sem " de " e categoria sem acento na importação (RN-016); PP-08 (RN-027).
+
+Aberta em 2026-12-20 (achado do teste T-371 no emulador): **Q-P24-01**, sessão com refresh token inválido chega como
+`unknown`, a P24 não dispara e o app abre a home vazia sem aviso. Opções (a) manter, (b) ir ao login com "Sua sessão
+expirou." sem limpar nada, só para o código de token inválido, (c) tratar como exclusão (descartada). Recomendação do
+analista: (b). Detalhe em `REGRAS.md`, RN-025 (P24). Também seguem PENDENTES da T-387: "mostra/abre os ingredientes do
+passo N" (recomendação: lista sem mover) e "ingredientes do próximo passo" (recomendação: passo atual + 1).
 
 ### Plano pago com IA (módulo futuro; abertas em 2026-12-14, T-333)
 Exige descoberta própria antes de qualquer código (analista → arquiteto-solucoes → juridico). Não bloqueiam o

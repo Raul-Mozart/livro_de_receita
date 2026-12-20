@@ -537,7 +537,7 @@ class LocalRecipeInterpreter {
       }
       // "desmarca o 4", "repete o dois", "lê o 3"
       final withArticle = RecipeLanguage.re(
-        '\\b(?:desmarca\\w*|desmarque|marca|marque|repete|repita|le|leia|fala|terminei|conclui|vai|volta|pula)\\s+(?:o|a)\\s+(\\d+|$_numberAlternatives)\\b(?!\\s+(?:minutos?|graus?|horas?|xicaras?|colheres?|gramas?|ovos?|unidades?))',
+        '\\b(?:desmarca\\w*|desmarque|marca|marque|repete|repita|le|leia|fala|terminei|conclui|vai|volta|pula)\\s+(?:o|a)\\s+(\\d+|$_numberAlternatives)\\b(?!\\s+(?:minutos?|graus?|horas?|xicaras?|colheres?|gramas?|ovos?|unidades?|ingredientes?|itens?|item))',
       ).firstMatch(t);
       if (withArticle != null) {
         final n = RecipeLanguage.parseNumberToken(withArticle.group(1)!);
@@ -546,7 +546,7 @@ class LocalRecipeInterpreter {
       // "tira o check do 4", "o 3 eu não terminei, desmarca"
       if (u.has(r'desmarca\w*|desmarque|tira|tire|check|marcacao|marca|marque|nao terminei|nao acabei|nao fiz')) {
         final ofNumber = RecipeLanguage.re(
-          '\\b(?:do|da|no|na|o|a)\\s+(\\d+|$_numberAlternatives)\\b(?!\\s+(?:minutos?|graus?|horas?|xicaras?|colheres?|gramas?|unidades?|ovos?))',
+          '\\b(?:do|da|no|na|o|a)\\s+(\\d+|$_numberAlternatives)\\b(?!\\s+(?:minutos?|graus?|horas?|xicaras?|colheres?|gramas?|unidades?|ovos?|ingredientes?|itens?|item))',
         ).firstMatch(t);
         if (ofNumber != null) {
           final n = RecipeLanguage.parseNumberToken(ofNumber.group(1)!);
@@ -647,17 +647,53 @@ class LocalRecipeInterpreter {
       // T-367 / BUG-L65 (DONO 2026-12-20): "lê o próximo ingrediente" e "lê o próximo, por favor" só leem
       u.has(r'^(me )?(le|leia|ler|fala|fale|falar)( (para|pra) mim)?( de novo)? (o|a) (passo |etapa |ingrediente )?(proximo|proxima|seguinte|anterior)( passo| etapa| ingrediente)?( (para|pra) mim)?( por favor)?$');
 
-  // T-387 / BUG-L72 (RN-005, recomendação do analista 2026-12-20, PENDENTE DE CONFIRMAÇÃO):
+  // T-387 / BUG-L72 (RN-005, DONO 2026-12-20, opção A confirmada):
   // "repete/qual o ingrediente do passo anterior": o "anterior" é do passo (BUG-L76: "de antes", "passado")
   bool _asksPreviousStepIngredients(_Utterance u) =>
       u.has(r'\bingredientes?\b') && u.has(r'\b(passo|etapa) (anterior|de antes|passado)\b');
 
-  // Lista os ingredientes do passo anterior sem mover nada. Antes do _stepReferenceIntent,
+  // T-387 passo N (RN-005, DONO 2026-12-20, opção A): "quais os ingredientes do passo 3?",
+  // "o que vai no passo 3?", "o que o passo 3 usa?" listam sem mover
+  static final RegExp _whatGoesInStep = RecipeLanguage.re(
+    r'\bo que (e que )?(eu )?(vai|vao|entra|entram|usa|uso|usam|leva|levam|precisa|preciso)( de)? (no|na|pro|pra|para o|para a) ((o|a) )?(passo|etapa|ultimo|ultima|primeiro|primeira|[a-z]+ (passo|etapa))\b',
+  );
+  static final RegExp _whatStepUses = RecipeLanguage.re(
+    r'\bo que (e que )?(o|a) (passo|etapa) \S+ (usa|leva|precisa)\b|\bo que (o|a) \S+ (passo|etapa) (usa|leva|precisa)\b',
+  );
+
+  bool _asksStepIngredients(_Utterance u) {
+    if (_asksPreviousStepIngredients(u)) return true;
+    // MÉDIO 1 (conferência 2026-12-20): com "ingrediente", só referência com "passo"/"etapa" ("do começo" não é passo)
+    if (u.has(r'\bingredientes?\b')) return u.has(r'\b(passos?|etapas?)\b') && _findStepReference(u) != null;
+    return (_whatGoesInStep.hasMatch(u.text) || _whatStepUses.hasMatch(u.text)) && _findStepReference(u) != null;
+  }
+
+  // Lista os ingredientes do passo citado (anterior ou N) sem mover nada. Antes do _stepReferenceIntent,
   // senão "qual o ingrediente do passo anterior?" voltava o passo (BUG-L75)
   RecipeAssistantIntent? _previousStepIngredientsIntent(_Utterance u) {
-    if (_stepCount == 0 || !_asksPreviousStepIngredients(u) || _wantsExplanation(u)) return null;
-    if (_currentStep == 0) return _noOtherStep('Você está no primeiro passo, não tem passo antes dele.');
-    final step = _currentStep - 1;
+    if (_stepCount == 0 || !_asksStepIngredients(u) || _wantsExplanation(u)) return null;
+    // Quem pede para ir ao passo vai (go_to_step); marcar/desmarcar, tempo e temperatura seguem como antes
+    if (u.has(r'(vai|vamos|va|ir|volta|voltar|volte|pula|pular|pule|avanca|avancar|avance|segue|seguir|siga|leva|levar) (para|pra|pro|ao)\b|\b(mostra|mostre|abre|abra)\b')) return null;
+    if (_wantsUncheckStep(u) || u.has(r'\b(marca|marque|desmarca\w*|check|peguei|separei|terminei)\b')) return null;
+    if (u.has(r'quanto tempo|quantos minutos?|quantas horas?|demora|temperatura|graus?|qual (o )?fogo|que fogo')) return null;
+    if (_mentions(u.words).isNotEmpty && _isQuantityQuestion(u)) return null;
+    final int step;
+    if (_asksPreviousStepIngredients(u)) {
+      if (_currentStep == 0) return _noOtherStep('Você está no primeiro passo, não tem passo antes dele.');
+      step = _currentStep - 1;
+    } else {
+      final ref = _findStepReference(u)!;
+      if (ref.outOfRange) {
+        return _result(
+          'general',
+          'Essa receita tem só $_stepCount ${_stepCount == 1 ? 'passo' : 'passos'}. '
+              'Quer que eu leia o passo atual?',
+          pending: 'current_step',
+          confidence: high,
+        );
+      }
+      step = ref.index;
+    }
     final used = _ingredientsOfStep(step);
     if (used.isEmpty) {
       return _result('ingredient_info', 'O passo ${step + 1} não usa ingrediente da lista. Ele diz: ${_stepText(step)}.', confidence: high);

@@ -4,6 +4,55 @@ Não sou advogado; estes pareceres orientam a conformidade e não substituem um 
 
 ---
 
+## 2026-12-20 · T-388: backup do Android desligado, o que muda na Política
+
+**Pergunta.** Com o backup do Android desligado (decisão do dono, T-388), o que muda para a Política de Privacidade
+e para o J-29? Ela pode seguir sem edição agora?
+
+**Evidência.** `android/app/src/main/AndroidManifest.xml` l. 10-12 (`allowBackup="false"`, `fullBackupContent` e
+`dataExtractionRules`); `res/xml/backup_rules.xml` (Android 11 e anteriores) e `res/xml/data_extraction_rules.xml`
+(Android 12+: `cloud-backup` e `device-transfer` excluem os domínios root, file, database, sharedpref e external);
+`docs/negocio/REGRAS.md`, bloco "Sem backup do Android" e RN-018/RN-025. Política (rascunho de 2026-12-20): item 2
+("Só no seu celular (não enviamos para a nuvem)") e "Desinstalar o app apaga os dados que ficam só no celular".
+Fonte do Auto Backup: a consulta de 2026-11-02 (`Controle de Financas/docs/juridico/ALLOW-BACKUP.md`), com menos de
+90 dias; não repeti a pesquisa.
+
+**Resposta curta.**
+- Foi escolhida a opção "Desligar" do texto (c) do parecer T-391. A lacuna de transparência do J-29 acaba. As frases
+  "não enviamos para a nuvem" e "desinstalar apaga" do rascunho **passam a ser exatas**, e a cópia no Google Drive não
+  traz mais de volta os dados de uma conta excluída (art. 16 e art. 6º, III e VI, da LGPD). J-29 passa a ✅ e deixa
+  de ser condição para publicar a Política.
+- **O que fica de efeito para a pessoa:** quem troca de celular, reinstala o app ou apaga os dados dele perde as
+  fotos, o rascunho, as unidades salvas e o progresso. As receitas voltam pela nuvem no login. A lei não obriga o app
+  a guardar esses dados. Avisar a perda é boa prática de informação clara (CDC art. 6º, III; LGPD art. 9º, II). A
+  Política atual já diz "Só no seu celular", então a frase abaixo é **recomendada, não obrigatória** e não bloqueia.
+- **Pendência do dono (não aplicada; o dono decidiu não editar nem publicar a Política agora).** No item 2, logo
+  depois de "Só no seu celular (não enviamos para a nuvem): ... e o progresso do preparo.", acrescentar:
+  > O app não usa o backup automático do Android: as fotos, o rascunho, as unidades salvas e o progresso não vão
+  > para o seu Google Drive e se perdem se você desinstalar o app, apagar os dados dele ou trocar de celular. As
+  > receitas voltam da nuvem quando você entra na conta, com a imagem padrão da categoria no lugar da foto.
+  Nada mais muda na Política por causa do T-388. Os textos (a) e (b) do parecer T-391 (J-26) continuam pendentes.
+- **Formulário de Segurança dos dados:** nada muda. Fotos, rascunho, unidades e progresso continuam "não coletados"
+  (ficam só no aparelho).
+- **INCERTO: verificar (técnico, revisor-seguranca):** (1) se o manifest final do AAB mantém os três atributos depois
+  da fusão com os plugins; (2) se ferramentas de transferência de fabricantes (por exemplo, a cópia por cabo de
+  celular para celular) respeitam o `device-transfer`. Se alguma não respeitar, a frase acima continua correta para o
+  backup do Google. Só seria preciso ressalvar a transferência por cabo.
+
+### O que fazer agora
+1. Nada na Política nem no código (decisão do dono). DADOS-PESSOAIS (D5, D6, D7) e CHECKLIST (J-29) atualizados.
+
+### O que fazer antes de lançar
+1. Dono: ao publicar a Política (J-04), incluir a frase acima junto com os textos (a) e (b) do parecer T-391.
+2. revisor-seguranca: conferir o manifest final do AAB e testar se nada vai para o backup (itens INCERTO acima).
+
+### O que monitorar
+Se as fotos forem para a nuvem (T-041), reescrever a frase e a D6. Também monitorar mudanças no Auto Backup e na
+transferência entre aparelhos do Android, e o pedido de alguém que perdeu fotos ao trocar de celular (sinal de que
+o aviso precisa aparecer também no app).
+
+---
+
 ## 2026-12-20 · T-391: cópia local de conta excluída que fica no aparelho (T-372, T-373) e backup do Android (T-388)
 
 **Pergunta.** A Política atual cobre a retenção da cópia local da conta excluída quando (1) a resposta "conta A

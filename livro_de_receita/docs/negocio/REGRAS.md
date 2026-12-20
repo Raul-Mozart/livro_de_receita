@@ -389,7 +389,7 @@ T-283). Ex.: lista farinha, ovos, leite; indicador no leite: "repete o ingredien
 é 3 ovos." e o indicador fica no leite; cozinhando no passo 4, a mesma fala → lê os ovos e continua no passo 4.
 Indicador na farinha → "Você está no primeiro ingrediente, não tem ingrediente antes dele.".
 **"Ingrediente(s) do passo anterior" fala do passo** (T-387 / BUG-L72, 2026-12-20; recomendação do analista,
-**PENDENTE DE CONFIRMAÇÃO do dono**). Quando a fala tem "passo/etapa" junto de "anterior" ("do passo anterior", "no
+**CONFIRMADA PELO DONO em 2026-12-20**, opção A). Quando a fala tem "passo/etapa" junto de "anterior" ("do passo anterior", "no
 passo anterior", "da etapa anterior"), o "anterior" é do **passo**, mesmo com a palavra "ingrediente": a fala não cai na
 T-378. O assistente lista os ingredientes usados no passo antes do passo atual (passo atual - 1), **sem mover** passo,
 indicador nem modo (`ingredient_info`, sem `step` nem `ingredientIndex`). Singular ou plural, a resposta lista todos.
@@ -401,10 +401,42 @@ Ex.: passos 1 "peneire a farinha", 2 "bata os ovos com o leite", 3 "junte o aç�
 do passo anterior", "os ingredientes do passo anterior" e "que ingrediente vai no passo anterior?" → "O passo 2 usa 3
 ovos e 1 xícara de leite."; o passo continua o 3. No passo 1 → "Você está no primeiro passo, não tem passo antes dele.".
 "Repete o ingrediente anterior" (sem "passo") segue a T-378; "repete o anterior" (sem "ingrediente") segue a P26.
-Fora do escopo desta recomendação: "ingredientes do passo N" com número (pode reaproveitar a mesma resposta; decidir).
-Implementação: não feita. Reaproveitar a lista "Para isso, use ..." de `_explainStep` (`local_recipe_interpreter.dart`,
-laço com `_stepsUsingIngredient(i).contains(step)`), extraída para um método próprio; teste em skip
-`test/testador_lote_2026_12_20_baixos_test.dart` (BUG-L72).
+Implementação: feita em `d54110b` (`_previousStepIngredientsIntent`, `_ingredientsOfStep`).
+**"Ingredientes do passo N" lista sem mover** (DONO, 2026-12-20, T-387: "vale para passo N"; formas e bordas
+definidas pelo analista no mesmo dia). Mesma resposta do "passo anterior", para o passo citado, em qualquer modo, **sem
+mover** passo, indicador nem modo (`ingredient_info`, sem `step` nem `ingredientIndex`).
+Formas que entram (N = número, por extenso, ordinal, "último" ou "primeiro", como já lidos em `_findStepReference`):
+(a) a palavra "ingrediente(s)" + passo N: "quais os ingredientes do passo 3?", "qual ingrediente vai no passo 3?",
+"repete/lê/fala os ingredientes do passo 3", "ingredientes do terceiro passo", "do passo três", "do último passo";
+(b) sem a palavra "ingrediente", "o que vai/entra/usa/leva/uso/eu uso/precisa no passo N?" e "o que o passo N
+usa/leva?". **Não entram** (seguem como hoje): "o que faço/faz/é para fazer no passo N" e "explica o passo N" (leem o
+passo, P26); "quanto de açúcar vai no passo 3" (pergunta de ingrediente nomeado); tempo/temperatura do passo N.
+Fala: "O passo <N> usa <ingredientes, RN-013, unidos por "e">."; passo sem ingrediente reconhecido → "O passo <N> não
+usa ingrediente da lista. Ele diz: <texto do passo>." N sempre em algarismo na fala ("terceiro passo" → "O passo 3 usa ...").
+Bordas:
+- N fora do intervalo (ex.: "ingredientes do passo 9" numa receita de 4; "passo zero") → fala já usada no
+  `_stepReferenceIntent`: "Essa receita tem só 4 passos. Quer que eu leia o passo atual?" (1 passo: "tem só 1 passo.");
+  sem mover;
+- N = passo atual → a mesma fala ("O passo 3 usa ..."), sem texto especial;
+- receita sem passos → "Essa receita ainda não tem passos de preparo cadastrados.";
+- ordem de mover vence: com "vai/vamos/ir/volta/pula/avança/segue/leva (para/pro/ao) passo N" ("vai para o passo 3 e
+  lê os ingredientes") → vai ao passo 3 (`go_to_step`), como hoje. "Mostra/abre os ingredientes do passo 3": lista sem
+  mover (recomendação do analista, PENDENTE DE CONFIRMAÇÃO; o "mostra" sem "ingrediente" continua movendo);
+- "ingredientes do próximo passo" → passo atual + 1; no último passo, "Este é o último passo, não há próximo."
+  (espelho da P17; recomendação do analista, PENDENTE DE CONFIRMAÇÃO); fora do preparo, "próximo" segue a P16
+  (passo 1 se nenhum concluído);
+- dois passos na mesma fala ("ingredientes dos passos 2 e 3") → responde só o primeiro citado (lacuna aceita BAIXO).
+Ex.: receita de 4 passos, passo 3 "junte o açúcar e a manteiga"; cozinhando no passo 1, "o que vai no passo três?" →
+"O passo 3 usa 1 xícara de açúcar e 100 gramas de manteiga." e continua no 1; "ingredientes do passo 9" → "Essa receita
+tem só 4 passos. Quer que eu leia o passo atual?"; "vai para o passo 3" → vai ao 3.
+Implementação: "passo anterior" feita (`d54110b`); "passo N" **implementada** (2026-12-20, diff sobre `d54110b`:
+`_asksStepIngredients`, `_whatGoesInStep`, `_whatStepUses`, `_previousStepIngredientsIntent` com `_findStepReference`;
+testes "T-387 passo N" em `test/assistente_lote_2026_12_20_test.dart`). Os dois itens PENDENTES acima ("mostra/abre os
+ingredientes do passo N" e "ingredientes do próximo passo") **não** foram implementados: "mostra/abre" seguem movendo
+e "próximo passo" segue o fluxo de hoje até o dono decidir. Conferência 2026-12-20: "lê os ingredientes do começo/do
+início", "começar de novo/recomeçar ... ingredientes" não são "passo N" (não entram na forma (a); devem seguir como
+antes), e "repete/lê o segundo ingrediente" cozinhando é o 2º ingrediente da lista, não o passo 2 (correção pedida
+ao código).
 **Exceção: "qual o próximo?" no preparo** (DONO, P16, 2026-12-13). Durante o preparo (modo passos), "qual o próximo
 (passo)?" e "o que faço depois?" são pedido de avançar: vão ao passo seguinte e o leem (`next_step`). Fora do preparo
 (lista de ingredientes ou receita só aberta), a mesma fala só lê o próximo passo, sem mover nem mudar o modo.
@@ -538,6 +570,8 @@ Casos de borda:
   (rascunho, unidades, progresso); os de outras contas ficam. Arquivos antigos sem conta que ainda estejam na raiz
   também são apagados (ver "Arquivos do aparelho por conta", após a RN-023);
 - imagens prontas do app e endereços da web não são "fotos do usuário" e não são apagados (como na RN-019);
+- **backup do Android** (DONO, 2026-12-20, T-388): desligado, então uma reinstalação ou um celular novo não traz de
+  volta fotos, rascunho, unidades nem progresso de conta excluída (ver "Sem backup do Android", após a RN-023);
 - **outro aparelho** em que a conta estava aberta (DONO, P24, 2026-12-13): quando o app perceber que a conta não
   existe mais (ao abrir ou ao renovar o login, com internet), sai da conta, apaga a cópia local das receitas e os
   dados do app daquela conta (fotos tiradas no app, rascunho, unidades, progresso; RN-017, RN-013, RN-023) e volta ao
@@ -553,6 +587,20 @@ Casos de borda:
   delas voltam da nuvem no próximo login). Lacuna aceita (BAIXO, analista, 2026-12-20): se o próprio Firebase
   desconectar a conta antes da conferência, o app vai ao login sem o aviso e sem limpar, pois não há como distinguir
   conta excluída de sessão encerrada por troca de senha; a cópia fica na área privada do app até a desinstalação.
+  **Questão aberta Q-P24-01 (2026-12-20, achado do teste T-371 no emulador; PENDENTE DE DECISÃO do dono).** A
+  conferência (`lib/widgets/auth_gate.dart`, `_verificarConta`) só age com `user-not-found`. Sessão antiga com refresh
+  token inválido (`INVALID_REFRESH_TOKEN`; o Auth emulator devolve isso também ao renovar o token de conta excluída)
+  chega como código `unknown`: o P24 não dispara e o app abre a **home vazia, sem aviso** (as receitas não carregam).
+  Hoje `unknown` = "outro erro" = nada muda, e **não** deve virar exclusão sem decisão (apagaria dados de quem só teve
+  a sessão vencida). Opções: (a) manter (home vazia; risco de a pessoa achar que perdeu as receitas); (b) tratar
+  sessão inválida como "sessão encerrada": sair para o login com o aviso "Sua sessão expirou. Entre de novo." **sem
+  limpar nada** (se a conta foi excluída, o login seguinte é recusado; a confirmar no código se essa recusa dispara a
+  limpeza da P24 para o uid antigo, senão a cópia fica como na lacuna aceita acima); (c) tratar como exclusão e
+  limpar (descartada: falso positivo apaga dados). **Recomendação do analista: (b)**, só para o código específico de
+  token inválido/expirado (não para `unknown` genérico nem falta de internet, que seguem "nada muda"); exige confirmar
+  no Firebase real qual código chega (o emulador pode diferir) e texto com o designer-ux. Ex.: conta excluída no
+  tablet; celular com sessão antiga abre → (b) vai ao login com "Sua sessão expirou."; ao tentar entrar, o login é
+  recusado (conta não encontrada).
   **Resposta atrasada com outra conta já conectada** (T-372, 2026-12-20; lacuna aceita BAIXO, analista, na mesma
   linha da anterior): se a resposta "conta A excluída" chega quando outra conta B já entrou no aparelho, o app **não**
   limpa nem mostra o aviso. Limpar faria sair da conta B e apagaria o banco local, com alterações de B ainda não
@@ -767,7 +815,8 @@ Fonte: `cadastro_page.dart` (`_salvarRascunho`, `_recuperarRascunho`, `_apagarRa
 **RN-018 · Foto da receita.** Opções: câmera (até 1200 × 1200, qualidade 70), galeria (qualidade 70) ou uma das 13
 imagens prontas do app; a foto pode ser removida. A foto é copiada para a pasta do app e fica **só no aparelho** (não
 vai para a nuvem; T-041). Em outro aparelho, ou se o arquivo sumir, a receita aparece com a imagem de reserva (ícone
-da categoria). Se o sistema fechar o app durante a foto, ela é recuperada na volta ("Foto recuperada com sucesso!").
+da categoria). O backup automático do Android fica desligado (DONO, 2026-12-20, T-388; ver "Arquivos do aparelho
+por conta"): trocar de celular ou reinstalar **não** traz a foto de volta. Se o sistema fechar o app durante a foto, ela é recuperada na volta ("Foto recuperada com sucesso!").
 Fonte: `cadastro_page.dart` (`_tirarFoto`, `_selecionarGaleria`, `_recuperarDeLostData`), `recipe_image_widget.dart`.
 
 **RN-019 · Excluir receita.** Pede confirmação ("Tem certeza que deseja excluir a receita "X"? Esta ação não pode ser
@@ -895,6 +944,18 @@ a ser só de A; conta B entra depois → lista vazia. Risco aceito: aparelho que
 atualização entrega o rascunho/unidades antigos à que entrar primeiro (hoje há 1 conta por aparelho).
 A exclusão da conta (RN-025) apaga a pasta da conta e também arquivos antigos que ainda estejam na raiz (lado seguro
 da LGPD: não se sabe de quem são).
+**Sem backup do Android** (DONO, 2026-12-20, T-388). O app não usa o backup automático do Android nem a transferência
+entre aparelhos: `android:allowBackup="false"` e, para Android 12+, regras de extração que excluem tudo tanto do backup
+na nuvem quanto da transferência de aparelho para aparelho. Nada da pasta do app (fotos tiradas ou escolhidas no app,
+rascunho, unidades salvas, progresso do preparo, banco local do Firestore) vai para o Google Drive. Efeito para a pessoa:
+ao trocar de celular, reinstalar o app ou apagar os dados dele, perde as fotos (T-041), o rascunho (RN-017), as unidades
+salvas (RN-013) e o progresso (RN-023); **as receitas voltam pela nuvem** ao entrar na conta (RN-022), com a imagem de
+reserva no lugar da foto (RN-018). Ex.: 11 receitas, 7 com foto; celular novo, entra na conta → 11 receitas, todas
+com o ícone da categoria; rascunho "Pudim" não aparece. Motivo: dado de conta excluída não volta por backup (RN-025) e
+a Política fica exata ("só no seu celular"). Implementação: **feita** (2026-12-20, diff sobre `d54110b`):
+`android/app/src/main/AndroidManifest.xml` com `allowBackup="false"`, `fullBackupContent="@xml/backup_rules"` (Android
+11 e anteriores) e `dataExtractionRules="@xml/data_extraction_rules"` (Android 12+, exclui tudo em `cloud-backup` e
+`device-transfer`). Conferido pelo analista em 2026-12-20. Falta a frase da Política (juridico, PARECERES 2026-12-20 (c)).
 
 ## Limites de uso do assistente
 

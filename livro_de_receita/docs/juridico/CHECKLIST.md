@@ -1,6 +1,7 @@
 # Checklist jurídico — Livro de Receitas
 
-Atualizado em 2026-12-20 (T-391): P24 implementada (J-26 deixa de ser ❌); novos J-28 (cópia local residual de conta
+Atualizado em 2026-12-20 (T-388): backup do Android desligado; J-29 passa a ✅ e sai dos bloqueios; frase recomendada
+para a Política registrada como pendência do dono (parecer T-388). Antes, no mesmo dia (T-391): P24 implementada (J-26 deixa de ser ❌); novos J-28 (cópia local residual de conta
 excluída) e J-29 (backup do Android), ambos ⚠️ e sem ❌ novo; a Política só pode ser publicada com os textos do parecer
 T-391. Antes, no mesmo dia: **link web de exclusão = seção "Como excluir sua conta" da Política** (T-307, decisão do
 dono; sem página web que exclui). Antes: 2026-12-14 (tarde), versão de lançamento sem IA na nuvem (RN-027, opção (d)
@@ -14,8 +15,8 @@ na Google Play.
 **Veredito desta rodada: NÃO APTO**, mas **sem bloqueio ligado à IA**. A parte de IA está resolvida pela opção (d)
 desde que o build de lançamento não ligue `ASSISTANT_AI_ENABLED` (J-24). Bloqueiam: J-02 (seção de exclusão
 publicada: texto pronto em 2026-12-20, falta publicar e o e-mail), J-04 (Política publicada + link no app), J-05
-(responsável e e-mail), J-15 (formulário preenchido) e, dentro da publicação da Política, J-26 e J-29 (texto da P24 com
-as exceções e decisão do backup do Android; T-391), além da revisão completa pré-Play (passo 8).
+(responsável e e-mail), J-15 (formulário preenchido) e, dentro da publicação da Política, J-26 (texto da P24 com
+as exceções; T-391), além da revisão completa pré-Play (passo 8). J-29 resolvido (backup desligado, T-388).
 
 | ID | Item | Situação | Fundamento | Evidência | Ação | Bloqueia |
 |---|---|---|---|---|---|---|
@@ -30,7 +31,7 @@ as exceções e decisão do backup do Android; T-391), além da revisão complet
 | J-08 | Outros aparelhos após a exclusão (P24) | ✅ desenho e implementação (T-280) / ⚠️ casos residuais (J-28) | LGPD art. 15-16 [3] | DECISOES P24 (a); RN-025 "outro aparelho": feito em 2026-12-20 (`auth_gate.dart`, `exclusao_conta.dart`) | Conferir na revisão completa | não |
 | J-26 | Texto da P24 na Política | ⚠️ (era ❌: P24 implementada em T-280, 2026-12-20) | LGPD art. 6º, VI e art. 9º, II [3]; Play [1][2] | Política: o [COM P24] não cita as exceções T-372/T-373; o [SEM P24] diz que nada é apagado (os dois inexatos hoje). Tela de exclusão (`excluir_conta_page.dart` l. 147-148): resumo aceitável | Publicar a Política com os textos (a) e (b) do parecer T-391 (PARECERES 2026-12-20). Não editar agora (decisão do dono) | sim, na publicação da Política (J-04) |
 | J-28 | Cópia local de conta excluída que fica no aparelho (T-372: outra conta já conectada; T-373: Firebase desconecta antes da conferência) | ⚠️ | LGPD art. 16 ("limites técnicos"), art. 6º, III e VI [3] | `auth_gate.dart` l. 83-86; RN-025 (lacunas aceitas BAIXO) | Retenção aceitável: área privada do app, invisível para outra conta e sem acesso do desenvolvedor. Informar na Política (J-26). Recomendado, sem bloquear: limpar `contas/<uid A>/` e as fotos de A, ou concluir no próximo "Sair" (recomendação PENDENTE do analista) | não |
-| J-29 | Backup automático do Android (`allowBackup` no padrão ligado; T-388, SEC-LB-04) | ⚠️ | LGPD art. 6º, VI e art. 9º, II [3]; Play [2]; Auto Backup do Android (consulta de 2026-11-02, `Controle de Financas/docs/juridico/ALLOW-BACKUP.md`) | `android/app/src/main/AndroidManifest.xml` sem `allowBackup`/`dataExtractionRules` | Backup ligado: a cópia no Google Drive da pessoa pode trazer de volta dados de conta excluída ao reinstalar, e a Política diz "não enviamos para a nuvem" e "desinstalar apaga". Dono decide (recomendado: desligar, incluindo a transferência entre aparelhos) **antes** de publicar a Política; usar o texto (c) do parecer T-391 | sim, só como decisão anterior à Política (J-04) |
+| J-29 | Backup automático do Android (T-388, SEC-LB-04) | ✅ desligado (DONO, 2026-12-20); frase recomendada na Política pendente do dono | LGPD art. 6º, III e VI, art. 9º, II, art. 16 [3]; CDC art. 6º, III; Play [2]; Auto Backup do Android (consulta de 2026-11-02, `Controle de Financas/docs/juridico/ALLOW-BACKUP.md`) | `AndroidManifest.xml` l. 10-12 (`allowBackup="false"`, `fullBackupContent`, `dataExtractionRules`); `res/xml/backup_rules.xml` e `data_extraction_rules.xml` (cloud-backup e device-transfer excluem tudo); REGRAS "Sem backup do Android" | Nada vai para o Drive, e a conta excluída não volta por backup. "Não enviamos para a nuvem" e "desinstalar apaga" ficam exatos. Pendência do dono (recomendada, não obrigatória): incluir na Política a frase do parecer T-388 (PARECERES 2026-12-20) sobre a perda de fotos, rascunho, unidades e progresso na troca de celular. Conferência técnica do AAB e da transferência entre aparelhos: revisor-seguranca | não |
 | J-09 | API Gemini: público menor de 18 anos | ➖ | Termos da API Gemini [6] | IA desligada no lançamento (RN-027) | Volta como PP-06 na descoberta do plano pago | não (lançamento) |
 | J-10 | Política de Conteúdo gerado por IA da Play (relato no app) | ➖ | Play [7][8] | o build de lançamento não gera conteúdo com IA | Volta no plano pago (IA-02, T2) | não (lançamento) |
 | J-11 | Gemini **gratuito** usa o conteúdo | ➖ | Termos Gemini [6] | IA desligada | Decidir o plano do Gemini na descoberta do plano pago (IA-07) | não (lançamento) |

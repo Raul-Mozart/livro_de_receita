@@ -80,6 +80,34 @@ Formato: data · regra · antes → depois · motivo · fonte.
 | 2026-12-20 | RN-003 (T-366 / BUG-L64) | Sem regra: "a manteiga é em temperatura ambiente?" respondia "A receita não informa a temperatura" mesmo com a linha "manteiga em temperatura ambiente" | Responde pelo ingrediente ("Sim: a receita pede ..."); outro ingrediente segue P4 | Parte 1 da RN-003: a receita traz o dado | Analista (esclarecimento). Conferência: "Sim:" em pergunta de alternativa/troca, recomendação sem "Sim:" (BAIXO, texto com designer-ux) |
 | 2026-12-20 | RN-013 (T-368 / BUG-L66) | "leite \| 2" (sem unidade) não era lido como quantidade | Unidade opcional no formato com "\|"; qtd inválida preenchida conta no aviso; vazia = a gosto | P7 (nunca 0 em silêncio) e P23 (sem unidade) | Analista (esclarecimento). Bordas BAIXO (nome vazio; 4+ partes) com recomendação PENDENTE |
 | 2026-12-20 | RN-025 (P24, T-372) | Sem regra para a resposta "A excluída" chegar com B já conectada | Não limpa nem avisa; cópia de A fica no aparelho (lacuna aceita BAIXO) | Limpar sairia de B e apagaria o banco local dela (P21) | Analista (lacuna aceita). Recomendação PENDENTE: limpar os arquivos por conta de A ou concluir a limpeza no próximo "Sair"; juridico confere a Política |
+| 2026-12-20 | RN-005 (T-387 / BUG-L72) | "Ingrediente(s) do passo anterior": opção A PENDENTE; "passo N" fora do escopo | Opção A confirmada (código em d54110b); estendida ao passo N (formas (a) "ingrediente(s)" + passo N e (b) "o que vai/entra/usa/leva/precisa no passo N"), sem mover; bordas: fora do intervalo usa "Essa receita tem só N passos. Quer que eu leia o passo atual?"; ordem de ir ao passo continua movendo | Pergunta de informação não move (RN-005) | DONO; formas e bordas: analista. PENDENTE: "mostra/abre os ingredientes do passo N" e "ingredientes do próximo passo" (recomendações) |
+| 2026-12-20 | RN-018, RN-025, "Arquivos do aparelho por conta" (T-388) | Sem regra; manifesto sem `allowBackup` (backup do Android ligado por padrão) | Backup e transferência entre aparelhos desligados; troca de celular/reinstalação não traz fotos, rascunho, unidades, progresso; receitas voltam pela nuvem | Dado de conta excluída não pode voltar (LGPD); Política exata | DONO |
+
+### Impacto — T-387 (passo N) e T-388 (2026-12-20)
+- T-387: `lib/assistant/local_recipe_interpreter.dart` `_asksPreviousStepIngredients`/`_previousStepIngredientsIntent`
+  (l. 650-666) generalizados com `_findStepReference` (l. 501); ordem em l. 99-100 mantida (antes do
+  `_stepReferenceIntent`); conferir que a lista geral de ingredientes não captura antes. Testes novos por forma e borda;
+  `test/testador_lote_2026_12_20_baixos_test.dart` (BUG-L72). Sem mudança no `backend/src/prompt.js` (sem IA no
+  lançamento, RN-006). Sem tela nova.
+- T-388: `android/app/src/main/AndroidManifest.xml` (`android:allowBackup="false"`, `android:fullBackupContent` e
+  `android:dataExtractionRules` com `res/xml/` novos excluindo `cloud-backup` e `device-transfer`). Política
+  (`docs/juridico/POLITICA-PRIVACIDADE.md` item 2, l. 95): incluir a frase do parecer (c) "Desligar" (juridico,
+  PARECERES 2026-12-20); `DADOS-PESSOAIS.md` D6/D7 e CHECKLIST J-29 (juridico). Tela de login
+  (`lib/pages/login_page.dart` l. 145, "Entre para ver suas receitas em qualquer aparelho.") é verdadeira para as
+  receitas, mas as fotos não vão; tela de exclusão (`excluir_conta_page.dart`) coerente. Sem texto de ajuda no app que
+  prometa backup.
+
+### Conferência — T-387 (passo N) e T-388 (2026-12-20, diff sobre `d54110b`)
+- T-388: implementado conforme a regra (manifesto + `res/xml/backup_rules.xml` + `res/xml/data_extraction_rules.xml`).
+  BAIXO: domínios `device_*` (armazenamento protegido do aparelho) não listados no `device-transfer`; o app não usa
+  esse armazenamento hoje.
+- T-387 passo N: implementado; "mostra/abre" e "próximo passo" ficam como hoje (pendentes). MÉDIO: `_findStepReference`
+  também devolve passo 1 para "do começo/do início/desde o começo/do zero/começar de novo/recomeçar", então "lê os
+  ingredientes do começo" passa a responder "O passo 1 usa ..."; MÉDIO (anterior ao diff, agora com outra resposta
+  errada): cozinhando, "repete/lê o segundo ingrediente" casa com o `withArticle` e vira passo 2. BAIXO: testes sem
+  "passo três"/"terceiro passo", N = passo atual, "passo zero", 1 passo (singular) e "vai para o passo 3 e lê os
+  ingredientes"; comentário "PENDENTE DE CONFIRMAÇÃO" desatualizado na l. 650 do interpretador e l. 143 do teste.
+- Registrada a questão Q-P24-01 (RN-025/P24, sessão inválida = `unknown`), PENDENTE do dono.
 
 ## Análise de impacto — 2026-12-20 (lote do dono: T-357, T-283, T-284, T-307, T-322, T-237, T-239)
 Base: código lido em 2026-12-20 (`main` do Livro). Detalhe de cada item na lista de implementação devolvida ao agente

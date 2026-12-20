@@ -2,6 +2,28 @@
 
 > Rodadas mais antigas: `RELATORIO-HISTORICO.md` (rotate-report.js).
 
+## 2026-12-20 · Testador · Reteste T-387 (BUG-L80, MÉDIOs 1 e 2 do analista; não commitado sobre d54110b)
+
+**Escopo:** `_asksStepIngredients`/`_previousStepIngredientsIntent`/`_findStepReference` após correção. **Comando:** `flutter test` → **1103 ok / 5 skip / 0 falha** (antes dos 3 casos novos); arquivo `test/testador_t387_passo_n_test.dart` com os novos → 74 ok / 5 skip.
+**Reteste OK:** BUG-L80 ("ingredientes dos passos 2 e 3" lista o passo 2 sem mover); `(mostra|abre...)` ("sobre" não casa; teste existente passa); MÉDIO 1 ("lê os ingredientes do começo" não vira passo 1, teste novo); MÉDIO 2 ("repete o segundo ingrediente" não fala do passo 2, teste novo).
+**Pendentes (skip):** BUG-L77 (MÉDIO, depende do dono), BUG-L78 e BUG-L79 (BAIXO). **Riscos:** os mesmos da rodada abaixo.
+
+## 2026-12-20 · Testador · T-387 "ingredientes do passo N" (RN-005, não commitado sobre d54110b)
+
+**Escopo:** `_asksStepIngredients`, `_whatGoesInStep`/`_whatStepUses`, `_previousStepIngredientsIntent` com `_findStepReference` (bloco "Ingredientes do passo N" de REGRAS.md). O agente principal alterou o interpretador durante a rodada (filtro `\b(passo|etapa)\b`, "MÉDIO 1 da conferência"); os números abaixo são do código às 19:27.
+**Comando:** `flutter test` (suíte inteira) → **1102 ok / 5 skip / 1 falha** (falha e skips só no arquivo novo); `flutter analyze` do arquivo novo limpo. Cobertura não medida.
+**Novo:** `test/testador_t387_passo_n_test.dart` (76 casos): por extenso, ordinal, "etapa", "último"/"passo final", "número 2", maiúsculas/emoji, modos passos e ingredientes, "por favor"/"você pode me dizer", duas referências, passo zero/0/5/número enorme, receita de 1 passo, fala enorme, "próximo passo", "o que precisa/preciso/tenho que fazer no passo 3" (lê o passo), marca/desmarca, "vai para o passo 3 e lê os ingredientes", "volta pro passo 2", quantidade, temperatura, "sobre" (contém "abre"), "quantos ingredientes tem o passo 2" (lista o passo 2, aceito), não-regressão "qual o próximo?" (next_step), "vai pro 2"/"vai para o 2", "o que vai na receita?" nos 3 modos, "passo um pouco de manteiga", repetição.
+
+| Bug | Gravidade | Fala exata → obtido | Regra | Causa / sugestão |
+|---|---|---|---|---|
+| BUG-L80 | MÉDIO | "ingredientes dos passos 2 e 3" (passo 1) → `go_to_step` passo 2, "Passo 2: Junte o açúcar e a manteiga." (move o preparo). Esperado: "O passo 2 usa 1 xícara de açúcar e 100 gramas de manteiga." sem mover. Regressão da edição concorrente (passava antes dela). Teste sem skip (falha). | RN-005, REGRAS "dois passos na mesma fala → o primeiro" | `_asksStepIngredients` exige `\b(passo\|etapa)\b`; plural não casa. Usar `\b(passos?\|etapas?)\b`. |
+| BUG-L77 | MÉDIO | "quais os ingredientes do próximo passo?" no passo 1 → `next_step`, avança ao 2 e lê "Passo 2: Junte o açúcar e a manteiga."; no último → "Esse já é o último passo. Passo 4: ...". Esperado: "O passo 2 usa ..." sem mover / "Este é o último passo, não há próximo." (skip) | RN-005 (borda "próximo passo", PENDENTE DE CONFIRMAÇÃO) | `_findStepReference` não trata "próximo"; cai no ramo de avançar. Tratar "ingredientes + (próximo\|seguinte) passo/etapa" como passo atual + 1 dentro de `_previousStepIngredientsIntent`. |
+| BUG-L78 | BAIXO | "quais os ingredientes do passo zero?" → "Ouvi ..., mas não entendi bem. Estamos no passo 1. ..." Esperado: "Essa receita tem só 4 passos. Quer que eu leia o passo atual?" ("passo 0" em algarismo funciona). (skip) | REGRAS (borda "passo zero" citada) | "zero" fora de `RecipeLanguage.numberWords`/`_numberAlternatives`. Incluir "zero" → 0 (cai em `outOfRange`). |
+| BUG-L79 | BAIXO | "quais os ingredientes do segundo passo e do passo 3?" → "O passo 3 usa ..."; "... do último passo e do passo 2?" → "O passo 2 usa ...". Esperado: o primeiro citado. (skip) | REGRAS (lacuna aceita BAIXO) | `_findStepReference` testa "passo N" antes de ordinal/"último". Escolher o match de menor posição entre as formas. |
+
+**Divergência para o analista (não é bug):** REGRAS diz "Mostra/abre os ingredientes do passo 3: lista sem mover" (PENDENTE DE CONFIRMAÇÃO), mas o código devolve null com `mostra|abre` (segue movendo). O mesmo filtro sem `\b` casa "sobre" com "abre"; hoje "me fala sobre os ingredientes do passo 2" lista por outro caminho (teste passa), mas fica frágil.
+**Riscos sem cobertura:** confirmação "sim" ao pending `current_step` depois do fora-do-intervalo; formas "da parte 2"/"da fase 2"; casamento por palavra em `_ingredientsOfStep` (ingrediente com nome parcial no texto do passo).
+
 ## 2026-12-20 · Testador · T-387 / BUG-L72 (RN-005, não commitado sobre 47ba9c3)
 
 **Escopo:** `_repeatIntent` ("repete o(s) ingrediente(s) do passo/etapa anterior") e `_ingredientsOfStep` extraído de `_explainStep`. Regra ainda PENDENTE DE CONFIRMAÇÃO do dono.
@@ -77,37 +99,3 @@ Testes novos: `test/testador_lote_2026_12_20_baixos_test.dart`, `test/cadastro_i
 
 **Observação (sem bug, decisão do analista):** T-372 ignora a limpeza quando outra conta B já entrou; a pasta do aparelho da conta A excluída (rascunho, unidades, progresso, fotos) e o cache dela ficam até... nunca (A não entra mais). RN-025 diz que os dados daquela conta são apagados. Sugestão: no ramo T-372, apagar só a pasta da conta A, sem sair de B nem limpar o Firestore.
 **Riscos sem cobertura:** T-371 no Android; "qual era o ingrediente anterior?" e "volta para o ingrediente anterior" listam todos os ingredientes (fora do T-378); frase com duas perguntas ("temperatura do forno? a manteiga é ambiente?") responde só a manteiga; "Pode servir levemente cru por dentro" sem nome do alimento não sai em receita de peixe (já era assim).
-
-## 2026-12-20 · Testador · Reteste T-367 / BUG-L65 (RN-005) · commit 29c0ad2 (base b1e3569)
-
-**Escopo:** `_wantsReadOther` e `_repeatIntent` em `lib/assistant/local_recipe_interpreter.dart`.
-**Comandos:** `flutter test --reporter failures-only` · `flutter test test/cadastro_reteste_ce0b74c_test.dart` (isolado, 3x).
-**Resumo:** 896 testes: 894 ok, 0 falhas, 2 ignorados (antes 883 ok; +11 em `test/reteste_29c0ad2_t367_test.dart`). Cobertura não medida.
-
-- Achado 1 (modo passos movia o indicador do ingrediente): **corrigido**. "lê/repete/leia ... o próximo ingrediente" em passos e ingredientes: lê o próximo, `ingredientIndex` nulo, passo inalterado.
-- Achado 2 ("repete o próximo ingrediente" no modo passos lia o passo): **corrigido**.
-- Separando: "lê o próximo, por favor" só lê (OK). Regressões OK: "lê o próximo passo" (P26 lê sem avançar), "qual o próximo ingrediente?" (P25 move para 1), "qual o próximo?" no preparo (P16 avança). Receita sem ingredientes: não quebra, não lê passo, não muda o passo.
-- `cadastro_reteste_ce0b74c_test.dart` "falha do seletor": passou na suíte e 3x isolado. Falha anterior não reproduzida; tratar como intermitente sob carga (suspeita: espera por tempo/pump na suíte paralela) e observar.
-
-**Bugs novos:** nenhum. **Riscos sem cobertura:** variações livres ("me fala qual vem depois do açúcar") fora do regex.
-
-## 2026-12-20 · Testador · P24 (RN-025 outro aparelho) + P28 "micro" · commit 4067d33 (base c5073b8)
-
-**Escopo:** `FirebaseAuthService.contaExcluida`, `LimpezaDeContaExcluida`, `apagarFotosDaConta` (extraída de `ExclusaoDeConta`), `ReceitaRepository.fotosNoAparelho`, `AuthGate` (verificação ao entrar e em resumed, SEC-P24-01, espera do onSignedIn, `msgContaExcluidaFora`); P28 regex `micro(?: ?ondas)?` em `local_recipe_interpreter.dart`; regressão da exclusão neste aparelho.
-**Comandos:** `flutter test --reporter failures-only` · `flutter test test/exclusao_conta_rn025_bordas_test.dart` (isolado) · `flutter analyze`.
-**Resumo:** **882 = 877 passaram, 0 falharam, 5 ignorados** (BUG-L68 novo + 4 skips antigos documentados). Suíte em 37 s. Analyze limpo. Cobertura não medida.
-**BUG-L31 (401 receitas) sob carga:** isolado o arquivo inteiro roda em 2 s e na suíte passou; o estouro de 30 s anterior foi carga da máquina, não regressão.
-
-**Casos novos:**
-- `test/conta_excluida_p24_bordas_test.dart` (27): `contaExcluida` com FirebaseAuth/User falsos: user-not-found = true; reload ok, network-request-failed, user-disabled, user-token-expired, too-many-requests, internal-error, tempo esgotado, SocketException/StateError = false; SEC-P24-03 uid diferente = false sem chamar reload; sem usuário = false. `fotosNoAparelho` só fotos locais da própria conta (sem assets/web/vazio), conta sem receitas = vazio. Limpeza: conta sem receitas; lista vazia de fotos; signOut que lança; pasta do app que lança (banco ainda apagado); `..` para outra conta/raiz, prefixo `u10` não apagados (S-05); foto sumida do disco; `apagarFotosDaConta` (regressão S-05 da exclusão neste aparelho). AuthGate: resumed 3x durante a limpeza = 1 limpeza; limpeza que lança sai do carregando com aviso; pergunta ao servidor sai antes do fim do onSignedIn e a limpeza espera por ele; troca rápida A (excluída, limpando) → B: só A limpa, carregando até o fim, depois a tela inicial de B; sem `aoContaExcluida` não consulta.
-- `test/assistente_p28_micro_bordas_test.dart` (7: 6 passam + 1 skip): "micro"/"Micro"/"MICRO-ONDAS"/"micro ondas" = 1 min 30 s; 1:30+2:00 = "3 minutos e 30 segundos"; 9:30+0:40 = "10 minutos"; "microverdes", "microfone", "microrralador" = 1 h 30 min; "micro" em outro passo não muda "Deixe gelar por 1:30.".
-
-**Bugs:**
-- **BUG-L68** (BAIXO, RN-003/P28) — `lib/assistant/local_recipe_interpreter.dart` `_clockTimes` (e `_processes`/nota de carne). Passo "Decore com micro-verdes e deixe gelar por 1:30." → esperado "1 hora e 30 minutos"; obtido "1 minuto e 30 segundos". Causa: `RecipeLanguage.normalize` troca "-" por espaço e `\bmicro\b` casa com "micro" de "micro-verdes" (idem "micro-ralador" etc.). Sugestão: aceitar "micro" sozinho só quando não seguido de hífen + letra no texto original (ex.: testar `\bmicro(?:[- ]?ondas)?\b(?!-\p{L})` no texto em minúsculas antes do normalize), ou excluir "micro <palavra>" exceto "ondas". Teste: `test/assistente_p28_micro_bordas_test.dart` (skip).
-
-**Bugs anteriores:** nenhum reteste pedido nesta rodada.
-
-**Riscos sem cobertura:**
-- `ReceitaRepository.apagarBancoLocal` (`terminate` + `clearPersistence`) não roda no Firestore falso: falta teste em aparelho/emulador. Pontos a conferir: repositório de outra conta (troca rápida A→B) ainda segura a instância terminada; `clearPersistence` apaga também gravações **não enviadas de outra conta** do mesmo aparelho (a regra diz "alterações não enviadas daquele aparelho são descartadas", mas não cita outra conta — confirmar com o analista).
-- Código real devolvido pelo Firebase Android para conta apagada com token vencido (> 1 h): se vier `user-token-expired` em vez de `user-not-found`, a P24 não dispara. Conferir no emulador do Auth.
-- Com B entrando durante a limpeza de A, o anúncio `msgContaExcluidaFora` sai com a tela de B aberta e `avisoDoLogin` fica guardado para o próximo login (cenário raro; só observado no código, sem teste de asserção).

@@ -140,7 +140,7 @@ void main() {
           'O ingrediente anterior é 3 ovos.');
     });
 
-    // T-387 / BUG-L72 (RN-005, recomendação PENDENTE DE CONFIRMAÇÃO)
+    // T-387 / BUG-L72 (RN-005, DONO 2026-12-20, opção A confirmada)
     LocalRecipeInterpreter cozinhando(int passo) => LocalRecipeInterpreter(RecipeAssistantService.buildContext(
           title: 'Bolo',
           ingredients: const ['3 ovos', '1 xícara de leite', '2 xícaras de farinha'],
@@ -172,6 +172,118 @@ void main() {
     test('T-387: no passo 1 não tem passo antes', () {
       expect(cozinhando(0).interpret('repete o ingrediente do passo anterior').responseText,
           startsWith('Você está no primeiro passo, não tem passo antes dele.'));
+    });
+
+    // T-387 passo N (DONO 2026-12-20, opção A vale para o passo N)
+    for (final fala in [
+      'quais os ingredientes do passo 1?',
+      'repete os ingredientes do passo um',
+      'lê os ingredientes do passo 1',
+      'quais os ingredientes do primeiro passo?',
+      'o que vai no passo 1?',
+      'o que entra no passo 1?',
+      'o que eu uso no passo 1?',
+      'o que precisa no passo 1?',
+      'o que o passo 1 usa?',
+      'o que o primeiro passo leva?',
+    ]) {
+      test('T-387 passo N: "$fala" lista os ingredientes do passo 1, sem mover', () {
+        for (final modo in [RecipeAssistantModes.passos, RecipeAssistantModes.ingredientes]) {
+          final r = LocalRecipeInterpreter(RecipeAssistantService.buildContext(
+            title: 'Bolo',
+            ingredients: const ['3 ovos', '1 xícara de leite', '2 xícaras de farinha'],
+            instructions: const ['Bata os ovos com o leite.', 'Acrescente a farinha.', 'Leve ao forno por 30 minutos.'],
+            currentStepIndex: 2,
+            mode: modo,
+          )).interpret(fala);
+          expect(r.responseText, 'O passo 1 usa 3 ovos e 1 xícara de leite.', reason: modo);
+          expect(r.action, 'ingredient_info', reason: modo);
+          expect(r.stepIndex, anyOf(isNull, 2), reason: modo);
+        }
+      });
+    }
+
+    test('T-387 passo N: último passo sem ingrediente da lista lê o passo', () {
+      expect(cozinhando(0).interpret('quais os ingredientes do último passo?').responseText,
+          'O passo 3 não usa ingrediente da lista. Ele diz: Leve ao forno por 30 minutos.');
+    });
+
+    test('T-387 passo N: passo fora do intervalo oferece ler o atual', () {
+      final r = cozinhando(0).interpret('quais os ingredientes do passo 7?');
+      expect(r.responseText, 'Essa receita tem só 3 passos. Quer que eu leia o passo atual?');
+      expect(r.pendingAction, 'current_step');
+    });
+
+    test('T-387 passo N: receita sem passos', () {
+      final r = LocalRecipeInterpreter(RecipeAssistantService.buildContext(
+        title: 'Bolo',
+        ingredients: const ['3 ovos'],
+        instructions: const [],
+        currentStepIndex: 0,
+      )).interpret('quais os ingredientes do passo 2?');
+      expect(r.responseText, 'Essa receita ainda não tem passos de preparo cadastrados.');
+    });
+
+    for (final fala in ['vai para o passo 2', 'vai para o passo 2 e lê os ingredientes']) {
+      test('T-387 passo N: "$fala" ainda vai ao passo', () {
+        final r = cozinhando(0).interpret(fala);
+        expect(r.action, 'go_to_step');
+        expect(r.stepIndex, 1);
+      });
+    }
+
+    for (final fala in ['quais os ingredientes do passo três?', 'quais os ingredientes do terceiro passo?']) {
+      test('T-387 passo N: "$fala" (extenso/ordinal)', () {
+        expect(cozinhando(0).interpret(fala).responseText,
+            'O passo 3 não usa ingrediente da lista. Ele diz: Leve ao forno por 30 minutos.');
+      });
+    }
+
+    test('T-387 passo N: passo atual também lista, sem mover', () {
+      final r = cozinhando(1).interpret('quais os ingredientes do passo 2?');
+      expect(r.responseText, 'O passo 2 usa 2 xícaras de farinha.');
+      expect(r.stepIndex, anyOf(isNull, 1));
+    });
+
+    test('T-387 passo N: receita de 1 passo fala no singular', () {
+      final r = LocalRecipeInterpreter(RecipeAssistantService.buildContext(
+        title: 'Bolo',
+        ingredients: const ['3 ovos'],
+        instructions: const ['Bata os ovos.'],
+        currentStepIndex: 0,
+        mode: RecipeAssistantModes.passos,
+      )).interpret('quais os ingredientes do passo 4?');
+      expect(r.responseText, 'Essa receita tem só 1 passo. Quer que eu leia o passo atual?');
+    });
+
+    // MÉDIO 1 (conferência 2026-12-20): "do começo" não é o passo 1
+    for (final fala in ['lê os ingredientes do começo', 'quero recomeçar a separar os ingredientes']) {
+      test('T-387 passo N: "$fala" não vira "ingredientes do passo 1"', () {
+        expect(cozinhando(2).interpret(fala).responseText, isNot(startsWith('O passo 1 usa')));
+      });
+    }
+
+    // MÉDIO 2 (conferência 2026-12-20): "repete o segundo ingrediente" é o ingrediente, não o passo
+    for (final fala in ['repete o segundo ingrediente', 'lê o primeiro ingrediente']) {
+      test('T-387 passo N: "$fala" não fala do passo', () {
+        final r = cozinhando(2).interpret(fala);
+        expect(r.responseText, isNot(startsWith('O passo')));
+        expect(r.stepIndex, anyOf(isNull, 2));
+      });
+    }
+
+    for (final fala in ['o que faço no passo 2?', 'o que é para fazer no passo 2?', 'explica o passo 2']) {
+      test('T-387 passo N: "$fala" segue lendo o passo', () {
+        expect(cozinhando(0).interpret(fala).responseText, contains('Acrescente a farinha'));
+      });
+    }
+
+    test('T-387 passo N: "quanto de farinha vai no passo 2" segue sendo quantidade', () {
+      expect(cozinhando(0).interpret('quanto de farinha vai no passo 2?').responseText, contains('2 xícaras de farinha'));
+    });
+
+    test('T-387 passo N: tempo do passo segue sendo tempo', () {
+      expect(cozinhando(0).interpret('quanto tempo leva o passo 3?').responseText, contains('30 minutos'));
     });
 
     test('"repete o anterior" sem "ingrediente" segue no passo (P26)', () {
