@@ -4,6 +4,104 @@ Não sou advogado; estes pareceres orientam a conformidade e não substituem um 
 
 ---
 
+## 2026-12-20 · T-391: cópia local de conta excluída que fica no aparelho (T-372, T-373) e backup do Android (T-388)
+
+**Pergunta.** A Política atual cobre a retenção da cópia local da conta excluída quando (1) a resposta "conta A
+excluída" chega com outra conta B já conectada (T-372: o app não limpa), (2) o Firebase desconecta a conta sozinho
+antes da conferência (T-373: não limpa) e (3) o `android:allowBackup` ligado por padrão (T-388) pode restaurar dados
+de conta excluída? Há lacuna LGPD? Bloqueia o lançamento?
+
+**Evidência.** `lib/widgets/auth_gate.dart` l. 83-86 (T-372: "limpeza ignorada" com outra conta conectada); RN-025,
+casos de borda "outro aparelho" (lacunas aceitas BAIXO pelo analista, 2026-12-20); `android/app/src/main/AndroidManifest.xml`
+sem `allowBackup`, `fullBackupContent` nem `dataExtractionRules` (padrão = backup ligado); fotos e `contas/<uid>/`
+em `getApplicationDocumentsDirectory` (`lib/data/arquivos_da_conta.dart` l. 23). Tela de exclusão
+(`lib/pages/excluir_conta_page.dart` l. 147-148): "ele sai da conta e apaga as receitas guardadas nele quando se
+conectar à internet". Política (rascunho de 2026-12-20): seção "O que pode ficar" e item 6, versões [SEM P24]/[COM P24];
+item 2 ("Só no seu celular (não enviamos para a nuvem)") e item 6 ("Desinstalar o app apaga os dados que ficam só no
+celular").
+
+**Resposta curta.**
+- **A retenção em si é aceitável** (não é ❌). O art. 16 da LGPD manda eliminar "no âmbito e nos limites técnicos das
+  atividades". Nos dois casos o app não tem como limpar sem prejudicar a conta B (T-372) ou sem saber se a conta foi
+  excluída (T-373). A cópia fica na área privada do app, não aparece para outra conta no app, e o desenvolvedor não tem
+  acesso a ela. O risco para o titular é baixo. Mesmo assim, a recomendação PENDENTE do analista (apagar `contas/<uid A>/`
+  e as fotos de A sem tocar em B, ou marcar A "pendente de limpeza" e concluir no próximo "Sair") atende melhor à
+  necessidade (art. 6º, III) e ao art. 16, e simplifica a Política. Recomendo, sem bloquear.
+- **Lacuna de transparência (art. 6º, VI; art. 9º, II: "forma e duração do tratamento"): sim, ⚠️.** Com a P24
+  implementada (T-280), a versão certa passa a ser a [COM P24]. Mas ela diz que o celular "sai da conta e apaga"
+  quando se conecta, sem exceção. Nos casos T-372 e T-373 isso não acontece: os dados ficam até desinstalar. A [SEM P24]
+  ficou imprecisa no sentido oposto, porque diz que nada é apagado. Nenhuma das duas está certa hoje.
+- **Backup do Android (T-388): lacuna de transparência também, ⚠️.** Com o padrão ligado, o próprio Android copia para
+  o Google Drive da pessoa os arquivos do app (fotos, `contas/<uid>/`, o banco local do Firestore e, provavelmente, a
+  sessão do login; conferência técnica: revisor-seguranca). A cópia é substituída no backup seguinte (cerca de 1 dia)
+  e volta sozinha ao reinstalar ou ao configurar um celular novo (fonte: Auto Backup do Android, consultada em
+  2026-11-02, `Controle de Financas/docs/juridico/ALLOW-BACKUP.md` §2). Depois de uma exclusão, uma reinstalação pode
+  trazer de volta dados da conta excluída. Se a sessão voltar junto, a P24 apaga ao abrir com internet. Se não voltar,
+  cai no caso T-373. O desenvolvedor não acessa essa cópia: o serviço é entre a pessoa e o Google. O risco LGPD é baixo.
+  Mas três frases do rascunho ficam inexatas com o backup ligado: "não enviamos para a nuvem" (item 2), "desinstalar
+  apaga" (item 6) e "ficam até desinstalar" (seção de exclusão). Prazo em que o Google apaga o backup de um aparelho
+  parado: INCERTO, verificar.
+- **Bloqueia?** Nenhum dos três cria ❌ novo. Viram **condição de publicação da Política** (J-04, já ❌): ela não pode
+  ir ao ar nem com a [COM P24] atual nem sem uma frase sobre o backup. Por isso **a decisão do T-388 precisa vir antes**
+  de publicar a Política, porque o texto depende dela. Manter a Política como está agora (sem editar) está certo,
+  porque ela ainda não foi publicada.
+
+**Texto sugerido (aplicar quando o dono decidir mexer na Política; não aplicado agora).**
+
+(a) Seção "O que pode ficar", trocar o item "Em outros celulares" ([SEM P24] e [COM P24]) por:
+> - **Em outros celulares com o app** (no Jeito 2, inclusive o seu): na primeira vez que o app abrir com internet,
+>   ele sai da conta excluída e apaga a cópia das receitas, as fotos, o rascunho, as unidades salvas e o progresso
+>   daquela conta. Sem internet, o app não tem como saber da exclusão, e esses dados ficam até a próxima conexão.
+>   Em dois casos raros o app não consegue apagar sozinho: se outra conta já tiver entrado naquele celular antes de o
+>   app saber da exclusão, ou se o login da conta for encerrado antes de o app conferir. Nesses casos, os dados ficam
+>   na área do app naquele celular (não aparecem para outra conta) até você desinstalar o app ou apagar os dados dele
+>   nas configurações do Android.
+
+Se o dono aprovar a recomendação do analista (limpar no próximo "Sair"), trocar o 1º caso por: "se outra conta já
+tiver entrado naquele celular antes de o app saber da exclusão, a limpeza acontece quando essa outra conta sair".
+
+(b) Item 6, trocar o trecho [SEM P24]/[COM P24] por:
+> Outros celulares: saem da conta e apagam a cópia local quando se conectarem à internet. Em casos raros (outra conta
+> já conectada naquele celular ou login encerrado antes da conferência), os dados ficam no celular até o app ser
+> desinstalado ou ter os dados apagados nas configurações do Android.
+
+(c) Backup do Android, conforme a decisão do T-388:
+- **Desligar** (`allowBackup="false"` + `dataExtractionRules` excluindo também a transferência entre aparelhos):
+  no item 2, depois de "Só no seu celular": "O app não usa o backup automático do Android: as fotos, o rascunho, as
+  unidades salvas e o progresso não vão para o seu Google Drive e se perdem ao desinstalar o app ou trocar de celular.
+  As receitas voltam da nuvem quando você entra na conta." Nada mais muda.
+- **Manter ligado**: no item 2, trocar "(não enviamos para a nuvem)" por "(não enviamos para a nossa nuvem)" e
+  acrescentar: "Se o backup do Android estiver ligado na sua conta Google, o próprio Android guarda no seu Google
+  Drive uma cópia dos dados do app neste celular (fotos, rascunho, unidades salvas, progresso e a cópia das receitas).
+  Nós não temos acesso a ela. Ela volta sozinha se você reinstalar o app ou configurar um celular novo, e é
+  substituída no backup seguinte." No item 6 e na seção de exclusão: "Desinstalar o app apaga os dados que ficam só
+  no celular, mas a cópia do backup do Android pode trazê-los de volta ao reinstalar, até o próximo backup. Para
+  apagá-la, use as opções de backup da sua conta Google [caminho: INCERTO, conferir no aparelho e na ajuda do
+  Google]." Formulário Segurança dos dados: continua "não coletado" para fotos e rascunho (leitura minha; INCERTO,
+  ver `ALLOW-BACKUP.md` do Finanças).
+
+Recomendação para o T-388: **desligar**. As receitas já estão na nuvem, o texto fica simples e acaba a volta de dados
+de conta excluída. O custo é de produto: as fotos (só locais, T-041) se perdem na troca de celular. Quem decide é o
+dono, com o analista-negocio.
+
+(d) Tela de exclusão (`excluir_conta_page.dart` l. 147-148): como resumo, a frase pode ficar, porque a Política traz
+as exceções. Opcional (designer-ux): "Se a conta estiver aberta em outro celular, em geral ele sai da conta e apaga
+as receitas guardadas nele quando se conectar à internet."
+
+### O que fazer agora
+1. Nada no código nem na Política (decisão do dono). Registrar J-26 (atualizado), J-28 e J-29 no CHECKLIST (feito).
+2. Dono: decidir o T-388 (desligar ou manter o backup) e a recomendação PENDENTE do analista no T-372.
+
+### O que fazer antes de lançar
+Publicar a Política com os textos (a), (b) e (c) conforme as decisões, e apagar as marcas [SEM P24]/[COM P24].
+Conferir se o AAB tem o manifest da opção escolhida (revisor-seguranca).
+
+### O que monitorar
+Regulamento de direitos dos titulares da ANPD (prazos de eliminação); mudança no Auto Backup do Android (o padrão do
+`allowBackup` ou da transferência entre aparelhos); se as fotos forem para a nuvem (T-041), refazer (c).
+
+---
+
 ## 2026-12-20 · T-307: link web de exclusão como seção da Política de Privacidade
 
 **Pergunta.** Com a decisão do dono de não ter página web que exclui a conta, a seção "Como excluir sua conta" da

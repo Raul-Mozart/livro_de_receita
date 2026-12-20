@@ -388,6 +388,23 @@ lê o último da lista. "Repete o anterior" **sem** a palavra "ingrediente" cont
 T-283). Ex.: lista farinha, ovos, leite; indicador no leite: "repete o ingrediente anterior" → "O ingrediente anterior
 é 3 ovos." e o indicador fica no leite; cozinhando no passo 4, a mesma fala → lê os ovos e continua no passo 4.
 Indicador na farinha → "Você está no primeiro ingrediente, não tem ingrediente antes dele.".
+**"Ingrediente(s) do passo anterior" fala do passo** (T-387 / BUG-L72, 2026-12-20; recomendação do analista,
+**PENDENTE DE CONFIRMAÇÃO do dono**). Quando a fala tem "passo/etapa" junto de "anterior" ("do passo anterior", "no
+passo anterior", "da etapa anterior"), o "anterior" é do **passo**, mesmo com a palavra "ingrediente": a fala não cai na
+T-378. O assistente lista os ingredientes usados no passo antes do passo atual (passo atual - 1), **sem mover** passo,
+indicador nem modo (`ingredient_info`, sem `step` nem `ingredientIndex`). Singular ou plural, a resposta lista todos.
+Fala: "O passo <N> usa <ingredientes no formato da RN-013, unidos por "e">." Passo sem ingrediente reconhecido →
+lê o passo: "O passo <N> não usa ingrediente da lista. Ele diz: <texto do passo>." (texto do designer-ux) No 1º passo (ou sem passo iniciado, ex.:
+separando ingredientes) → "Você está no primeiro passo, não tem passo antes dele." (texto da P17). Receita sem passos →
+fala de "sem passos de preparo" já usada. Textos finais com o designer-ux.
+Ex.: passos 1 "peneire a farinha", 2 "bata os ovos com o leite", 3 "junte o açúcar"; no passo 3: "repete o ingrediente
+do passo anterior", "os ingredientes do passo anterior" e "que ingrediente vai no passo anterior?" → "O passo 2 usa 3
+ovos e 1 xícara de leite."; o passo continua o 3. No passo 1 → "Você está no primeiro passo, não tem passo antes dele.".
+"Repete o ingrediente anterior" (sem "passo") segue a T-378; "repete o anterior" (sem "ingrediente") segue a P26.
+Fora do escopo desta recomendação: "ingredientes do passo N" com número (pode reaproveitar a mesma resposta; decidir).
+Implementação: não feita. Reaproveitar a lista "Para isso, use ..." de `_explainStep` (`local_recipe_interpreter.dart`,
+laço com `_stepsUsingIngredient(i).contains(step)`), extraída para um método próprio; teste em skip
+`test/testador_lote_2026_12_20_baixos_test.dart` (BUG-L72).
 **Exceção: "qual o próximo?" no preparo** (DONO, P16, 2026-12-13). Durante o preparo (modo passos), "qual o próximo
 (passo)?" e "o que faço depois?" são pedido de avançar: vão ao passo seguinte e o leem (`next_step`). Fora do preparo
 (lista de ingredientes ou receita só aberta), a mesma fala só lê o próximo passo, sem mover nem mudar o modo.

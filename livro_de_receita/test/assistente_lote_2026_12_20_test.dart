@@ -140,6 +140,40 @@ void main() {
           'O ingrediente anterior é 3 ovos.');
     });
 
+    // T-387 / BUG-L72 (RN-005, recomendação PENDENTE DE CONFIRMAÇÃO)
+    LocalRecipeInterpreter cozinhando(int passo) => LocalRecipeInterpreter(RecipeAssistantService.buildContext(
+          title: 'Bolo',
+          ingredients: const ['3 ovos', '1 xícara de leite', '2 xícaras de farinha'],
+          instructions: const ['Bata os ovos com o leite.', 'Acrescente a farinha.', 'Leve ao forno por 30 minutos.'],
+          currentStepIndex: passo,
+          mode: RecipeAssistantModes.passos,
+        ));
+
+    for (final fala in ['repete o ingrediente do passo anterior', 'repete os ingredientes do passo anterior', 'repete o ingrediente da etapa anterior']) {
+      test('T-387: "$fala" lista os ingredientes do passo anterior, sem mover', () {
+        final r = cozinhando(1).interpret(fala);
+        expect(r.responseText, 'O passo 1 usa 3 ovos e 1 xícara de leite.');
+        expect(r.stepIndex, anyOf(isNull, 1));
+        expect(r.ingredientIndex, isNull);
+      });
+    }
+
+    test('T-387: passo anterior sem ingrediente da lista lê o passo', () {
+      final r = LocalRecipeInterpreter(RecipeAssistantService.buildContext(
+        title: 'Bolo',
+        ingredients: const ['3 ovos'],
+        instructions: const ['Bata os ovos.', 'Preaqueça o forno.', 'Asse.'],
+        currentStepIndex: 2,
+        mode: RecipeAssistantModes.passos,
+      )).interpret('repete o ingrediente do passo anterior');
+      expect(r.responseText, 'O passo 2 não usa ingrediente da lista. Ele diz: Preaqueça o forno.');
+    });
+
+    test('T-387: no passo 1 não tem passo antes', () {
+      expect(cozinhando(0).interpret('repete o ingrediente do passo anterior').responseText,
+          startsWith('Você está no primeiro passo, não tem passo antes dele.'));
+    });
+
     test('"repete o anterior" sem "ingrediente" segue no passo (P26)', () {
       expect(em(modo: RecipeAssistantModes.passos).interpret('repete o anterior').responseText, contains('Misture'));
     });

@@ -1,6 +1,8 @@
 # Checklist jurídico — Livro de Receitas
 
-Atualizado em 2026-12-20: **link web de exclusão = seção "Como excluir sua conta" da Política** (T-307, decisão do
+Atualizado em 2026-12-20 (T-391): P24 implementada (J-26 deixa de ser ❌); novos J-28 (cópia local residual de conta
+excluída) e J-29 (backup do Android), ambos ⚠️ e sem ❌ novo; a Política só pode ser publicada com os textos do parecer
+T-391. Antes, no mesmo dia: **link web de exclusão = seção "Como excluir sua conta" da Política** (T-307, decisão do
 dono; sem página web que exclui). Antes: 2026-12-14 (tarde), versão de lançamento sem IA na nuvem (RN-027, opção (d)
 da IA-06). Escopo: exclusão de conta, exportação, Política de Privacidade, assistente de voz, IA (T-200).
 Base legal e políticas consultadas em 2026-12-13, 2026-12-14 e 2026-12-20 ([1], [5], [14]). Não sou advogado.
@@ -12,8 +14,8 @@ na Google Play.
 **Veredito desta rodada: NÃO APTO**, mas **sem bloqueio ligado à IA**. A parte de IA está resolvida pela opção (d)
 desde que o build de lançamento não ligue `ASSISTANT_AI_ENABLED` (J-24). Bloqueiam: J-02 (seção de exclusão
 publicada: texto pronto em 2026-12-20, falta publicar e o e-mail), J-04 (Política publicada + link no app), J-05
-(responsável e e-mail), J-15 (formulário preenchido) e **J-26** (novo: o app e a Política prometem a limpeza de outros
-aparelhos, P24, que não está implementada), além da revisão completa pré-Play (passo 8).
+(responsável e e-mail), J-15 (formulário preenchido) e, dentro da publicação da Política, J-26 e J-29 (texto da P24 com
+as exceções e decisão do backup do Android; T-391), além da revisão completa pré-Play (passo 8).
 
 | ID | Item | Situação | Fundamento | Evidência | Ação | Bloqueia |
 |---|---|---|---|---|---|---|
@@ -25,8 +27,10 @@ aparelhos, P24, que não está implementada), além da revisão completa pré-Pl
 | J-06 | Prazo de resposta aos pedidos | ⚠️ | LGPD art. 18, §§3º-5º e art. 19, II [3]; Res. 2/2022 art. 14 [4]; regulamento de direitos dos titulares da ANPD: ainda em elaboração na agenda 2025-2026 (consulta de 2026-12-20, sem texto publicado encontrado: INCERTO, verificar) [5] | RN-026; Política item 7 e seção de exclusão | Prometer **até 15 dias** (exclusão por e-mail: contados da confirmação do titular) | não |
 | J-27 | Prova de identidade no pedido por e-mail | ✅ definido / ⚠️ procedimento | LGPD art. 18, §3º (requerimento do titular) e §4º, II (resposta com razões); art. 46 (apagar a conta de outra pessoa por pedido falso seria incidente) [3] | Política, seção de exclusão (2026-12-20); `PARECERES.md` 2026-12-20 | Pedido vindo do e-mail da conta + confirmação enviada a esse e-mail (o remetente pode ser falsificado; a resposta vai à caixa real). Outro e-mail: não confirmar se a conta existe. Sem e-mail e sem senha: responder com as razões em 15 dias. Ter o roteiro de atendimento pronto antes do 1º pedido | não (pronto antes do 1º pedido) |
 | J-07 | Exportação por e-mail (P13) | ✅ desenho / ⚠️ procedimento | LGPD art. 18, II e V; art. 19, §2º, I e §3º [3] | RN-026 | JSON + texto legível; só ao e-mail da conta. Falta o procedimento técnico (encaminhado) | não (ter pronto antes do 1º pedido) |
-| J-08 | Outros aparelhos após a exclusão (P24) | ✅ desenho / ❌ implementação (ver J-26) | LGPD art. 15-16 [3] | DECISOES P24 (a); RN-025 "outro aparelho": implementação pendente | Desenho coerente; falta implementar | ver J-26 |
-| J-26 | Promessa da P24 sem implementação | ❌ | LGPD art. 6º, VI e art. 9º (informação clara, precisa e verdadeira) [3]; Play [1][2] (informar com exatidão o que é apagado e o que fica) | `lib/pages/excluir_conta_page.dart` l. 145-146 ("Se a conta estiver aberta em outro celular, ele sai da conta e apaga as receitas guardadas nele quando se conectar à internet."); Política item 6 (versão de 2026-12-14); RN-025: P24 "Implementação: pendente"; nenhum tratamento de conta excluída em `lib/` (grep 2026-12-20) | Escolher um: (a) implementar a P24 antes do AAB e usar o texto [COM P24] da Política; ou (b) trocar o texto da tela de exclusão (designer-ux) e usar o [SEM P24]. Hoje a cópia das receitas (cache do Firestore), fotos e arquivos de `contas/<uid>/` ficam no outro aparelho | sim |
+| J-08 | Outros aparelhos após a exclusão (P24) | ✅ desenho e implementação (T-280) / ⚠️ casos residuais (J-28) | LGPD art. 15-16 [3] | DECISOES P24 (a); RN-025 "outro aparelho": feito em 2026-12-20 (`auth_gate.dart`, `exclusao_conta.dart`) | Conferir na revisão completa | não |
+| J-26 | Texto da P24 na Política | ⚠️ (era ❌: P24 implementada em T-280, 2026-12-20) | LGPD art. 6º, VI e art. 9º, II [3]; Play [1][2] | Política: o [COM P24] não cita as exceções T-372/T-373; o [SEM P24] diz que nada é apagado (os dois inexatos hoje). Tela de exclusão (`excluir_conta_page.dart` l. 147-148): resumo aceitável | Publicar a Política com os textos (a) e (b) do parecer T-391 (PARECERES 2026-12-20). Não editar agora (decisão do dono) | sim, na publicação da Política (J-04) |
+| J-28 | Cópia local de conta excluída que fica no aparelho (T-372: outra conta já conectada; T-373: Firebase desconecta antes da conferência) | ⚠️ | LGPD art. 16 ("limites técnicos"), art. 6º, III e VI [3] | `auth_gate.dart` l. 83-86; RN-025 (lacunas aceitas BAIXO) | Retenção aceitável: área privada do app, invisível para outra conta e sem acesso do desenvolvedor. Informar na Política (J-26). Recomendado, sem bloquear: limpar `contas/<uid A>/` e as fotos de A, ou concluir no próximo "Sair" (recomendação PENDENTE do analista) | não |
+| J-29 | Backup automático do Android (`allowBackup` no padrão ligado; T-388, SEC-LB-04) | ⚠️ | LGPD art. 6º, VI e art. 9º, II [3]; Play [2]; Auto Backup do Android (consulta de 2026-11-02, `Controle de Financas/docs/juridico/ALLOW-BACKUP.md`) | `android/app/src/main/AndroidManifest.xml` sem `allowBackup`/`dataExtractionRules` | Backup ligado: a cópia no Google Drive da pessoa pode trazer de volta dados de conta excluída ao reinstalar, e a Política diz "não enviamos para a nuvem" e "desinstalar apaga". Dono decide (recomendado: desligar, incluindo a transferência entre aparelhos) **antes** de publicar a Política; usar o texto (c) do parecer T-391 | sim, só como decisão anterior à Política (J-04) |
 | J-09 | API Gemini: público menor de 18 anos | ➖ | Termos da API Gemini [6] | IA desligada no lançamento (RN-027) | Volta como PP-06 na descoberta do plano pago | não (lançamento) |
 | J-10 | Política de Conteúdo gerado por IA da Play (relato no app) | ➖ | Play [7][8] | o build de lançamento não gera conteúdo com IA | Volta no plano pago (IA-02, T2) | não (lançamento) |
 | J-11 | Gemini **gratuito** usa o conteúdo | ➖ | Termos Gemini [6] | IA desligada | Decidir o plano do Gemini na descoberta do plano pago (IA-07) | não (lançamento) |

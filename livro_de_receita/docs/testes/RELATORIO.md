@@ -2,6 +2,19 @@
 
 > Rodadas mais antigas: `RELATORIO-HISTORICO.md` (rotate-report.js).
 
+## 2026-12-20 · Testador · T-387 / BUG-L72 (RN-005, não commitado sobre 47ba9c3)
+
+**Escopo:** `_repeatIntent` ("repete o(s) ingrediente(s) do passo/etapa anterior") e `_ingredientsOfStep` extraído de `_explainStep`. Regra ainda PENDENTE DE CONFIRMAÇÃO do dono.
+**Comando:** `flutter test` nos 23 arquivos de teste do assistente (grep `LocalRecipeInterpreter|RecipeAssistant`) → **658 ok / 6 skip / 0 falha**; `flutter analyze` do arquivo novo limpo. Suíte completa: rodada pelo agente principal (965 ok).
+**Novo:** `test/testador_t387_bordas_test.dart` (3 modos: null/passos/ingredientes): plural, "etapa", "por favor", "não ouvi", passo além do fim (limitado ao último), passo 1 (P17), sem ingredientes, sem passos, "não entendi o ingrediente do passo anterior" (explica o passo anterior), `_explainStep` igual, T-378 e P26 sem regressão. BUG-L72 reteste OK (skip removido).
+
+| Bug | Gravidade | Teste (skip) | Esperado x obtido | Causa / sugestão |
+|---|---|---|---|---|
+| BUG-L75 | MÉDIO | `BUG-L75: "qual o ingrediente do passo anterior?"...` | Pergunta (sem "repete") deveria listar os ingredientes do passo anterior sem mover (RN-005); obtido `previous_step`: volta o passo e lê só o texto. Também "quais ingredientes do passo anterior". Pré-existente (não é regressão de T-387). | Cai em `_stepReferenceIntent` (`wantsPrevious`) antes de `_repeatIntent`. Tratar "ingrediente(s) + passo/etapa anterior" também como pergunta (ex.: checar antes de `_stepReferenceIntent`). Confirmar com o analista junto da regra. |
+| BUG-L76 | BAIXO | `BUG-L76: "repete o ingrediente do passo de antes"...` | Deveria falar do passo 1; obtido "O ingrediente anterior é 3 ovos." (lista, ramo T-378). | Regex só cobre `(passo\|etapa) anterior`; incluir `(passo\|etapa) (de antes\|passado)`. |
+
+**Riscos sem cobertura:** sinônimos não previstos ("ingrediente que usei antes", "da parte anterior"); qualidade de `_stepsUsingIngredient` (casamento por palavra) define a lista falada.
+
 ## 2026-12-20 · Testador · Reteste aeeadea (BUG-L69..L71, L73, L74)
 
 **Comandos:** `flutter test test/testador_lote_2026_12_20_baixos_test.dart test/cadastro_importacao_t368_bordas_test.dart` → 46 ok / 1 skip (BUG-L72, aguarda regra) · `cd backend; npm test` → 162/162, 0 skip.
@@ -98,35 +111,3 @@ Testes novos: `test/testador_lote_2026_12_20_baixos_test.dart`, `test/cadastro_i
 - `ReceitaRepository.apagarBancoLocal` (`terminate` + `clearPersistence`) não roda no Firestore falso: falta teste em aparelho/emulador. Pontos a conferir: repositório de outra conta (troca rápida A→B) ainda segura a instância terminada; `clearPersistence` apaga também gravações **não enviadas de outra conta** do mesmo aparelho (a regra diz "alterações não enviadas daquele aparelho são descartadas", mas não cita outra conta — confirmar com o analista).
 - Código real devolvido pelo Firebase Android para conta apagada com token vencido (> 1 h): se vier `user-token-expired` em vez de `user-not-found`, a P24 não dispara. Conferir no emulador do Auth.
 - Com B entrando durante a limpeza de A, o anúncio `msgContaExcluidaFora` sai com a tela de B aberta e `avisoDoLogin` fica guardado para o próximo login (cenário raro; só observado no código, sem teste de asserção).
-
-## 2026-12-20 · Testador · bordas do lote da26359 + a5a33ed (base fbdc859) + T-358
-
-**Escopo:** T-357 famílias (`_foodFamilies`, `_unknownFoodAnswer`), P4 `_temperatureAnswer`, T-283 `_repeatIntent`, BUG-L25, MÉDIO 6 (`_importarReceitaTexto`), RN-028 (`_abrirDialogo`), J-04 (`links.dart`, menu da conta), T-322 backend (`RISKY_OTHER`). Testado sobre a árvore de trabalho, que já tinha correções do agente principal ainda não commitadas (dourado/pintado fora da família peixe, "frutos do mar" na fala, texto novo do aviso do MÉDIO 6, `RISKY_OTHER` com "claras" sempre).
-**Comandos:** `flutter test --reporter failures-only` · `flutter test --run-skipped` (confere os skips) · `flutter analyze` · `cd backend; npm test`.
-**Resumo:** Flutter **838 = 831 passaram, 0 falharam, 7 ignorados** (todos BUG-L63..L67, conferidos com `--run-skipped`: falham como descrito). Rodada 2x seguidas: mesmo resultado. Analyze limpo. Backend **153/153**. Cobertura não medida.
-**T-358 (testes instáveis):** `esperarIo` de `test/progresso_preparo_rn023_bordas_test.dart` e `test/recipe_details_progresso_rn023_test.dart` trocou 60×10 ms fixos por espera de condição: a fila do `ProgressoPreparoStore` (`esvaziarFila()`) concluída e sem tarefa nova por 2 voltas (runAsync 2 ms + pump; teto 500 voltas). Esperar a fila dentro do `runAsync` trava (a continuação do I/O roda na zona do relógio falso), por isso a conclusão é lida por `whenComplete` + pump. Os 2 arquivos: **32 s → 8,7 s** (3 execuções iguais); suíte inteira: **63 s → 31 s**.
-
-**Casos novos:**
-- `test/testador_lote_2026_12_20_bordas_test.dart` (21: 16 passam + 5 skip): famílias com plural/caixa alta, mariscos no plural, porco (pernil de cordeiro, lombo bovino, "lombos de boi", calabresa), cogumelos/shimeji×champignon, sinônimos no sentido inverso, "dourar/dourado/dourados/pintado" como adjetivo (BUG-L62, já corrigido na árvore); P4 fogo do passo, "quantos graus", "preaquecer"; T-283 "me lê o próximo", "lê a próxima", "leia o seguinte", receita sem passos.
-- `test/cadastro_dialogos_p7_p9_p10_test.dart` (+5): MÉDIO 6 "1,5"/"0"/100000 sem aviso; gigante (linha e "|"), 100001, "1e5", emoji = 3 (plural); categoria desconhecida + quantidade numa SnackBar só; BUG-L66 (skip); RN-028 só trocar a unidade pelo chip = alteração, "voltar" na pergunta = continuar, Descartar mantém a lista.
-- `test/politica_privacidade_j04_test.dart` (+3): fonte 2x/3x em 320 px (BUG-L67, skip); abridor que lança exceção mostra a SnackBar de copiar.
-- `backend/test/testador-t322-bordas.test.js` (3): "claras cruas" sem artigo, "quatro claras", "só clara", "2 claras", gema; adjetivo (calda/cor clara) fica; cação, pescadinhas, vieiras, polvo.
-
-**Bugs:**
-- **BUG-L62** (MÉDIO, RN-003) — corrigido na árvore antes do fim da rodada: "dourado/dourados/pintado" (adjetivo) no passo tornava "peixe" presente; "quanto tempo assa o peixe?" no bolo recebia o tempo do bolo. Testes sem skip, passam.
-- **BUG-L63** (BAIXO, RN-003) — `lib/assistant/local_recipe_interpreter.dart` `_foodFamilies['porco']`/`_notPorkCut`. Receita "Costelinha bovina", fala "quanto tempo assa o porco?" → esperado "A receita não fala de porco."; obtido "No passo 1: Asse por 60 minutos.". Causa: `_notPorkCut` só cobre lombo/pernil. Sugestão: incluir `costelinhas?` (e bisteca) na regex, com "bovina/de boi/de vaca/de cordeiro".
-- **BUG-L64** (BAIXO, RN-003) — `_temperatureAnswer` (P4). Ingrediente "manteiga em temperatura ambiente", no passo 1, "a manteiga é em temperatura ambiente?" → obtido "A receita não informa a temperatura para o passo 1…" (falso: a lista informa). Sugestão: "temperatura ambiente" na fala não entra no P4 (cai no caminho de ingrediente) ou, se algum ingrediente da fala tem "temperatura ambiente", responder com ele.
-- **BUG-L65** (BAIXO, RN-005/T-283) — `_wantsReadOther` (linha ~645) exige fim de frase logo após "próximo": "lê o próximo ingrediente" e "lê o próximo, por favor" caem no P25 e **movem** o indicador (ingredientIndex 1). Sugestão: aceitar `( ingrediente| item)?` e cortesia final ("por favor") na regex.
-- **BUG-L66** (BAIXO, RN-013/MÉDIO 6) — `lib/pages/cadastro_page.dart` `parseIngredienteLinha`. Linha "leite | 2" (2 partes) entra como nome "leite | 2", a gosto, sem aviso (o contador só olha `partes.length >= 3`). Sugestão: com 2 partes e a 2ª numérica, usar como quantidade sem unidade; senão contar como inválida.
-- **BUG-L67** (BAIXO, acessibilidade/WCAG 1.4.4) — `lib/widgets/appbar_customizado.dart` linha ~120. Menu da conta com fonte 2x ou 3x em 320 px: "A RenderFlex overflowed by 137 px" na linha "Excluir conta" (anterior ao lote; o item novo da Política usa `Flexible` e não estoura). Sugestão: `Flexible` no texto de "Sair" e "Excluir conta"; repassar ao designer-ux.
-
-**Bugs anteriores:** BUG-L25 sem skip, passa.
-**Riscos sem cobertura:** "1.000 g" na importação vira 1 (ponto aceito como decimal, RN-013; pedir decisão ao analista); "1/2 xícara" sem "|" entra como nome sem aviso (decidido, mas pode surpreender); backend mantém "dourado"/"tucunaré cru" (fora da lista por ser cor/peixe não listado); "voltar" duplo rápido no diálogo não testado em aparelho; link da Política real (URL vazia até publicar) e navegador externo só em teste com abridor falso.
-
-## 2026-12-15 · Testador · reteste BUG-L56..L61 (commit f533588, base 108b7b5)
-
-**Escopo:** `lib/assistant/local_recipe_interpreter.dart` (`_unknownFoodAnswer` com lista `_commonFoods`, saída cedo de `_absentIngredientAnswer` em perguntas de tempo, `_timeMentions` hífen/"até"/faixa invertida, `_formatMinutes`, `_speakHours`), regex de carne moída (app e backend).
-**Comando:** `flutter test --reporter failures-only` · `cd backend && npm test`
-**Resumo:** Flutter 767 (766 passaram, 0 falharam, 1 ignorado = BUG-L25 antigo, aguarda analista). Backend 147/147. Cobertura não medida.
-**Reteste:** BUG-L56, L57, L58, L59, L60, L61 corrigidos (casos de `test/testador_lote_t336_t338_bordas_test.dart` sem skip passam). Faixa invertida (vale a maior) OK. Sem regressão nas bordas de tempo/fogo das suítes anteriores.
-**Riscos sem cobertura:** alimento fora de `_commonFoods` vira falso negativo (lado seguro, aceito).

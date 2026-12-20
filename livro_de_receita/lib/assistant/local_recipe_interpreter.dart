@@ -96,6 +96,7 @@ class LocalRecipeInterpreter {
         _foodSafetyIntent(u) ??
         _helpIntent(u, strongOnly: true) ??
         _readAllIntent(u) ??
+        _previousStepIngredientsIntent(u) ??
         _stepReferenceIntent(u) ??
         _repeatIntent(u) ??
         _explainIntent(u) ??
@@ -646,13 +647,33 @@ class LocalRecipeInterpreter {
       // T-367 / BUG-L65 (DONO 2026-12-20): "lê o próximo ingrediente" e "lê o próximo, por favor" só leem
       u.has(r'^(me )?(le|leia|ler|fala|fale|falar)( (para|pra) mim)?( de novo)? (o|a) (passo |etapa |ingrediente )?(proximo|proxima|seguinte|anterior)( passo| etapa| ingrediente)?( (para|pra) mim)?( por favor)?$');
 
+  // T-387 / BUG-L72 (RN-005, recomendação do analista 2026-12-20, PENDENTE DE CONFIRMAÇÃO):
+  // "repete/qual o ingrediente do passo anterior": o "anterior" é do passo (BUG-L76: "de antes", "passado")
+  bool _asksPreviousStepIngredients(_Utterance u) =>
+      u.has(r'\bingredientes?\b') && u.has(r'\b(passo|etapa) (anterior|de antes|passado)\b');
+
+  // Lista os ingredientes do passo anterior sem mover nada. Antes do _stepReferenceIntent,
+  // senão "qual o ingrediente do passo anterior?" voltava o passo (BUG-L75)
+  RecipeAssistantIntent? _previousStepIngredientsIntent(_Utterance u) {
+    if (_stepCount == 0 || !_asksPreviousStepIngredients(u) || _wantsExplanation(u)) return null;
+    if (_currentStep == 0) return _noOtherStep('Você está no primeiro passo, não tem passo antes dele.');
+    final step = _currentStep - 1;
+    final used = _ingredientsOfStep(step);
+    if (used.isEmpty) {
+      return _result('ingredient_info', 'O passo ${step + 1} não usa ingrediente da lista. Ele diz: ${_stepText(step)}.', confidence: high);
+    }
+    return _result('ingredient_info', 'O passo ${step + 1} usa ${RecipeLanguage.joinPt(used)}.', confidence: high);
+  }
+
   RecipeAssistantIntent? _repeatIntent(_Utterance u) {
     if (!_wantsRepeat(u) && !_wantsReadOther(u)) return null;
     // T-367 (DONO 2026-12-20, "só lê, sem mover o marcador"): "lê/repete o próximo
     // ingrediente" em qualquer modo só lê; nunca vira "próximo passo"
     final asksIngredient = u.has(r'\bingrediente\b');
-    final asksPreviousIngredient =
-        asksIngredient && u.has(r'anterior|de antes|antes desse|antes deste|que era antes|o de antes');
+    // T-387: "ingrediente do passo anterior" é do passo (_previousStepIngredientsIntent), não da T-378
+    final asksPreviousIngredient = asksIngredient &&
+        !_asksPreviousStepIngredients(u) &&
+        u.has(r'anterior|de antes|antes desse|antes deste|que era antes|o de antes');
     // BUG-L73: "não entendi o ingrediente anterior" lê o ingrediente, não explica o passo
     if (_wantsExplanation(u) && !asksPreviousIngredient) return null;
     if (asksIngredient && _ingredients.isEmpty) return null;
@@ -2826,13 +2847,16 @@ class LocalRecipeInterpreter {
     );
   }
 
+  // Ingredientes (forma falada) que o passo usa, na ordem da lista
+  List<String> _ingredientsOfStep(int step) => [
+        for (var i = 0; i < _ingredientCount; i++)
+          if (_stepsUsingIngredient(i).contains(step)) _ingredients[i].spoken,
+      ];
+
   RecipeAssistantIntent _explainStep(int index) {
     final step = _clampStep(index);
     final buffer = StringBuffer('No passo ${step + 1}: ${_stepText(step)}.${_cookingNote(step)}');
-    final used = <String>[];
-    for (var i = 0; i < _ingredientCount; i++) {
-      if (_stepsUsingIngredient(i).contains(step)) used.add(_ingredients[i].spoken);
-    }
+    final used = _ingredientsOfStep(step);
     if (used.isNotEmpty) {
       buffer.write(' Para isso, use ${RecipeLanguage.joinPt(used)}.');
     }

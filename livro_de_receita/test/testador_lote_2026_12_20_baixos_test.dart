@@ -94,7 +94,7 @@ void main() {
     test('BUG-L72: "repete o ingrediente do passo anterior" não deve ler o ingrediente anterior da lista', () {
       expect(em('repete o ingrediente do passo anterior', modo: RecipeAssistantModes.passos).responseText,
           isNot('O ingrediente anterior é açúcar.'));
-    }, skip: 'BUG-L72: "anterior" refere-se ao passo, mas o ramo T-378 vence por ter "ingrediente"');
+    });
 
     test('BUG-L73: "não entendi o ingrediente anterior" deve ler o ingrediente anterior, não explicar o passo', () {
       final r = em('não entendi o ingrediente anterior', modo: RecipeAssistantModes.ingredientes);

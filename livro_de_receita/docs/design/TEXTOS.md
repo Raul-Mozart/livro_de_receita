@@ -158,6 +158,10 @@ Regras:
 | Ingrediente anterior (T-378; só lê, não move o indicador) | O ingrediente anterior é {item}. |
 | Ingrediente anterior no 1º ingrediente (T-378) | Você está no primeiro ingrediente, não tem ingrediente antes dele. |
 | Anterior no passo 1 | Você está no primeiro passo, não tem passo antes dele. Quer que eu repita o passo 1? |
+| Ingredientes do passo anterior (T-387; cozinhando, "repete o ingrediente do passo anterior"; só lê, não move o passo) | O passo {N} usa {lista}. ({lista} = forma falada, ordem da lista, unida por "e": "3 ovos e 1 xícara de leite") |
+| Passo anterior sem ingrediente da lista (T-387) | O passo {N} não usa ingrediente da lista. Ele diz: {texto} |
+| Ingredientes do passo anterior, no passo 1 (T-387) | Mesma fala de "Anterior no passo 1". |
+- T-387: verbo descritivo ("usa"), não imperativo ("use"), porque a fala é sobre um passo já feito; o "Para isso, use …" fica só no "explica o passo", que orienta o que fazer agora. "Ele diz: {texto}" segue a família "A receita não informa...".
 | Ingrediente em temperatura ambiente (T-366; "a manteiga é em temperatura ambiente?") | A receita pede {item}. (sem "Sim", para não parecer aprovar troca, como em "posso usar derretida em vez de temperatura ambiente?"; só quando o texto do ingrediente diz "temperatura ambiente" e o nome bate com a pergunta) |
 | Ler passo | O passo {N} é: {texto} |
 | Aviso de cozimento (ave, carne moída, porco) | Antes de servir, corte um pedaço: por dentro não pode ficar rosado e o caldo deve sair claro. |
