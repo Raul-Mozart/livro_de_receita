@@ -2,6 +2,19 @@
 
 > Rodadas mais antigas: `RELATORIO-HISTORICO.md` (rotate-report.js).
 
+## 2026-12-20 · Testador · Reteste T-367 / BUG-L65 (RN-005) · commit 29c0ad2 (base b1e3569)
+
+**Escopo:** `_wantsReadOther` e `_repeatIntent` em `lib/assistant/local_recipe_interpreter.dart`.
+**Comandos:** `flutter test --reporter failures-only` · `flutter test test/cadastro_reteste_ce0b74c_test.dart` (isolado, 3x).
+**Resumo:** 896 testes: 894 ok, 0 falhas, 2 ignorados (antes 883 ok; +11 em `test/reteste_29c0ad2_t367_test.dart`). Cobertura não medida.
+
+- Achado 1 (modo passos movia o indicador do ingrediente): **corrigido**. "lê/repete/leia ... o próximo ingrediente" em passos e ingredientes: lê o próximo, `ingredientIndex` nulo, passo inalterado.
+- Achado 2 ("repete o próximo ingrediente" no modo passos lia o passo): **corrigido**.
+- Separando: "lê o próximo, por favor" só lê (OK). Regressões OK: "lê o próximo passo" (P26 lê sem avançar), "qual o próximo ingrediente?" (P25 move para 1), "qual o próximo?" no preparo (P16 avança). Receita sem ingredientes: não quebra, não lê passo, não muda o passo.
+- `cadastro_reteste_ce0b74c_test.dart` "falha do seletor": passou na suíte e 3x isolado. Falha anterior não reproduzida; tratar como intermitente sob carga (suspeita: espera por tempo/pump na suíte paralela) e observar.
+
+**Bugs novos:** nenhum. **Riscos sem cobertura:** variações livres ("me fala qual vem depois do açúcar") fora do regex.
+
 ## 2026-12-20 · Testador · P24 (RN-025 outro aparelho) + P28 "micro" · commit 4067d33 (base c5073b8)
 
 **Escopo:** `FirebaseAuthService.contaExcluida`, `LimpezaDeContaExcluida`, `apagarFotosDaConta` (extraída de `ExclusaoDeConta`), `ReceitaRepository.fotosNoAparelho`, `AuthGate` (verificação ao entrar e em resumed, SEC-P24-01, espera do onSignedIn, `msgContaExcluidaFora`); P28 regex `micro(?: ?ondas)?` em `local_recipe_interpreter.dart`; regressão da exclusão neste aparelho.
