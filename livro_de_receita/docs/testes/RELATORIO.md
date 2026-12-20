@@ -2,6 +2,20 @@
 
 > Rodadas mais antigas: `RELATORIO-HISTORICO.md` (rotate-report.js).
 
+## 2026-12-20 · Testador · Reteste aeeadea (BUG-L69..L71, L73, L74)
+
+**Comandos:** `flutter test test/testador_lote_2026_12_20_baixos_test.dart test/cadastro_importacao_t368_bordas_test.dart` → 46 ok / 1 skip (BUG-L72, aguarda regra) · `cd backend; npm test` → 162/162, 0 skip.
+**Evidência do commit (rodada pelo agente principal):** suíte completa 959 ok / 1 skip, `flutter analyze` limpo, backend 162/162.
+
+| Bug | Status |
+|---|---|
+| BUG-L69 (DOURADO_FISH) | Corrigido, reteste OK (sem skip em `food-safety-dourado-bordas.test.js`) |
+| BUG-L70 (DOURADO_FISH bordas) | Corrigido, reteste OK |
+| BUG-L71 (`_temperatureAnswer` "sem") | Corrigido, reteste OK |
+| BUG-L73 (`_repeatIntent` ingrediente anterior) | Corrigido, reteste OK |
+| BUG-L74 ("sal \| a gosto") | Corrigido, reteste OK |
+| BUG-L72 | Aberto (skip, aguarda regra) |
+
 ## 2026-12-20 · Testador · Lote BAIXOS (T-366, T-368, T-369, T-370, T-372, T-377, T-378, SEC-LB-02/03; T-371 tentado) · base aed26d3 + working tree
 
 **Escopo:** `backend/src/foodSafety.js` (RISKY_OTHER, DOURADO_FISH); `local_recipe_interpreter.dart` (`_temperatureAnswer`, `_repeatIntent`, `_wantsReadOther`); `cadastro_page.dart` (`parseIngredienteLinha`); `quantidade.dart` (`_valorEscrito`, `lerQuantidade`, `erroQuantidade`); `auth_gate.dart` (`_verificarConta`).
