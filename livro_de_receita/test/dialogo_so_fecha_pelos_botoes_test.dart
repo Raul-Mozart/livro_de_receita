@@ -1,6 +1,7 @@
 // Bug relatado pelo dono (2026-12-13): tocar fora do diálogo de ingrediente ou
-// de passo fechava a janela e apagava o que foi digitado. Agora só os botões
-// (Cancelar / Adicionar) fecham; toque fora e "voltar" do Android não.
+// de passo fechava a janela e apagava o que foi digitado. Toque fora não fecha.
+// RN-028 (T-237, DONO 2026-12-20): "voltar" sem alteração fecha como Cancelar;
+// com alteração pergunta "Descartar o que digitou?".
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -38,7 +39,7 @@ void main() {
   ]) {
     final (botao, rotulo, texto) = caso;
 
-    testWidgets('$botao: toque fora e "voltar" não fecham nem apagam o texto', (tester) async {
+    testWidgets('$botao: toque fora não fecha; "voltar" com texto pergunta e "Continuar editando" mantém', (tester) async {
       await abrirDialogo(tester, botao);
       final campo = rotulo == null
           ? find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)).first
@@ -50,6 +51,9 @@ void main() {
       expect(find.byType(AlertDialog), findsOneWidget);
 
       await tester.binding.handlePopRoute(); // "voltar" do Android
+      await tester.pumpAndSettle();
+      expect(find.text('Descartar o que digitou?'), findsOneWidget);
+      await tester.tap(find.text('Continuar editando'));
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsOneWidget);
       expect(find.text(texto), findsOneWidget);
@@ -78,13 +82,18 @@ void main() {
       .descendant(of: find.byType(AlertDialog), matching: find.byType(TextField))
       .first;
 
-  // Toque fora + "voltar" do Android: o diálogo continua aberto e o texto fica.
+  // Toque fora + "voltar" com alteração (RN-028): pergunta; toque fora na
+  // pergunta = continuar editando; o diálogo continua aberto e o texto fica.
   Future<void> tentarFecharSemBotao(WidgetTester tester, String texto) async {
     await tester.tapAt(const Offset(5, 5));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
+    expect(find.text('Descartar o que digitou?'), findsOneWidget);
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    expect(find.text('Descartar o que digitou?'), findsNothing);
     expect(find.byType(AlertDialog), findsOneWidget);
     expect(find.text(texto), findsOneWidget);
   }
@@ -154,6 +163,40 @@ void main() {
       expect(find.byType(AlertDialog), findsNothing);
       expect(find.textContaining('Asse por 40 min'), findsOneWidget);
       expect(find.textContaining('Misture tudo'), findsNothing);
+    });
+  });
+
+  group('RN-028 "voltar" nos diálogos do cadastro', () {
+    testWidgets('sem alteração: "voltar" fecha como Cancelar, sem perguntar', (tester) async {
+      await abrirDialogo(tester, 'Adicionar Passo');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Descartar o que digitou?'), findsNothing);
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    testWidgets('editar 30 → 40, voltar, Descartar: o passo fica com 30', (tester) async {
+      await cadastrarPasso(tester, 'Asse por 30 minutos');
+      await tocarBotao(tester, find.byIcon(Icons.edit).last);
+      await tester.enterText(campoDialogo(), 'Asse por 40 minutos');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Descartar'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.textContaining('Asse por 30 minutos'), findsOneWidget);
+      expect(find.textContaining('Asse por 40 minutos'), findsNothing);
+    });
+
+    testWidgets('digitar e apagar até o valor inicial não é alteração', (tester) async {
+      await cadastrarPasso(tester, 'Misture tudo');
+      await tocarBotao(tester, find.byIcon(Icons.edit).last);
+      await tester.enterText(campoDialogo(), 'Misture');
+      await tester.enterText(campoDialogo(), 'Misture tudo');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Descartar o que digitou?'), findsNothing);
+      expect(find.byType(AlertDialog), findsNothing);
     });
   });
 

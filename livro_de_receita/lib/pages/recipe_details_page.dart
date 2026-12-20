@@ -464,6 +464,7 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
   Future<void> _mostrarInfoAssistente() async {
     return showDialog<void>(
       context: context,
+      barrierDismissible: false, // RN-028: toque fora não fecha; voltar fecha
       builder: (BuildContext context) {
         return AlertDialog(
           title: Text('Como usar o assistente'),

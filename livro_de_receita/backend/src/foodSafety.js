@@ -55,8 +55,10 @@ const INFO_ACTIONS = ['general', 'recipe_info', 'explain_step', 'ingredient_info
 const TIME = /\b\d+\s*(min|minutos?|h|horas?)\b|\b(minutos?|horas?|meia hora)\b/;
 const PERMISSION = /\b(medo|problema|preocup\w*)\b/;
 // Peixes, frutos do mar e ovos (RN-004): só retirar ponto cru, sem aviso (T-312)
+// T-322 (DONO 2026-12-20): "clara" só como substantivo ("as claras", "clara de ovo",
+// "claras em neve"), não o adjetivo ("a calda fica clara"); membros novos de peixe e marisco
 const RISKY_OTHER =
-  /\b(peixes?|salmao|atum|tilapia|bacalhau|merluza|pescada|sardinhas?|camaro(es)?|camarao|mariscos?|lulas?|polvos?|mexilho(es)?|ostras?|frutos do mar|ovos?|gemas?|claras?)\b/;
+  /\b(peixes?|salmao|atum|tilapia|bacalhau|merluza|pescadas?|pescadinhas?|sardinhas?|trutas?|robalos?|linguados?|cacao|tambaquis?|camaro(es)?|camarao|mariscos?|lulas?|polvos?|mexilho(es)?|ostras?|vieiras?|sururus?|lagostas?|lagostins?|caranguejos?|siris?|frutos do mar|ovos?|gemas?|(a|as|uma|duas|tres|\d+) claras?|claras? (de ovos?|em neve))\b/;
 
 // Recusa por tema (RN-004), igual ao _foodSafetyIntent do interpretador local:
 // validade/sobras e saúde (alergia, gestante, bebê). Vale com e sem IA (T-311).

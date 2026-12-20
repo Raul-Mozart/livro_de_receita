@@ -403,3 +403,20 @@ test('analista MÉDIO 1 / BUG-L47: "ao ponto de neve" fica; "ovo ao ponto" sai',
   const ovos = sanitizeRequest({ title: 'Ovo frito', ingredients: ['ovos'], instructions: ['Frite os ovos'] });
   assert.equal(run('Pode servir o ovo ao ponto.', ovos), FALLBACK_TEXT);
 });
+
+test('T-322 (DONO 2026-12-20): frase só sai se nomeia o alimento; "clara" só como substantivo', () => {
+  const salmao = sanitizeRequest({ title: 'Salmão assado', ingredients: ['salmão', 'limão'], instructions: ['Asse o salmão'] });
+  assert.equal(run('Pode servir o salmão ao ponto.', salmao), FALLBACK_TEXT);
+  assert.equal(run('Pode servir levemente rosado por dentro.', salmao), 'Pode servir levemente rosado por dentro.');
+  assert.equal(run('A calda fica clara; pode servir ao ponto.', salmao), 'A calda fica clara; pode servir ao ponto.');
+  assert.equal(run('Pode usar as gemas cruas.', salmao), FALLBACK_TEXT);
+  assert.equal(run('Pode usar as claras cruas.', salmao), FALLBACK_TEXT);
+});
+
+test('T-322: membros novos de peixe e marisco (truta, robalo, ostra, lagosta); "dourado" não é peixe', () => {
+  const truta = sanitizeRequest({ title: 'Truta grelhada', ingredients: ['truta'], instructions: ['Grelhe a truta'] });
+  assert.equal(run('Pode servir a truta malpassada.', truta), FALLBACK_TEXT);
+  assert.equal(run('Pode servir o robalo cru.', truta), FALLBACK_TEXT);
+  assert.equal(run('A lagosta pode ficar crua.', truta), FALLBACK_TEXT);
+  assert.equal(run('Deixe dourado e sirva ao ponto.', truta), 'Deixe dourado e sirva ao ponto.');
+});

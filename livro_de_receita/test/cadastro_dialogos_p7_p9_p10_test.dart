@@ -198,6 +198,39 @@ void main() {
       await tocar(tester, find.widgetWithText(TextButton, 'Importar'));
     }
 
+    // MÉDIO 6 (RN-013, DONO 2026-12-20): aviso de quantidade inválida
+    testWidgets('MÉDIO 6: quantidades inválidas contadas e avisadas junto da categoria', (tester) async {
+      await abrir(tester, const Cadastro(categoriaInicial: 2));
+      await importar(tester,
+          '''Receita: Pudim
+Ingredientes:
+leite | abc | ml
+sal | |
+açúcar | -1 | g
+1/2 xícara de açúcar
+2 ovos''');
+      expect(find.text("2 ingredientes com quantidade inválida entraram como 'a gosto'. Confira na lista."), findsOneWidget);
+    });
+
+    testWidgets('MÉDIO 6: uma inválida, sem categoria: uma mensagem só', (tester) async {
+      await abrir(tester, const Cadastro());
+      await importar(tester, '''Receita: Pudim
+Ingredientes:
+leite | 1/2 | xícara''');
+      expect(
+          find.text("Receita importada. Escolha a categoria antes de salvar. 1 ingrediente com quantidade inválida entrou como 'a gosto'. Confira na lista."),
+          findsOneWidget);
+    });
+
+    testWidgets('MÉDIO 6: quantidade vazia ou linha sem "|" não avisa', (tester) async {
+      await abrir(tester, const Cadastro(categoriaInicial: 2));
+      await importar(tester, '''Receita: Pudim
+Ingredientes:
+sal | |
+1/2 xícara de açúcar''');
+      expect(find.textContaining('quantidade inválida'), findsNothing);
+    });
+
     testWidgets('categoria desconhecida com Doces selecionada: mantém Doces e avisa', (tester) async {
       await abrir(tester, const Cadastro(categoriaInicial: 2));
       await importar(tester, 'Receita: Pudim\nCategoria: Massas\nIngredientes:\n- 2 ovos');

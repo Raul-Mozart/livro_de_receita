@@ -224,6 +224,7 @@ class _LivroDeReceitas extends State<LivroDeReceitas> {
     if (!enviado && mounted) {
       final sairMesmoAssim = await showDialog<bool>(
         context: context,
+        barrierDismissible: false, // RN-028: toque fora não fecha
         builder:
             (context) => AlertDialog(
               title: const Text('Alterações ainda não enviadas'),

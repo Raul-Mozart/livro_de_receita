@@ -684,6 +684,8 @@ class _CadastroState extends State<Cadastro> {
     String? categoriaNome;
     final ingredientes = <Ingrediente>[];
     final passos = <PassoPreparo>[];
+    // MÉDIO 6 (RN-013, DONO 2026-12-20): linhas com quantidade escrita mas inválida
+    var quantidadesInvalidas = 0;
 
     Ingrediente? parseIngredienteLinha(String linha) {
       var textoItem = linha.trim();
@@ -703,6 +705,7 @@ class _CadastroState extends State<Cadastro> {
         // Mesma validação da digitação (S-02): número gigante não entra
         final quantidade = lerQuantidade(match.group(1)!);
         if (quantidade == null) {
+          quantidadesInvalidas++;
           return Ingrediente(nome: textoItem, quantidade: 0, unidadeMedida: '');
         }
         // Primeiro " de ", ou unidade composta da lista (P9 iii, P19)
@@ -725,6 +728,8 @@ class _CadastroState extends State<Cadastro> {
           unidadeMedida: partes[2],
         );
       }
+      // "sal | |" (vazia) é a gosto de propósito; "abc", "1/2", "-1" são inválidas
+      if (partes.length >= 3 && partes[1].isNotEmpty) quantidadesInvalidas++;
 
       return Ingrediente(
         nome: textoItem,
@@ -817,9 +822,16 @@ class _CadastroState extends State<Cadastro> {
     });
     // R-06: sem categoria no texto e nenhuma escolhida, avisa (TalkBack lê)
     avisoCategoria ??= _categoriaId == null ? 'Receita importada. Escolha a categoria antes de salvar.' : null;
-    if (avisoCategoria != null) {
+    // MÉDIO 6: aviso de quantidade inválida junto do de categoria, numa só mensagem
+    final avisoQuantidade = switch (quantidadesInvalidas) {
+      0 => null,
+      1 => "1 ingrediente com quantidade inválida entrou como 'a gosto'. Confira na lista.",
+      final n => "$n ingredientes com quantidade inválida entraram como 'a gosto'. Confira na lista.",
+    };
+    final aviso = [avisoCategoria, avisoQuantidade].whereType<String>().join(' ');
+    if (aviso.isNotEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(avisoCategoria), duration: const Duration(seconds: 6)),
+        SnackBar(content: Text(aviso), duration: const Duration(seconds: 6)),
       );
     }
   }
@@ -979,7 +991,7 @@ class _CadastroState extends State<Cadastro> {
     return false;
   }
 
-  /// Abre um diálogo que só fecha pelos botões (T-236). [descartar] recebe os
+  /// Abre um diálogo que o toque fora não fecha (T-236). [descartar] recebe os
   /// controllers e focus nodes do diálogo: são liberados quando a animação de
   /// saída termina (`route.completed`), não no pop, que ainda redesenha os
   /// campos (T-238).
@@ -989,12 +1001,39 @@ class _CadastroState extends State<Cadastro> {
   }) {
     FocusManager.instance.primaryFocus?.unfocus();
     final navigator = Navigator.of(context, rootNavigator: true);
+    // RN-028 (T-237): "voltar" sem alteração fecha como Cancelar; com alteração
+    // pergunta "Descartar o que digitou?"
+    final campos = descartar.whereType<TextEditingController>().toList();
+    final iniciais = [for (final c in campos) c.text];
+    bool alterado() => [for (var i = 0; i < campos.length; i++) campos[i].text != iniciais[i]].any((x) => x);
     final route = DialogRoute<T>(
       context: context,
       barrierDismissible: false,
       barrierColor: Colors.black54,
       themes: InheritedTheme.capture(from: context, to: navigator.context),
-      builder: (context) => PopScope(canPop: false, child: builder(context)),
+      builder: (dialogContext) => PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) async {
+          if (didPop) return;
+          if (!alterado()) {
+            Navigator.of(dialogContext).pop();
+            return;
+          }
+          final descartarTexto = await showDialog<bool>(
+            context: dialogContext,
+            // Toque fora ou voltar nesta pergunta = continuar editando
+            builder: (c) => AlertDialog(
+              title: const Text('Descartar o que digitou?'),
+              actions: [
+                TextButton(onPressed: () => Navigator.of(c).pop(false), child: const Text('Continuar editando')),
+                TextButton(onPressed: () => Navigator.of(c).pop(true), child: const Text('Descartar')),
+              ],
+            ),
+          );
+          if (descartarTexto == true && dialogContext.mounted) Navigator.of(dialogContext).pop();
+        },
+        child: builder(dialogContext),
+      ),
     );
     route.completed.then((_) {
       for (final item in descartar) {
