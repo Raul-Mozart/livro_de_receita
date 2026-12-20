@@ -825,13 +825,15 @@ class _CadastroState extends State<Cadastro> {
     // MÉDIO 6: aviso de quantidade inválida junto do de categoria, numa só mensagem
     final avisoQuantidade = switch (quantidadesInvalidas) {
       0 => null,
-      1 => "1 ingrediente com quantidade inválida entrou como 'a gosto'. Confira na lista.",
-      final n => "$n ingredientes com quantidade inválida entraram como 'a gosto'. Confira na lista.",
+      1 => '1 ingrediente ficou "a gosto" porque a quantidade não foi entendida. Confira na lista de ingredientes.',
+      final n => '$n ingredientes ficaram "a gosto" porque a quantidade não foi entendida. Confira na lista de ingredientes.',
     };
     final aviso = [avisoCategoria, avisoQuantidade].whereType<String>().join(' ');
     if (aviso.isNotEmpty) {
+      // Designer MÉDIO 1: dois avisos juntos ficam 10 s (WCAG 2.2.1)
+      final segundos = avisoCategoria != null && avisoQuantidade != null ? 10 : 6;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(aviso), duration: const Duration(seconds: 6)),
+        SnackBar(content: Text(aviso), duration: Duration(seconds: segundos)),
       );
     }
   }

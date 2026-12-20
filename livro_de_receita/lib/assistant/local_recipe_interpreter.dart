@@ -1663,7 +1663,7 @@ class LocalRecipeInterpreter {
   // membro da mesma família não conta). "filé" e "massa" não entram.
   static const Map<String, Set<String>> _foodFamilies = {
     'peixe': {'salmao', 'tilapia', 'bacalhau', 'atum', 'sardinha', 'merluza', 'pescada', 'pescadinha', 'truta',
-      'robalo', 'linguado', 'cacao', 'pintado', 'tambaqui', 'dourado'},
+      'robalo', 'linguado', 'cacao', 'tambaqui'},
     'marisco': {'camarao', 'lula', 'polvo', 'mexilhao', 'lagosta', 'caranguejo', 'siri', 'ostra', 'vieira', 'sururu'},
     'macarrao': {'espaguete', 'spaghetti', 'penne', 'talharim', 'fettuccine', 'linguine', 'fusilli', 'parafuso',
       'rigatoni', 'farfalle', 'gravatinha', 'lasanha', 'canelone', 'nhoque', 'miojo'},
@@ -1683,7 +1683,9 @@ class LocalRecipeInterpreter {
   };
   // Lombo/pernil que não são de porco (mesma lista da RN-004, T-337)
   static final RegExp _notPorkCut = RegExp(
-      r'\b(lombos?|pernil|pernis) (?:(?:de|do|da|dos|das) )?(?:bacalhau|salmao|atum|peixe|tilapia|merluza|pescada|cordeiro|carneiro|cabrito|boi|vaca|novilho|novilha|vitela|bovino)s?\b');
+      r'\b(lombos?|pernil|pernis|costelinhas?|bistecas?) (?:(?:de|do|da|dos|das) )?(?:bacalhau|salmao|atum|peixe|tilapia|merluza|pescada|cordeiro|carneiro|cabrito|boi|vaca|novilho|novilha|vitela|bovino|bovina|ovino|ovina)s?\b');
+  static final RegExp _porkCut = RegExp(r'\b(lombos?|pernil|pernis|costelinhas?|bistecas?)\b');
+  static const Set<String> _ambiguousPorkCuts = {'lombo', 'pernil', 'costelinha', 'bisteca'};
 
   RecipeAssistantIntent? _unknownFoodAnswer(_Utterance u) {
     final known = [
@@ -1698,7 +1700,7 @@ class LocalRecipeInterpreter {
     // Lombo/pernil de boi, bacalhau... não contam como porco
     // (todo lombo/pernil da receita vem seguido de outro animal)
     final porkCutsOnlyOther = _notPorkCut.allMatches(recipeText).length ==
-        RegExp(r'\b(lombos?|pernil|pernis)\b').allMatches(recipeText).length;
+        _porkCut.allMatches(recipeText).length;
     bool inRecipe(String w) {
       if (known.any((k) => RecipeLanguage.wordsMatch(w, k))) return true;
       final sw = RecipeLanguage.singular(w);
@@ -1711,7 +1713,7 @@ class LocalRecipeInterpreter {
       if (members != null) {
         return members.any((m) {
           if (!knownSet.contains(m)) return false;
-          if (sw == 'porco' && (m == 'lombo' || m == 'pernil') && porkCutsOnlyOther) return false;
+          if (sw == 'porco' && _ambiguousPorkCuts.contains(m) && porkCutsOnlyOther) return false;
           return true;
         });
       }
@@ -1721,6 +1723,12 @@ class LocalRecipeInterpreter {
       return false;
     }
     String? absent;
+    // "frutos do mar" na fala vale como marisco (analista, conferência 2026-12-20)
+    String? seafood;
+    if (u.has(r'\bfrutos? do mar\b')) {
+      if (inRecipe('marisco')) return null;
+      seafood = 'frutos do mar';
+    }
     for (final w in u.words) {
       final sw = RecipeLanguage.singular(w);
       final food = _commonFoods.contains(w) || _commonFoods.contains(sw) ||
@@ -1730,9 +1738,9 @@ class LocalRecipeInterpreter {
       if (inRecipe(w)) return null;
       absent ??= w;
     }
-    if (absent == null) return null;
+    if (absent == null && seafood == null) return null;
     final names = _ingredients.map((i) => i.name).toList();
-    final display = _spokenForm(u, [absent]);
+    final display = absent == null ? seafood! : _spokenForm(u, [absent]);
     return _result(
       'recipe_info',
       'A receita não fala de $display.'
@@ -2424,7 +2432,8 @@ class LocalRecipeInterpreter {
       final v = heat[heatStep];
       if (v != null) return _result('recipe_info', 'Use $v no passo ${heatStep + 1}: ${_stepText(heatStep)}.${_cookingNote(heatStep)}', confidence: high);
       final g = degrees[heatStep];
-      if (g == null) return _stepWithoutInfo(heatStep, 'o fogo');
+      // "qual a temperatura da cobertura?": a falta é da temperatura (analista BAIXO 5)
+      if (g == null) return _stepWithoutInfo(heatStep, u.has(r'temperatura') ? 'a temperatura' : 'o fogo');
       return _result('recipe_info', 'O passo ${heatStep + 1} não usa fogo: o forno deve estar a $g. Ele diz: ${_stepText(heatStep)}.${_cookingNote(heatStep)}', confidence: high);
     }
     // P4 (RN-003, DONO 2026-12-20): no preparo, "qual a temperatura?" sem

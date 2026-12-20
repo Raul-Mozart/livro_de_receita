@@ -95,6 +95,39 @@ void main() {
     expect(abertas, [Uri.parse(_url)]);
   });
 
+  // Testador 2026-12-20: fonte grande (acessibilidade) em tela estreita
+  for (final escala in [2.0, 3.0]) {
+    testWidgets('menu da conta com fonte ${escala}x em 320 px: sem estouro, item tocável', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(escala)),
+          child: child!,
+        ),
+        home: Scaffold(appBar: AppbarCustomizado(emailUsuario: 'nome.bem.comprido@exemplo.com.br', aoSair: () {}, aoExcluirConta: () {})),
+      ));
+      await tester.tap(find.byTooltip('Conta'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Política de Privacidade'));
+      await tester.pumpAndSettle();
+      expect(abertas, [Uri.parse(_url)]);
+    }); // BUG-L67 corrigido: Flexible em "Sair" e "Excluir conta"
+  }
+
+  testWidgets('abridor lança exceção: não quebra, mostra a SnackBar de copiar', (tester) async {
+    LinksDoApp.abridor = (uri) async => throw StateError('sem navegador');
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(appBar: AppbarCustomizado(emailUsuario: 'a@b.c', aoSair: () {}, aoExcluirConta: () {})),
+    ));
+    await tester.tap(find.byTooltip('Conta'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Política de Privacidade'));
+    await tester.pumpAndSettle();
+    expect(find.text('Não foi possível abrir o navegador. Copie o link e abra em outro aplicativo.'), findsOneWidget);
+  });
+
   testWidgets('menu da conta: sem URL, sem o item', (tester) async {
     LinksDoApp.urlPolitica = '';
     await tester.pumpWidget(MaterialApp(
@@ -127,5 +160,16 @@ void main() {
     );
     await tester.pumpWidget(MaterialApp(home: ExcluirContaPage(exclusao: exclusao)));
     expect(find.text('Quer uma cópia das suas receitas antes? Peça por e-mail: mozartlabs.suporte@gmail.com'), findsOneWidget);
+    String? copiado;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copiado = (call.arguments as Map)['text'] as String;
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await tester.ensureVisible(find.text('Copiar e-mail'));
+    await tester.tap(find.text('Copiar e-mail'));
+    await tester.pumpAndSettle();
+    expect(copiado, 'mozartlabs.suporte@gmail.com');
+    expect(find.text('E-mail copiado.'), findsOneWidget);
   });
 }

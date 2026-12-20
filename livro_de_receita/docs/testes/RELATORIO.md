@@ -2,6 +2,30 @@
 
 > Rodadas mais antigas: `RELATORIO-HISTORICO.md` (rotate-report.js).
 
+## 2026-12-20 · Testador · bordas do lote da26359 + a5a33ed (base fbdc859) + T-358
+
+**Escopo:** T-357 famílias (`_foodFamilies`, `_unknownFoodAnswer`), P4 `_temperatureAnswer`, T-283 `_repeatIntent`, BUG-L25, MÉDIO 6 (`_importarReceitaTexto`), RN-028 (`_abrirDialogo`), J-04 (`links.dart`, menu da conta), T-322 backend (`RISKY_OTHER`). Testado sobre a árvore de trabalho, que já tinha correções do agente principal ainda não commitadas (dourado/pintado fora da família peixe, "frutos do mar" na fala, texto novo do aviso do MÉDIO 6, `RISKY_OTHER` com "claras" sempre).
+**Comandos:** `flutter test --reporter failures-only` · `flutter test --run-skipped` (confere os skips) · `flutter analyze` · `cd backend; npm test`.
+**Resumo:** Flutter **838 = 831 passaram, 0 falharam, 7 ignorados** (todos BUG-L63..L67, conferidos com `--run-skipped`: falham como descrito). Rodada 2x seguidas: mesmo resultado. Analyze limpo. Backend **153/153**. Cobertura não medida.
+**T-358 (testes instáveis):** `esperarIo` de `test/progresso_preparo_rn023_bordas_test.dart` e `test/recipe_details_progresso_rn023_test.dart` trocou 60×10 ms fixos por espera de condição: a fila do `ProgressoPreparoStore` (`esvaziarFila()`) concluída e sem tarefa nova por 2 voltas (runAsync 2 ms + pump; teto 500 voltas). Esperar a fila dentro do `runAsync` trava (a continuação do I/O roda na zona do relógio falso), por isso a conclusão é lida por `whenComplete` + pump. Os 2 arquivos: **32 s → 8,7 s** (3 execuções iguais); suíte inteira: **63 s → 31 s**.
+
+**Casos novos:**
+- `test/testador_lote_2026_12_20_bordas_test.dart` (21: 16 passam + 5 skip): famílias com plural/caixa alta, mariscos no plural, porco (pernil de cordeiro, lombo bovino, "lombos de boi", calabresa), cogumelos/shimeji×champignon, sinônimos no sentido inverso, "dourar/dourado/dourados/pintado" como adjetivo (BUG-L62, já corrigido na árvore); P4 fogo do passo, "quantos graus", "preaquecer"; T-283 "me lê o próximo", "lê a próxima", "leia o seguinte", receita sem passos.
+- `test/cadastro_dialogos_p7_p9_p10_test.dart` (+5): MÉDIO 6 "1,5"/"0"/100000 sem aviso; gigante (linha e "|"), 100001, "1e5", emoji = 3 (plural); categoria desconhecida + quantidade numa SnackBar só; BUG-L66 (skip); RN-028 só trocar a unidade pelo chip = alteração, "voltar" na pergunta = continuar, Descartar mantém a lista.
+- `test/politica_privacidade_j04_test.dart` (+3): fonte 2x/3x em 320 px (BUG-L67, skip); abridor que lança exceção mostra a SnackBar de copiar.
+- `backend/test/testador-t322-bordas.test.js` (3): "claras cruas" sem artigo, "quatro claras", "só clara", "2 claras", gema; adjetivo (calda/cor clara) fica; cação, pescadinhas, vieiras, polvo.
+
+**Bugs:**
+- **BUG-L62** (MÉDIO, RN-003) — corrigido na árvore antes do fim da rodada: "dourado/dourados/pintado" (adjetivo) no passo tornava "peixe" presente; "quanto tempo assa o peixe?" no bolo recebia o tempo do bolo. Testes sem skip, passam.
+- **BUG-L63** (BAIXO, RN-003) — `lib/assistant/local_recipe_interpreter.dart` `_foodFamilies['porco']`/`_notPorkCut`. Receita "Costelinha bovina", fala "quanto tempo assa o porco?" → esperado "A receita não fala de porco."; obtido "No passo 1: Asse por 60 minutos.". Causa: `_notPorkCut` só cobre lombo/pernil. Sugestão: incluir `costelinhas?` (e bisteca) na regex, com "bovina/de boi/de vaca/de cordeiro".
+- **BUG-L64** (BAIXO, RN-003) — `_temperatureAnswer` (P4). Ingrediente "manteiga em temperatura ambiente", no passo 1, "a manteiga é em temperatura ambiente?" → obtido "A receita não informa a temperatura para o passo 1…" (falso: a lista informa). Sugestão: "temperatura ambiente" na fala não entra no P4 (cai no caminho de ingrediente) ou, se algum ingrediente da fala tem "temperatura ambiente", responder com ele.
+- **BUG-L65** (BAIXO, RN-005/T-283) — `_wantsReadOther` (linha ~645) exige fim de frase logo após "próximo": "lê o próximo ingrediente" e "lê o próximo, por favor" caem no P25 e **movem** o indicador (ingredientIndex 1). Sugestão: aceitar `( ingrediente| item)?` e cortesia final ("por favor") na regex.
+- **BUG-L66** (BAIXO, RN-013/MÉDIO 6) — `lib/pages/cadastro_page.dart` `parseIngredienteLinha`. Linha "leite | 2" (2 partes) entra como nome "leite | 2", a gosto, sem aviso (o contador só olha `partes.length >= 3`). Sugestão: com 2 partes e a 2ª numérica, usar como quantidade sem unidade; senão contar como inválida.
+- **BUG-L67** (BAIXO, acessibilidade/WCAG 1.4.4) — `lib/widgets/appbar_customizado.dart` linha ~120. Menu da conta com fonte 2x ou 3x em 320 px: "A RenderFlex overflowed by 137 px" na linha "Excluir conta" (anterior ao lote; o item novo da Política usa `Flexible` e não estoura). Sugestão: `Flexible` no texto de "Sair" e "Excluir conta"; repassar ao designer-ux.
+
+**Bugs anteriores:** BUG-L25 sem skip, passa.
+**Riscos sem cobertura:** "1.000 g" na importação vira 1 (ponto aceito como decimal, RN-013; pedir decisão ao analista); "1/2 xícara" sem "|" entra como nome sem aviso (decidido, mas pode surpreender); backend mantém "dourado"/"tucunaré cru" (fora da lista por ser cor/peixe não listado); "voltar" duplo rápido no diálogo não testado em aparelho; link da Política real (URL vazia até publicar) e navegador externo só em teste com abridor falso.
+
 ## 2026-12-15 · Testador · reteste BUG-L56..L61 (commit f533588, base 108b7b5)
 
 **Escopo:** `lib/assistant/local_recipe_interpreter.dart` (`_unknownFoodAnswer` com lista `_commonFoods`, saída cedo de `_absentIngredientAnswer` em perguntas de tempo, `_timeMentions` hífen/"até"/faixa invertida, `_formatMinutes`, `_speakHours`), regex de carne moída (app e backend).
@@ -60,24 +84,3 @@
 
 **Comandos:** `cd backend; npm test` → **123 passaram, 0 falharam, 0 todo**. `flutter test --reporter failures-only` → **514 passaram, 0 falharam, 4 ignorados**. Cobertura: não medida.
 **Reteste OK:** BUG-L44, L45, L46, L47, L48, L49 (testes antes `todo` agora normais e passando; paridade app em `test/assistente_t313_termos_test.dart`). Sondagem manual de `topicRefusal`: "fica bom até quando?" com tomate, "quantos dias posso guardar?" com "2 dias", "dura até quando na geladeira?" e "qual a validade?" recusam; "quantos dias deixo marinando?" (na receita) e "posso reaquecer o forno?" passam. Sem regressão nova.
-
-## 2026-12-14 · Testador · lote T-238, T-310..T-313 (base 415dfbd, não commitado)
-
-**Escopo:** `lib/pages/cadastro_page.dart` (`_abrirDialogo` com `DialogRoute` + `descartar`, diálogos de passo com Form/`_erroPasso`); `backend/src/foodSafety.js` (`topicRefusal`, INFO_ACTIONS/TIME, RISKY_OTHER, PERMISSION, INTERNAL_MID, lombo de bacalhau); `backend/src/app.js` (recusa antes da cota/provedor). Casos novos: `test/cadastro_t238_bordas_test.dart` (4: duplo toque em Adicionar e em Cancelar durante a animação de saída com o Cadastro empilhado, trim + emoji, passo de 2000 caracteres) e `backend/test/food-safety-t310-t313-bordas.test.js` (13: 7 de comportamento + 6 `todo` = BUG-L44..L49).
-**Comandos:** `flutter test --reporter failures-only` → **507 passaram, 0 falharam, 4 ignorados** (503 + 4 novos). `cd backend; npm test` → **122 testes: 116 passaram, 0 falharam, 6 todo** (109 + 13 novos). Cobertura: não medida.
-
-**T-238:** sem defeito. Duplo toque durante a saída não adiciona passo duplicado nem tira o Cadastro da pilha; nenhum uso de controller descartado; "Adicionar" também apara espaços.
-
-**Falhas (defeitos abertos, todos com teste `todo`):**
-- **BUG-L44 · ALTO · RN-004 (T-311, também no app).** "fica bom até quando?" não é recusado se algum passo contém "ate" (tomate, bata, "até dobrar"). Reproduzir: `topicRefusal({transcript:'fica bom até quando?', instructions:['Pique o tomate.']})` → `null` (vai para a IA). Esperado: recusa de validade. Causa: `inRecipe` usa a última palavra do gatilho como radical; para "fica bom ate" o radical é "ate" (3 letras), substring de quase toda receita. Mesmo código em `_foodSafetyIntent` (`local_recipe_interpreter.dart`). Sugestão: só considerar `inRecipe` para gatilhos com radical ≥ 4 letras e de palavra inteira (`\bradical`), ou só para "quantos dias"; nunca para "fica bom ate"/"dura ate quando"/"validade".
-- **BUG-L45 · MÉDIO · RN-004 (T-311, também no app).** "quantos dias posso guardar?" com passo "Deixe marinar por 2 dias." → `null`. Causa: `match` pega só o 1º gatilho ("quantos dias"), que está na receita; o 2º ("posso guardar") é ignorado. Sugestão: testar todos os gatilhos (regex global / `matchAll`) e recusar se qualquer um estiver fora da receita.
-- **BUG-L46 · BAIXO · RN-004 (T-311).** Recusa indevida em pergunta da receita: "a manteiga tem que estar dura, direto da geladeira?" (dura + geladeira), "posso reaquecer o forno?" (reaquec), "o que sobrou de farinha eu uso onde?". Sugestão: `reaquec` só sem "forno"; `LASTS_VERB` só como verbo de tempo ("quanto tempo dura", "dura quantos dias"); "o que sobrou" só sem nome de ingrediente.
-- **BUG-L47 · MÉDIO · RN-004 (T-312).** Receita com ovos: "Bata as claras em neve ao ponto de picos firmes." → FALLBACK_TEXT ("corte no meio e veja se está cozido"), sem sentido para bolo/merengue. Causa: `\bao ponto\b` em UNDERCOOKED + "claras" em RISKY_OTHER. Sugestão: ignorar "ao ponto de" (ponto de neve/fio/bala).
-- **BUG-L48 · MÉDIO · RN-004 (T-312; parte já valia para carne).** Retiradas indevidas: "Cozinhe o camarão até ficar rosado." (é o sinal de pronto do camarão), "Você pode usar pimentão vermelho com o salmão.", "Sirva o salmão com rúcula crua." → FALLBACK_TEXT; com frango, "Pode acrescentar pimentão vermelho ao frango." vira só o aviso. Causas: `fica\w* ... rosad` sem exceção para crustáceo; `pode ... vermelh` sem exclusão de pimentão/pimenta/tomate; lista de crus sem rúcula/alface/agrião. Sugestão: para RISKY_OTHER, "até ficar rosado/opaco" não é ponto cru; acrescentar `pimentao|pimenta|tomate` ao filtro de cor em `meatOnly` (vermelh/rosad) e `rucula|alface|agriao|couve` à lista de crus.
-- **BUG-L49 · MÉDIO · RN-002/RN-004 (T-313).** "Asse a 180 graus até o miolo firmar." (bolo, sem a palavra "forno") → FALLBACK_TEXT. O comentário do código cita essa frase como forno, mas `OVEN` só reconhece `forno|grade|pre aquec` (o teste do T-313 usa "...no forno..." e não pega o caso). Sugestão: exigir `riskyRecipe` para INTERNAL_MID (fora de carne, miolo com graus não é temperatura interna) ou incluir `ass[ae]\w*` em OVEN; INTERNAL_RANGE continua pegando 40–99 graus em carne.
-
-**BAIXO sem teste `todo` (registro):** T-310 dá aviso em qualquer fala de informação com tempo em receita de risco ("Passo 2: misture a salada por 2 minutos." em `explain_step`, "Agora são 3 horas."): seguro, só repetitivo. "lombo de cordeiro" recebe aviso de porco. PERMISSION anula negação legítima ("Não pode ficar rosado, sem problema se demorar mais.") → a frase sai e fica só o aviso (seguro).
-
-**Reteste:** BUG-L41 (lombo de bacalhau) OK pelo teste do T-313.
-
-**Riscos sem cobertura:** paridade app x backend do `_foodSafetyIntent`/`topicRefusal` sem teste cruzado (as listas podem divergir); `RELATORIO.md` tem a linha "Rodadas mais antigas" duplicada (linha ~94).

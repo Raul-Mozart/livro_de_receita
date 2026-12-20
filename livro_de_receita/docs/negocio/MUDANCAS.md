@@ -68,6 +68,8 @@ Formato: data · regra · antes → depois · motivo · fonte.
 | 2026-12-20 | RN-017, RN-020 (T-284, P10, P20) | Casos de borda pendentes | Confirmados como no código | Recomendação do analista | DONO ("Pode corrigir") |
 | 2026-12-20 | RN-025 (T-307) | Link web: proposta pendente | Seção "Como excluir sua conta" da Política, pedido pelo e-mail único do e-mail da conta | Exigência da Play | DONO ("Pode fazer") |
 | 2026-12-20 | RN-028 (nova; T-237, T-239) | Diálogos do cadastro só fecham pelos botões (voltar mudo); demais fecham com toque fora | Toque fora nunca fecha; voltar fecha sem alteração; com alteração, "Descartar o que digitou?" | Voltar sem retorno; incoerência entre diálogos | DONO ("Pode corrigir"), recomendação do designer-ux |
+| 2026-12-20 | RN-003 (T-357, conferência) | Mapa: peixe com "dourado" e "pintado"; bacon e linguiça só presença; "fruto do mar" sem regra na fala | "Dourado"/"pintado" fora do mapa (adjetivos); bacon e linguiça disparam (lista do T-338) e contam como porco; "fruto(s) do mar" na fala dispara como marisco | Evitar "peixe presente" em receita dourada; alinhar ao código | Analista (refinamento, sem mudar o sentido) |
+| 2026-12-20 | RN-025 (T-307, juridico) | Prazo e identidade "com o juridico" | Pedido do e-mail da conta; confirmação a esse e-mail; até 15 dias da confirmação; sem resposta em 30 dias, encerra | Parecer do juridico de 2026-12-20; e-mail de contato criado (T-282) | DONO (e-mail), juridico (procedimento) |
 
 ## Análise de impacto — 2026-12-20 (lote do dono: T-357, T-283, T-284, T-307, T-322, T-237, T-239)
 Base: código lido em 2026-12-20 (`main` do Livro). Detalhe de cada item na lista de implementação devolvida ao agente

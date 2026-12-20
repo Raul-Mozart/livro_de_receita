@@ -6,7 +6,7 @@ sem ele).
 - Firebase/Google Cloud `livro-de-receitas-97927` (Spark, sem cartão). Google AI Studio (chave do Gemini, em
   `backend/.env`, fora do git). Google Play Console (quando publicar).
 - Cloudflare (conta já existente do workspace) + GitHub: projeto Pages e repositório privado `paginas-apps` (nome
-  sugerido) da Política de Privacidade (ADR-004). 2FA ligado nas duas.
+  sugerido) da Política de Privacidade (ADR-004). 2FA ligado nas duas e também na conta Google do Firebase e no Gmail de contato (chave de acesso ou app autenticador, não SMS).
 - E-mail de contato único dos apps: `mozartlabs.suporte@gmail.com` (criado pelo dono em 2026-12-20).
 
 ## Deploy e rollback
@@ -23,6 +23,8 @@ sem ele).
 Prazo e prova de identidade: os definidos na Política (juridico). Rotina (testar antes com conta de teste, **nunca** a
 conta do TCC):
 1. Conferir que o pedido veio do e-mail da conta e confirmar respondendo a esse e-mail (regra final: juridico/analista).
+   Só aceitar a confirmação como resposta no mesmo fio, do endereço exato da conta; na dúvida, "Mostrar original" no
+   Gmail (SPF/DKIM = PASS). Conferir que o UID apagado no Firestore é o mesmo da conta excluída no Authentication (seg 2026-12-20).
 2. Console do Firebase > Authentication: localizar o e-mail e copiar o UID.
 3. Firestore > `users/<uid>/receitas`: apagar a coleção inteira (e o documento `users/<uid>`, se existir). Conferir
    que ficou vazia. **Antes** da conta (ordem da RN-025).

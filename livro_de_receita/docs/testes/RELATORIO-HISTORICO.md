@@ -1,5 +1,26 @@
 # Histórico de testes (rodadas antigas)
 
+## 2026-12-14 · Testador · lote T-238, T-310..T-313 (base 415dfbd, não commitado)
+
+**Escopo:** `lib/pages/cadastro_page.dart` (`_abrirDialogo` com `DialogRoute` + `descartar`, diálogos de passo com Form/`_erroPasso`); `backend/src/foodSafety.js` (`topicRefusal`, INFO_ACTIONS/TIME, RISKY_OTHER, PERMISSION, INTERNAL_MID, lombo de bacalhau); `backend/src/app.js` (recusa antes da cota/provedor). Casos novos: `test/cadastro_t238_bordas_test.dart` (4: duplo toque em Adicionar e em Cancelar durante a animação de saída com o Cadastro empilhado, trim + emoji, passo de 2000 caracteres) e `backend/test/food-safety-t310-t313-bordas.test.js` (13: 7 de comportamento + 6 `todo` = BUG-L44..L49).
+**Comandos:** `flutter test --reporter failures-only` → **507 passaram, 0 falharam, 4 ignorados** (503 + 4 novos). `cd backend; npm test` → **122 testes: 116 passaram, 0 falharam, 6 todo** (109 + 13 novos). Cobertura: não medida.
+
+**T-238:** sem defeito. Duplo toque durante a saída não adiciona passo duplicado nem tira o Cadastro da pilha; nenhum uso de controller descartado; "Adicionar" também apara espaços.
+
+**Falhas (defeitos abertos, todos com teste `todo`):**
+- **BUG-L44 · ALTO · RN-004 (T-311, também no app).** "fica bom até quando?" não é recusado se algum passo contém "ate" (tomate, bata, "até dobrar"). Reproduzir: `topicRefusal({transcript:'fica bom até quando?', instructions:['Pique o tomate.']})` → `null` (vai para a IA). Esperado: recusa de validade. Causa: `inRecipe` usa a última palavra do gatilho como radical; para "fica bom ate" o radical é "ate" (3 letras), substring de quase toda receita. Mesmo código em `_foodSafetyIntent` (`local_recipe_interpreter.dart`). Sugestão: só considerar `inRecipe` para gatilhos com radical ≥ 4 letras e de palavra inteira (`\bradical`), ou só para "quantos dias"; nunca para "fica bom ate"/"dura ate quando"/"validade".
+- **BUG-L45 · MÉDIO · RN-004 (T-311, também no app).** "quantos dias posso guardar?" com passo "Deixe marinar por 2 dias." → `null`. Causa: `match` pega só o 1º gatilho ("quantos dias"), que está na receita; o 2º ("posso guardar") é ignorado. Sugestão: testar todos os gatilhos (regex global / `matchAll`) e recusar se qualquer um estiver fora da receita.
+- **BUG-L46 · BAIXO · RN-004 (T-311).** Recusa indevida em pergunta da receita: "a manteiga tem que estar dura, direto da geladeira?" (dura + geladeira), "posso reaquecer o forno?" (reaquec), "o que sobrou de farinha eu uso onde?". Sugestão: `reaquec` só sem "forno"; `LASTS_VERB` só como verbo de tempo ("quanto tempo dura", "dura quantos dias"); "o que sobrou" só sem nome de ingrediente.
+- **BUG-L47 · MÉDIO · RN-004 (T-312).** Receita com ovos: "Bata as claras em neve ao ponto de picos firmes." → FALLBACK_TEXT ("corte no meio e veja se está cozido"), sem sentido para bolo/merengue. Causa: `\bao ponto\b` em UNDERCOOKED + "claras" em RISKY_OTHER. Sugestão: ignorar "ao ponto de" (ponto de neve/fio/bala).
+- **BUG-L48 · MÉDIO · RN-004 (T-312; parte já valia para carne).** Retiradas indevidas: "Cozinhe o camarão até ficar rosado." (é o sinal de pronto do camarão), "Você pode usar pimentão vermelho com o salmão.", "Sirva o salmão com rúcula crua." → FALLBACK_TEXT; com frango, "Pode acrescentar pimentão vermelho ao frango." vira só o aviso. Causas: `fica\w* ... rosad` sem exceção para crustáceo; `pode ... vermelh` sem exclusão de pimentão/pimenta/tomate; lista de crus sem rúcula/alface/agrião. Sugestão: para RISKY_OTHER, "até ficar rosado/opaco" não é ponto cru; acrescentar `pimentao|pimenta|tomate` ao filtro de cor em `meatOnly` (vermelh/rosad) e `rucula|alface|agriao|couve` à lista de crus.
+- **BUG-L49 · MÉDIO · RN-002/RN-004 (T-313).** "Asse a 180 graus até o miolo firmar." (bolo, sem a palavra "forno") → FALLBACK_TEXT. O comentário do código cita essa frase como forno, mas `OVEN` só reconhece `forno|grade|pre aquec` (o teste do T-313 usa "...no forno..." e não pega o caso). Sugestão: exigir `riskyRecipe` para INTERNAL_MID (fora de carne, miolo com graus não é temperatura interna) ou incluir `ass[ae]\w*` em OVEN; INTERNAL_RANGE continua pegando 40–99 graus em carne.
+
+**BAIXO sem teste `todo` (registro):** T-310 dá aviso em qualquer fala de informação com tempo em receita de risco ("Passo 2: misture a salada por 2 minutos." em `explain_step`, "Agora são 3 horas."): seguro, só repetitivo. "lombo de cordeiro" recebe aviso de porco. PERMISSION anula negação legítima ("Não pode ficar rosado, sem problema se demorar mais.") → a frase sai e fica só o aviso (seguro).
+
+**Reteste:** BUG-L41 (lombo de bacalhau) OK pelo teste do T-313.
+
+**Riscos sem cobertura:** paridade app x backend do `_foodSafetyIntent`/`topicRefusal` sem teste cruzado (as listas podem divergir); `RELATORIO.md` tem a linha "Rodadas mais antigas" duplicada (linha ~94).
+
 ## 2026-12-14 · Testador · T-224 pós-filtro RN-004 na fala da IA (backend; base 080f6a9, não commitado)
 
 **Escopo:** `backend/src/foodSafety.js` (`applyFoodSafety`) e a chamada em `contract.js` `normalizeModelOutput`. 13 casos novos em `backend/test/food-safety.test.js` (6 de comportamento + 7 `todo` que documentam BUG-L35..L38).

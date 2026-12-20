@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:livro_de_receita/util/links.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:livro_de_receita/data/auth_service.dart';
 import 'package:livro_de_receita/data/exclusao_conta.dart';
 import 'package:livro_de_receita/widgets/auth_gate.dart';
@@ -175,6 +176,22 @@ class _ExcluirContaPageState extends State<ExcluirContaPage> {
                 SelectableText(
                   'Quer uma cópia das suas receitas antes? Peça por e-mail: $kEmailContato',
                   style: texto.bodyMedium?.copyWith(color: cores.onSurfaceVariant),
+                ),
+                // Designer MÉDIO 2: copiar sem precisar pressionar e segurar
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                    icon: const Icon(Icons.copy),
+                    label: const Text('Copiar e-mail'),
+                    onPressed: () async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      await Clipboard.setData(const ClipboardData(text: kEmailContato));
+                      messenger.showSnackBar(
+                        const SnackBar(duration: Duration(seconds: 3), content: Text('E-mail copiado.')),
+                      );
+                    },
+                  ),
                 ),
                 // J-04 (ADR-004): seção 'Como excluir sua conta' da Política
                 if (LinksDoApp.temPolitica) ...[

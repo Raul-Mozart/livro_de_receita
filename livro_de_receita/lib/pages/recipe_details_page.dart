@@ -503,8 +503,9 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
       showDialog(
         context: context,
         barrierDismissible: false, // Não pode ser fechado
+        // RN-028: o diálogo de carregamento não fecha por nada, nem pelo "voltar"
         builder: (BuildContext context) {
-          return Center(child: CircularProgressIndicator());
+          return const PopScope(canPop: false, child: Center(child: CircularProgressIndicator()));
         },
       );
 

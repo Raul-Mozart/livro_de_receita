@@ -42,6 +42,22 @@
   (junto, marcar o campo Categoria com o erro de validação, para a instrução não sumir com a SnackBar)
 - Texto sem categoria e nenhuma escolhida: Receita importada. Escolha a categoria antes de salvar. (mesmo erro no campo)
 
+## Importação de texto · quantidade não entendida (MÉDIO 6, 2026-12-20)
+- 1 item: 1 ingrediente ficou "a gosto" porque a quantidade não foi entendida. Confira na lista de ingredientes.
+- N itens: {N} ingredientes ficaram "a gosto" porque a quantidade não foi entendida. Confira na lista de ingredientes.
+- Com aviso de categoria: uma SnackBar só, categoria primeiro, separados por espaço. Duração 10 s quando houver os
+  dois avisos (texto de até 3 linhas; 6 s não dá tempo de ler com fonte ampliada), 6 s com um só.
+- Aspas duplas em "a gosto", como no `helperText` do campo ("Deixe em branco para "a gosto".").
+
+## Descartar o que digitou (RN-028 · diálogos com campo de texto, só pelo "voltar" com alteração)
+| Elemento | Texto |
+|---|---|
+| Título | Descartar o que digitou? |
+| Botões | Continuar editando · Descartar (Descartar à direita) |
+- Os dois como `TextButton` sem cor de erro (mesmo padrão do diálogo de rascunho): perde só o texto do diálogo
+  aberto, nada salvo. Toque fora e "voltar" nesta pergunta = Continuar editando.
+- "Alterações ainda não enviadas" e "Como usar o assistente": toque fora não fecha; "voltar" fecha (RN-028).
+
 ## Categoria no cadastro (RN-020)
 - Rótulo "Categoria"; dica "Selecione uma categoria"; erro "Escolha a categoria da receita."
 
@@ -130,6 +146,9 @@ Regras:
 |---|---|
 | Passo sem fogo | A receita não informa o fogo para o passo {N}. Ele diz: {texto}. |
 | Passo sem tempo | A receita não informa um tempo para o passo {N}. Ele diz: {texto}. |
+| Passo sem temperatura (P4) | A receita não informa a temperatura para o passo {N}. Ele diz: {texto}. |
+| Receita sem temperatura | A receita não informa a temperatura. |
+| Próximo ingrediente (T-283) | O próximo ingrediente é {item}. ({item} = forma falada: "2 ovos", "sal a gosto") |
 | Preaquecer sem tempo | A receita não informa um tempo para preaquecer o forno. Ela só pede o forno já quente no passo {N}. |
 | Anterior no passo 1 | Você está no primeiro passo, não tem passo antes dele. Quer que eu repita o passo 1? |
 | Ler passo | O passo {N} é: {texto} |

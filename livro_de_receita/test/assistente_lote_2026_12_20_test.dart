@@ -74,4 +74,15 @@ void main() {
       expect(sep().interpret('qual o próximo?').ingredientIndex, 1);
     });
   });
+  test('analista BAIXO 5: "qual a temperatura da cobertura?" sem fogo diz "a temperatura"', () {
+    final i = LocalRecipeInterpreter(RecipeAssistantService.buildContext(
+      title: 'Bolo',
+      ingredients: const ['chocolate'],
+      instructions: const ['Bata a massa.', 'Para a cobertura, derreta o chocolate.'],
+      currentStepIndex: 0,
+      mode: RecipeAssistantModes.passos,
+    ));
+    expect(i.interpret('qual a temperatura da cobertura?').responseText,
+        startsWith('A receita não informa a temperatura para o passo 2.'));
+  });
 }

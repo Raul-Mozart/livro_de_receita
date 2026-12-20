@@ -209,7 +209,7 @@ sal | |
 açúcar | -1 | g
 1/2 xícara de açúcar
 2 ovos''');
-      expect(find.text("2 ingredientes com quantidade inválida entraram como 'a gosto'. Confira na lista."), findsOneWidget);
+      expect(find.text('2 ingredientes ficaram "a gosto" porque a quantidade não foi entendida. Confira na lista de ingredientes.'), findsOneWidget);
     });
 
     testWidgets('MÉDIO 6: uma inválida, sem categoria: uma mensagem só', (tester) async {
@@ -218,7 +218,7 @@ açúcar | -1 | g
 Ingredientes:
 leite | 1/2 | xícara''');
       expect(
-          find.text("Receita importada. Escolha a categoria antes de salvar. 1 ingrediente com quantidade inválida entrou como 'a gosto'. Confira na lista."),
+          find.text('Receita importada. Escolha a categoria antes de salvar. 1 ingrediente ficou "a gosto" porque a quantidade não foi entendida. Confira na lista de ingredientes.'),
           findsOneWidget);
     });
 
@@ -228,7 +228,7 @@ leite | 1/2 | xícara''');
 Ingredientes:
 sal | |
 1/2 xícara de açúcar''');
-      expect(find.textContaining('quantidade inválida'), findsNothing);
+      expect(find.textContaining('não foi entendida'), findsNothing);
     });
 
     testWidgets('categoria desconhecida com Doces selecionada: mantém Doces e avisa', (tester) async {
@@ -328,6 +328,77 @@ sal | |
       await importar(tester, 'Ingredientes:\n- 99999999 g de farinha');
 
       expect(find.textContaining('99999999 g de farinha a gosto'), findsOneWidget);
+    });
+
+    // --- Testador 2026-12-20: bordas do MÉDIO 6 (RN-013) ---
+    testWidgets('MÉDIO 6: "1,5" e "0" válidos (linha e "|"), 100000 no teto: sem aviso', (tester) async {
+      await abrir(tester, const Cadastro(categoriaInicial: 2));
+      await importar(tester, '''Receita: Pudim
+Ingredientes:
+1,5 xícara de leite
+farinha | 1,5 | xícara
+água | 0 | ml
+100000 g de açúcar''');
+      expect(find.textContaining('não foi entendida'), findsNothing);
+      expect(find.text('• 1,5 xícara de leite'), findsOneWidget);
+    });
+
+    testWidgets('MÉDIO 6: número gigante (linha e "|"), 100001, "1e5" e emoji contam; 3 = plural', (tester) async {
+      await abrir(tester, const Cadastro(categoriaInicial: 2));
+      await importar(tester, '''Receita: Pudim
+Ingredientes:
+99999999999999999999 g de farinha
+açúcar | 100001 | g
+🍫 chocolate | 1e5 | g''');
+      expect(find.text('3 ingredientes ficaram "a gosto" porque a quantidade não foi entendida. Confira na lista de ingredientes.'), findsOneWidget);
+    });
+
+    testWidgets('MÉDIO 6: categoria desconhecida + quantidade inválida numa só mensagem', (tester) async {
+      await abrir(tester, const Cadastro(categoriaInicial: 2));
+      await importar(tester, 'Receita: Pudim\nCategoria: Massas\nIngredientes:\nleite | abc | ml');
+      expect(
+          find.text('A categoria "Massas" não existe no app. A receita ficou em Doces; troque se quiser. '
+              '1 ingrediente ficou "a gosto" porque a quantidade não foi entendida. Confira na lista de ingredientes.'),
+          findsOneWidget);
+      expect(find.byType(SnackBar), findsOneWidget);
+    });
+
+    testWidgets('BUG-L66: "leite | 2" (sem unidade) perde a quantidade sem aviso', (tester) async {
+      await abrir(tester, const Cadastro(categoriaInicial: 2));
+      await importar(tester, 'Receita: Pudim\nIngredientes:\nleite | 2');
+      // Esperado: quantidade 2 aproveitada ou, no mínimo, o aviso do MÉDIO 6
+      final aproveitou = find.textContaining('2 leite').evaluate().isNotEmpty ||
+          find.textContaining('2 Leite').evaluate().isNotEmpty;
+      final avisou = find.textContaining('não foi entendida').evaluate().isNotEmpty;
+      expect(aproveitou || avisou, isTrue);
+    }, skip: true); // BUG-L66: linha "nome | qtd" com 2 partes entra como nome "leite | 2" a gosto, sem aviso
+  });
+
+  group('RN-028 bordas: diálogo com chip de unidade (testador 2026-12-20)', () {
+    testWidgets('só trocar a unidade pelo chip conta como alteração: "voltar" pergunta', (tester) async {
+      await abrir(tester, const Cadastro(categoriaInicial: 2));
+      await adicionarIngrediente(tester, nome: 'Leite', qtd: '2', unidade: 'xícara');
+      await tocar(tester, find.widgetWithText(TextButton, 'Adicionar'));
+      expect(dialogoAberto, findsNothing);
+      await deixarIoTerminar(tester);
+
+      await tocar(tester, find.text('Adicionar Ingrediente'));
+      await tocar(tester, find.widgetWithText(InputChip, 'xícara'));
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Descartar o que digitou?'), findsOneWidget);
+      await tester.binding.handlePopRoute(); // "voltar" na pergunta = continuar editando
+      await tester.pumpAndSettle();
+      expect(find.text('Descartar o que digitou?'), findsNothing);
+      expect(dialogoAberto, findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Descartar'));
+      await tester.pumpAndSettle();
+      expect(dialogoAberto, findsNothing);
+      expect(find.text('• 2 xícara de Leite'), findsOneWidget);
+      expect(find.textContaining('• '), findsOneWidget, reason: 'nada novo entrou na lista');
     });
   });
 

@@ -126,8 +126,7 @@ Casos de borda:
     temperatura?" → "A receita não informa a temperatura para o passo 2. Ele diz: Refogue a cebola."; "qual a
     temperatura do forno?" → "O forno deve estar a 180 graus, no passo 5: ..."; "qual a temperatura para assar?" → a
     do passo 5. Na lista de ingredientes, "qual a temperatura?" → "O forno deve estar a 180 graus, no passo 5: ...".
-    Implementação: pendente a parte "sem citar forno, no preparo" (o código de a9ab196 responde o forno de qualquer
-    passo também na fala sem "forno");
+    Implementação: feita (da26359/a5a33ed, `_temperatureAnswer`; conferência de 2026-12-20);
 - dado de segurança alimentar: ver RN-004;
 - **alimento que a receita não cita** (T-338, item (c) do T-225; decisão do analista, 2026-12-15; aplica a RN-001 e
   o "nunca citar o tempo de outro passo"): pergunta de tempo ("quanto tempo cozinha/leva/demora/assa o X?") cujo
@@ -160,7 +159,7 @@ Casos de borda:
 
   | Termo geral (dispara) | Membros (contam como presença do termo geral) |
   |---|---|
-  | peixe | salmão, tilápia, bacalhau, atum, sardinha, merluza, pescada, pescadinha, truta, robalo, linguado, cação, pintado, tambaqui, dourado |
+  | peixe | salmão, tilápia, bacalhau, atum, sardinha, merluza, pescada, pescadinha, truta, robalo, linguado, cação, tambaqui |
   | marisco (e "fruto(s) do mar") | camarão, lula, polvo, mexilhão, lagosta, caranguejo, siri, ostra, vieira, sururu |
   | macarrão | espaguete, spaghetti, penne, talharim, fettuccine, linguine, fusilli, parafuso, rigatoni, farfalle, gravatinha, lasanha, canelone, nhoque, miojo |
   | porco | lombo, lombinho, pernil, costelinha, bisteca, suíno, suína, leitão, bacon, toucinho, panceta, linguiça, calabresa |
@@ -177,9 +176,15 @@ Casos de borda:
      Exceção: sinônimos (mandioca/aipim/macaxeira; espaguete/spaghetti; frango/galinha) valem um pelo outro.
   3. **Membros que disparam sozinhos** (entram em `_commonFoods`, além dos que já estão): espaguete, spaghetti,
      penne, talharim, fusilli, champignon, shimeji, shiitake, aipim, macaxeira, truta, robalo, ostra. Membros que são
-     **nome de prato ou palavra ambígua** (lasanha, canelone, nhoque, miojo, bacon, linguiça, calabresa, suíno/suína,
+     **nome de prato ou palavra ambígua** (lasanha, canelone, nhoque, miojo, calabresa, suíno/suína,
      leitão, peito, asa, coxinha, parafuso, gravatinha) **só contam para presença**, nunca disparam (BUG-M4-14 e lado
-     seguro).
+     seguro). Bacon e linguiça **disparam** como alimento próprio (já estavam na lista do T-338; não são ambíguos) e
+     também contam como presença de porco (decisão do analista na conferência de 2026-12-20).
+  3a. **"Dourado" e "pintado" fora do mapa** (decisão do analista na conferência de 2026-12-20): são adjetivos comuns
+     em receita ("até ficar dourado"); como membro de peixe, fariam "peixe" contar como presente em qualquer receita
+     dourada. Ex.: "Frango assado" com passo "asse até ficar dourado": "quanto tempo assa o peixe?" → "A receita não
+     fala de peixe. ...". Peixe dourado/pintado só é reconhecido se a receita disser "peixe".
+  3b. "Fruto(s) do mar" **na fala** dispara como o termo geral marisco (igual a "marisco").
   4. **Fora do mapa de propósito**: "filé" (filé mignon é boi) e "massa" (massa de bolo, de pão) não são membros de
      peixe, frango nem macarrão.
   5. **Lombo e pernil que não são de porco** (mesma lista da T-337, RN-004): "lombo/pernil (de/do/da) bacalhau,
@@ -348,7 +353,10 @@ da P25, sem mover.
 Ex.: indicador no leite (já separado), açúcar ainda não: "qual o próximo?" → "Próximo ingrediente: 2 xícaras de
 açúcar." e o indicador vai ao açúcar; "lê o próximo" → "O próximo ingrediente é 2 xícaras de açúcar." e o indicador
 fica no leite; "lê o próximo passo" → "O passo 1 é: ...". Texto da fala nova com o designer-ux (pode trocar sem
-mudar o sentido). Implementação: pendente ("lê o próximo" separando ingredientes hoje lê o passo).
+mudar o sentido). Implementação: feita (da26359/a5a33ed, `_repeatIntent`; conferência de 2026-12-20).
+Lacuna (PENDENTE DE CONFIRMAÇÃO, recomendação do analista em 2026-12-20): "lê/repete/fala o próximo **ingrediente**"
+(verbo de leitura + a palavra "ingrediente") hoje segue a P25 e **move** o indicador. Recomendação: só ler, sem mover,
+coerente com "lê o próximo passo" (P26 só lê) e com "lê o próximo"; "qual o próximo ingrediente?" continua movendo (P25).
 **Exceção: "qual o próximo?" no preparo** (DONO, P16, 2026-12-13). Durante o preparo (modo passos), "qual o próximo
 (passo)?" e "o que faço depois?" são pedido de avançar: vão ao passo seguinte e o leem (`next_step`). Fora do preparo
 (lista de ingredientes ou receita só aberta), a mesma fala só lê o próximo passo, sem mover nem mudar o modo.
@@ -495,10 +503,17 @@ Casos de borda:
   de atendimento é forma aceita. **Link web** (DONO, 2026-12-20, T-307, proposta do analista: "Pode fazer"): o link
   aponta para a seção "Como excluir sua conta" da Política de Privacidade publicada na web, com os passos no app
   (ícone da conta > "Excluir conta" > senha) e o pedido pelo e-mail de contato único dos apps, enviado **a partir do
-  e-mail da conta**; prazo de atendimento e prova de identidade com o juridico (texto em
-  `docs/juridico/POLITICA-PRIVACIDADE.md`; hospedagem no ADR-004 do arquiteto). Até o e-mail existir (T-282), a
-  seção fica com o marcador "mozartlabs.suporte@gmail.com" e a publicação continua bloqueada. Sem esse link, o app não passa
-  na Play. Ex.: pessoa sem o app instalado abre o link da ficha da Play → lê a seção → manda e-mail do endereço da
+  e-mail da conta** (texto em `docs/juridico/POLITICA-PRIVACIDADE.md`, âncora `#como-excluir-sua-conta`;
+  hospedagem no ADR-004 do arquiteto). E-mail de contato: mozartlabs.suporte@gmail.com (criado pelo dono, T-282).
+  Procedimento do pedido por e-mail (juridico, PARECERES 2026-12-20; LGPD art. 18 e 19):
+  1. **Identidade**: só vale pedido enviado **do e-mail da conta**; de outro e-mail → resposta pedindo que escreva
+     do e-mail da conta (nada é apagado). Sem acesso ao e-mail mas com a senha → excluir pelo app.
+  2. **Confirmação**: antes de apagar, responder **ao e-mail da conta** pedindo confirmação.
+  3. **Prazo**: excluir a conta e as receitas em **até 15 dias contados da confirmação** e avisar por e-mail.
+  4. **Sem resposta em 30 dias** à confirmação → o pedido é encerrado sem apagar nada (pode pedir de novo).
+  Ex.: pedido em 01/03 do e-mail da conta; confirmação pedida em 02/03; pessoa confirma em 05/03 → exclusão até
+  20/03. Sem confirmação até 01/04 (30 dias após 02/03) → encerrado. Sem esse link, o app não passa na Play.
+  Ex.: pessoa sem o app instalado abre o link da ficha da Play → lê a seção → manda e-mail do endereço da
   conta → o pedido é atendido no prazo da Política e ela recebe a confirmação;
 - **e-mail de contato** (DONO, 2026-12-13): um único e-mail para todos os apps, a criar pelo dono; até existir, Política
   de Privacidade e ficha da Play ficam incompletas (bloqueia a publicação, não o desenvolvimento);
@@ -596,7 +611,7 @@ abaixo; número acima do limite da validação S-02). **Não** conta: quantidade
 não reconhecida segue como hoje, sem aviso).
 Ex.: texto com "farinha | abc | xícara" e "leite | 1,5 | xícara" → 2 ingredientes, leite com 1,5; aviso "1
 ingrediente com quantidade inválida entrou como 'a gosto'. Confira na lista.". Texto com "sal | | " → "sal a gosto",
-sem aviso. Implementação: pendente.
+sem aviso. Implementação: feita (da26359/a5a33ed, `_importarReceitaTexto`; conferência de 2026-12-20).
 Vale também para a linha "-1 xícara de leite": hoje o "-" é lido como marcador de lista e a linha entra com
 quantidade 1 (caso de borda aceito: "-" no início é marcador, RN-016).
 Fonte: `cadastro_page.dart` (diálogos de ingrediente, `_salvarUnidade`), `recipe_language.dart` (`spoken`),
@@ -696,8 +711,8 @@ digitou?"; "Continuar editando" → o diálogo continua com "40"; "Descartar" �
 Abre "Adicionar ingrediente" e aperta voltar sem digitar → fecha, nada criado. "Alterações ainda não enviadas": toque
 fora → nada acontece; voltar → como Cancelar (não sai da conta).
 Texto da pergunta e dos botões: sugestão; final com o designer-ux (pode trocar sem mudar o sentido).
-Implementação: pendente (T-237: hoje o voltar não faz nada nos diálogos do cadastro; T-239: "Alterações ainda não
-enviadas" e "Como usar o assistente" fecham com toque fora).
+Implementação: feita em da26359/a5a33ed, exceto o diálogo de carregamento ao excluir receita, que ainda fecha pelo
+"voltar" (`recipe_details_page.dart` `_excluirReceita`, achado da conferência de 2026-12-20).
 Fonte: `cadastro_page.dart` (`_abrirDialogo`), `main.dart` (`_sair`), `recipe_details_page.dart`.
 
 ## Categorias e listagem

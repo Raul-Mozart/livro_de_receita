@@ -82,7 +82,7 @@ class AppbarCustomizado extends StatelessWidget implements PreferredSizeWidget {
                   enabled: false,
                   child: Text(
                     emailUsuario!,
-                    style: TextStyle(color: Colors.grey.shade700),
+                    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
                   ),
                 ),
               const PopupMenuItem<String>(
@@ -91,7 +91,7 @@ class AppbarCustomizado extends StatelessWidget implements PreferredSizeWidget {
                   children: [
                     Icon(Icons.logout, size: 20),
                     SizedBox(width: 8),
-                    Text('Sair'),
+                    Flexible(child: Text('Sair')),
                   ],
                 ),
               ),
@@ -121,7 +121,9 @@ class AppbarCustomizado extends StatelessWidget implements PreferredSizeWidget {
                     children: [
                       Icon(Icons.delete_forever, size: 20, color: Theme.of(context).colorScheme.error),
                       const SizedBox(width: 8),
-                      Text('Excluir conta', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                      Flexible(
+                        child: Text('Excluir conta', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                      ),
                     ],
                   ),
                 ),

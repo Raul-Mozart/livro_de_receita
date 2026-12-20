@@ -44,13 +44,21 @@ void main() {
   });
 
   // Arquivo real + Firestore falso: deixa o I/O terminar fora do relógio falso
+  // T-358: espera de condição, não de tempo fixo. Roda o I/O real fora do
+  // relógio falso até a fila do ProgressoPreparoStore ficar parada por duas
+  // voltas seguidas (nada novo entrou na fila depois do pump).
   Future<void> esperarIo(WidgetTester tester) async {
-    await tester.runAsync(() async {
-      for (var i = 0; i < 60; i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-        await tester.pump();
-      }
-    });
+    var paradas = 0;
+    for (var i = 0; i < 500 && paradas < 2; i++) {
+      final fila = ProgressoPreparoStore.esvaziarFila();
+      var pronta = false;
+      // A continuação do I/O roda na zona do relógio falso e só anda no pump:
+      // esperar a fila dentro do runAsync trava o teste
+      fila.whenComplete(() => pronta = true);
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 2)));
+      await tester.pump();
+      paradas = pronta && identical(ProgressoPreparoStore.esvaziarFila(), fila) ? paradas + 1 : 0;
+    }
     await tester.pump();
   }
 

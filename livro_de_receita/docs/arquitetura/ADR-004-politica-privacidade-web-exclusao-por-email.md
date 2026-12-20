@@ -58,8 +58,11 @@ por e-mail descrito na seção `#como-excluir-sua-conta` da Política.**
    - Política: `https://<projeto>.pages.dev/livro-de-receitas/privacidade/`
    - Exclusão (Play): `https://<projeto>.pages.dev/livro-de-receitas/privacidade/#como-excluir-sua-conta`
 3. `public/_headers`: `Content-Security-Policy: default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none';
-   form-action 'none'; frame-ancestors 'none'`, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`
-   (revisor-seguranca confere). Cloudflare Web Analytics desligado.
+   form-action 'none'; frame-ancestors 'none'`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`,
+   `X-Content-Type-Options: nosniff`, `Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()`
+   (seg 2026-12-20). CSS só em arquivo externo (sem `style=` inline). HSTS dispensável (`.dev` está no preload).
+   Cloudflare Web Analytics desligado; deployments de pré-visualização desligados (Settings > Builds > Preview: None);
+   app GitHub da Cloudflare com "Only select repositories" = só o repositório da página.
 4. Fonte da verdade do texto: `docs/juridico/POLITICA-PRIVACIDADE.md` (este repo). O HTML é cópia fiel; mudança na
    Política = mudar os dois no mesmo dia e atualizar "Última atualização" (versões antigas ficam no git dos dois repos).
 5. Domínio guarda-chuva (ADR-005 do blog, +~R$ 40/ano): **opcional, decisão e gasto do dono**. Se vier depois, o
@@ -104,7 +107,7 @@ até 25 MiB. Domínio guarda-chuva opcional: ~R$ 40/ano (estimativa do ADR-002 d
 
 ## Mudanças no app (fora deste ADR, para quem codar)
 - **Link para a Política dentro do app** (exigência da Play, J-04): na tela de login/cadastro e no menu. Abrir no
-  navegador externo com `url_launcher` (pacote oficial do flutter.dev; dependência nova: versão fixa, revisor-seguranca)
+  navegador externo com `url_launcher` (pacote oficial do flutter.dev; dependência nova: versão travada pelo `pubspec.lock` versionado, revisor-seguranca APTO 2026-12-20; feito em `lib/util/links.dart`)
   e URL numa constante única. Alternativa sem dependência: Política como texto dentro do app (duplica o texto: não
   recomendado). Se usar `canLaunchUrl` no Android 11+, declarar `<queries>` para `https` no manifesto (conferir no
   README do pacote na implementação).

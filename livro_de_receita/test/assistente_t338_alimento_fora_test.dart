@@ -162,4 +162,17 @@ void main() {
           isNot(contains('não fala de')));
     });
   });
+  // Conferência do analista (2026-12-20): achados 1 e 3
+  test('"dourado" (cor) não faz o peixe contar como presente', () {
+    final r = pergunta('quanto tempo assa o peixe?',
+        titulo: 'Frango assado', ingredientes: const ['frango'], passos: const ['Asse até ficar dourado.']);
+    expect(r.responseText, startsWith('A receita não fala de peixe.'));
+  });
+
+  test('"frutos do mar" na fala: dispara se a receita não tem marisco', () {
+    expect(pergunta('quanto tempo cozinha os frutos do mar?').responseText, startsWith('A receita não fala de frutos do mar.'));
+    final r = pergunta('quanto tempo cozinha os frutos do mar?',
+        titulo: 'Paella', ingredientes: const ['camarão', 'arroz'], passos: const ['Cozinhe o camarão por 5 minutos.']);
+    expect(r.responseText, isNot(contains('não fala de')));
+  });
 }

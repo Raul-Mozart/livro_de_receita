@@ -293,13 +293,20 @@ void main() {
       if (docs.existsSync()) docs.deleteSync(recursive: true);
     });
 
+    // T-358: espera de condição, não de tempo fixo (fila do store parada
+    // por duas voltas seguidas depois do pump)
     Future<void> esperarIo(WidgetTester tester) async {
-      await tester.runAsync(() async {
-        for (var i = 0; i < 60; i++) {
-          await Future<void>.delayed(const Duration(milliseconds: 10));
-          await tester.pump();
-        }
-      });
+      var paradas = 0;
+      for (var i = 0; i < 500 && paradas < 2; i++) {
+        final fila = ProgressoPreparoStore.esvaziarFila();
+        var pronta = false;
+        // A continuação do I/O roda na zona do relógio falso e só anda no pump:
+        // esperar a fila dentro do runAsync trava o teste
+        fila.whenComplete(() => pronta = true);
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 2)));
+        await tester.pump();
+        paradas = pronta && identical(ProgressoPreparoStore.esvaziarFila(), fila) ? paradas + 1 : 0;
+      }
       await tester.pump();
     }
 

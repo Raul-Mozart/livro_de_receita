@@ -420,3 +420,12 @@ test('T-322: membros novos de peixe e marisco (truta, robalo, ostra, lagosta); "
   assert.equal(run('A lagosta pode ficar crua.', truta), FALLBACK_TEXT);
   assert.equal(run('Deixe dourado e sirva ao ponto.', truta), 'Deixe dourado e sirva ao ponto.');
 });
+
+test('T-322 / seg MÉDIO 1: "claras cruas" sem artigo sai; "pintado" é peixe (BAIXO 2)', () => {
+  const mousse = sanitizeRequest({ title: 'Mousse', ingredients: ['4 claras', 'chocolate'], instructions: ['Bata as claras'] });
+  for (const t of ['Pode usar claras cruas.', 'Pode deixar cinco claras cruas.', 'A clara pode ficar crua.']) {
+    assert.equal(run(t, mousse), FALLBACK_TEXT, t);
+  }
+  const pintado = sanitizeRequest({ title: 'Pintado na brasa', ingredients: ['pintado'], instructions: ['Asse o pintado'] });
+  assert.equal(run('Pode servir o pintado malpassado.', pintado), FALLBACK_TEXT);
+});
