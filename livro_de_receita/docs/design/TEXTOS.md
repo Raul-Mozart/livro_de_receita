@@ -89,9 +89,24 @@
 | Excluída fora deste aparelho (no login, P24) | Esta conta foi excluída. As receitas guardadas neste celular também foram apagadas. |
 - P24: texto próprio, não reaproveitar o de sucesso. Quem vê não excluiu aqui: "Sua conta foi excluída." soa como erro do
   app e não explica por que as receitas sumiram. Não citar "em outro aparelho" (a exclusão pode ter vindo de pedido por
-  e-mail ao suporte). Os dois avisos são lidos pelo TalkBack ao abrir o login (anúncio feito pela `LoginPage` quando
-  há aviso, não por quem o define), pois o cartão nasce junto com a tela e não é anunciado sozinho.
+  e-mail ao suporte). Os dois avisos são lidos pelo TalkBack ao abrir o login (anúncio feito por quem define o aviso:
+  `ExcluirContaPage` no sucesso, `AuthGate` na exclusão fora do aparelho; a `LoginPage` não anuncia), pois o cartão nasce
+  junto com a tela e não é anunciado sozinho.
 - Não usar "Tem certeza?" nem exclamação; o botão repete o verbo do título ("Excluir conta"), nunca "OK"/"Sim".
+
+## Sessão vencida ou inválida (T-409 · decisão do dono 2026-12-20 · no login)
+| Elemento | Texto |
+|---|---|
+| Aviso no login | Por segurança, entre de novo na sua conta. Nada foi apagado: suas receitas voltam assim que você entrar. |
+- Sem "sessão", "token" ou "expirou" (jargão; "expirou" ainda soa como perda). "Por segurança" explica sem culpar a pessoa
+  e cobre as causas (token vencido, senha trocada, acesso revogado). "Nada foi apagado" vem antes da ação para tirar o
+  susto de quem vê o app vazio no login; não citar "neste celular" (o texto de P24 usa isso para dizer o contrário).
+- Visual: o mesmo cartão do aviso de conta excluída serve sem variação. Ele já é neutro (`surfaceContainerHighest`,
+  `Icons.info_outline` em `onSurfaceVariant`, texto `onSurface`), não parece erro (R-12). Não usar ícone de alerta nem
+  cor de erro: a situação é informativa e nada se perdeu.
+- Mesmo comportamento dos outros avisos: anunciado ao TalkBack pelo `AuthGate` (quem define o aviso) ao ir para o login;
+  some quando a pessoa começa a digitar o e-mail. O e-mail da conta recusada vem preenchido no campo (`emailInicial`, só
+  em memória; menos digitação, reconhecer em vez de lembrar).
 
 ## Política de Privacidade (J-04 · ADR-004 · especificado em 2026-12-20)
 URL em constante única (ex.: `lib/util/links.dart`): `kUrlPoliticaPrivacidade` =
@@ -158,6 +173,8 @@ Regras:
 | Ingrediente anterior (T-378; só lê, não move o indicador) | O ingrediente anterior é {item}. |
 | Ingrediente anterior no 1º ingrediente (T-378) | Você está no primeiro ingrediente, não tem ingrediente antes dele. |
 | Anterior no passo 1 | Você está no primeiro passo, não tem passo antes dele. Quer que eu repita o passo 1? |
+| Próximo no último passo (T-409) | Você está no último passo, não tem passo depois dele. Quer que eu repita o passo {N}? ({N} = número do último passo) |
+| Próximo com todos os passos concluídos e o marcador antes do último (fora do preparo; sugestão do designer-ux 2026-12-22) | Todos os passos já foram concluídos, não tem passo depois do último. (sem oferecer repetir) |
 | Ingredientes do passo anterior (T-387; cozinhando, "repete o ingrediente do passo anterior"; só lê, não move o passo) | O passo {N} usa {lista}. ({lista} = forma falada, ordem da lista, unida por "e": "3 ovos e 1 xícara de leite") |
 | Passo anterior sem ingrediente da lista (T-387) | O passo {N} não usa ingrediente da lista. Ele diz: {texto} |
 | Ingredientes do passo anterior, no passo 1 (T-387) | Mesma fala de "Anterior no passo 1". |

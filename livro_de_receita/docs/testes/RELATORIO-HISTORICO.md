@@ -1,5 +1,54 @@
 # Histórico de testes (rodadas antigas)
 
+## 2026-12-20 · Testador · Lote BAIXOS (T-366, T-368, T-369, T-370, T-372, T-377, T-378, SEC-LB-02/03; T-371 tentado) · base aed26d3 + working tree
+
+**Escopo:** `backend/src/foodSafety.js` (RISKY_OTHER, DOURADO_FISH); `local_recipe_interpreter.dart` (`_temperatureAnswer`, `_repeatIntent`, `_wantsReadOther`); `cadastro_page.dart` (`parseIngredienteLinha`); `quantidade.dart` (`_valorEscrito`, `lerQuantidade`, `erroQuantidade`); `auth_gate.dart` (`_verificarConta`).
+**Comandos:** `flutter test --reporter failures-only` (2x) · `flutter test` nos 2 arquivos novos · `cd backend; npm test`.
+**Resumo:** Flutter 960 testes: 956 ok, 0 falhas, 4 ignorados (BUG-L71..L74). Backend 162: 157 ok, 0 falhas, 5 ignorados (BUG-L69, BUG-L70). Cobertura não medida.
+Testes novos: `test/testador_lote_2026_12_20_baixos_test.dart`, `test/cadastro_importacao_t368_bordas_test.dart`, `backend/test/food-safety-dourado-bordas.test.js`.
+
+- T-377: a suíte inteira rodou 2x nesta rodada (913 e 956 ok); "falha do seletor" de `cadastro_reteste_ce0b74c` não apareceu.
+- T-371 (P24 no emulador): **não executado**. O AVD Pixel_8_API_36 não chegou ao adb em ~8 min (máquina carregada); emuladores do Firebase subiram (8080/9099/4400) e foram encerrados. Só havia um aparelho físico conectado (não usado). Falta: emulador Android que inicialize; repetir em máquina livre.
+- OK: tucunaré, "douradas cruas", "filé de dourada", cor dourada em frango e rabanada; "manteiga/ovos em temperatura ambiente" nos 3 modos; "ingrediente anterior" com indicador -1, 0, fim e 99; ponto de milhar e "-0/-0,0/-0.000/-00"; 400 dígitos; "leite|2", "leite | 2 |", "leite | -0 | ml", emoji no nome; T-372 coberto pelos testes do desenvolvedor.
+
+### BUG-L69 · MÉDIO · RN-004 / SEC-LB-02 — receita de dourado com título comum não ativa o contexto de peixe
+- Teste: `backend/test/food-safety-dourado-bordas.test.js` (3 casos, skip).
+- Passos: receita "Dourado na brasa" (ou "Moqueca de dourado", "Dourado ao forno"), ingredientes "1 dourado inteiro", passo "Limpe o peixe"; IA responde "Pode servir o dourado malpassado.".
+- Esperado: frase sai (FALLBACK_TEXT). Obtido: fica.
+- Causa: `DOURADO_FISH` só casa "filé/posta/lombo de dourado", "dourado assado/grelhado/frito" e "dourado cru"; "dourado na brasa/ao forno/inteiro", "moqueca de dourado" ficam fora.
+- Sugestão: `douradoFish` também verdadeiro quando o contexto tem "dourado" e outra palavra de peixe (`peixe`, `RISKY_OTHER` sem a parte do dourado) ou padrões "de dourado", "dourado (na|ao|inteiro|em postas)".
+
+### BUG-L70 · BAIXO · RN-004 / SEC-LB-02 — "dourada assada"/"dourado frito" de batata ou pão viram peixe
+- Teste: `backend/test/food-safety-dourado-bordas.test.js` (2 casos, skip).
+- Passos: receita "Batatas douradas assadas"; IA: "Sirva a batata dourada com molho vermelho." (ou "Pão dourado frito" + "Sirva o pão dourado com geleia vermelha.").
+- Esperado: frase fica. Obtido: troca pelo FALLBACK_TEXT ("Esse detalhe eu não consigo te passar com segurança...").
+- Causa: `dourad[ao]s? (assad|grelhad|frit)[ao]s?` casa a cor; com `douradoFish` todo "dourado" da frase vira peixe e o `sirva ... vermelh` do UNDERCOOKED derruba a frase.
+- Sugestão: excluir quando "dourado" vem logo depois de batata/pão/frango/legume/rabanada/torrada etc., ou exigir que o contexto não tenha esses alimentos antes do "dourad".
+
+### BUG-L71 · BAIXO · RN-003 / T-366 — "o sal é em temperatura ambiente?" responde a manteiga sem sal
+- Teste: `test/testador_lote_2026_12_20_baixos_test.dart` (skip).
+- Passos: ingrediente "200 g de manteiga sem sal em temperatura ambiente"; pergunta "o sal é em temperatura ambiente?".
+- Esperado: não citar a manteiga. Obtido: "A receita pede 200 gramas de manteiga sem sal em temperatura ambiente.".
+- Causa: casa qualquer palavra do ingrediente, inclusive depois de "sem". Sugestão: ignorar palavras precedidas de "sem" (ou casar pelo nome principal do `ParsedIngredient`).
+
+### BUG-L72 · BAIXO · RN-005 / T-378 — "repete o ingrediente do passo anterior" lê o ingrediente anterior da lista
+- Teste: `test/testador_lote_2026_12_20_baixos_test.dart` (skip).
+- Obtido (modo passos, indicador em ovos): "O ingrediente anterior é açúcar.". Esperado: não tratar como T-378 (o "anterior" qualifica o passo); regra sem caso definido, confirmar com o analista.
+- Sugestão: no ramo T-378 exigir "ingrediente anterior/de antes" adjacentes (ou recusar quando houver "passo|etapa").
+
+### BUG-L73 · BAIXO · RN-005 / T-378 — "não entendi o ingrediente anterior" explica o passo anterior
+- Teste: `test/testador_lote_2026_12_20_baixos_test.dart` (skip).
+- Obtido: `explain_step` "No passo 1: Misture.". Esperado: ler o ingrediente anterior (ou ao menos não falar do passo).
+- Causa: `if (_wantsExplanation(u)) return null;` vem antes do ramo T-378. Sugestão: tratar o ramo do ingrediente anterior antes desse retorno.
+
+### BUG-L74 · BAIXO · RN-013 / T-368 — "sal | a gosto" agora conta como quantidade inválida
+- Teste: `test/cadastro_importacao_t368_bordas_test.dart` (skip).
+- Obtido: item "• sal | a gosto a gosto" e aviso "1 ingrediente ficou "a gosto" porque a quantidade não foi entendida". Antes do T-368 não havia aviso (o nome já ficava errado).
+- Esperado: "• sal a gosto", sem aviso (como "sal | |"). Sugestão: `partes[1]` normalizado igual a "a gosto" → quantidade 0 e nome `partes[0]`.
+
+**Observação (sem bug, decisão do analista):** T-372 ignora a limpeza quando outra conta B já entrou; a pasta do aparelho da conta A excluída (rascunho, unidades, progresso, fotos) e o cache dela ficam até... nunca (A não entra mais). RN-025 diz que os dados daquela conta são apagados. Sugestão: no ramo T-372, apagar só a pasta da conta A, sem sair de B nem limpar o Firestore.
+**Riscos sem cobertura:** T-371 no Android; "qual era o ingrediente anterior?" e "volta para o ingrediente anterior" listam todos os ingredientes (fora do T-378); frase com duas perguntas ("temperatura do forno? a manteiga é ambiente?") responde só a manteiga; "Pode servir levemente cru por dentro" sem nome do alimento não sai em receita de peixe (já era assim).
+
 ## 2026-12-20 · Testador · Reteste T-367 / BUG-L65 (RN-005) · commit 29c0ad2 (base b1e3569)
 
 **Escopo:** `_wantsReadOther` e `_repeatIntent` em `lib/assistant/local_recipe_interpreter.dart`.

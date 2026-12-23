@@ -6,11 +6,13 @@ final RegExp _emailValido = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
 // Tela de entrada: login, criação de conta e recuperação de senha por e-mail
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key, required this.auth, this.aviso});
+  const LoginPage({super.key, required this.auth, this.aviso, this.emailInicial});
 
   final AuthService auth;
   // Aviso fixo acima do formulário (RN-025: "Sua conta foi excluída.")
   final ValueNotifier<String?>? aviso;
+  // T-409: e-mail da conta cuja sessão foi recusada (designer: reconhecer em vez de lembrar)
+  final String? emailInicial;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -21,16 +23,41 @@ class _LoginPageState extends State<LoginPage> {
   final _emailController = TextEditingController();
   final _senhaController = TextEditingController();
   final _confirmacaoController = TextEditingController();
+  // Designer (T-409): com o e-mail já preenchido, o foco vai direto para a senha
+  final _senhaFoco = FocusNode();
   bool _criarConta = false;
   bool _enviando = false;
   bool _senhaVisivel = false;
   String? _erro;
 
   @override
+  void initState() {
+    super.initState();
+    _emailController.text = widget.emailInicial ?? '';
+    if (widget.emailInicial != null) _focarSenha();
+  }
+
+  void _focarSenha() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _senhaFoco.requestFocus();
+      });
+
+  // A sessão pode ser recusada antes de a tela de login sair da árvore: o estado é o mesmo
+  @override
+  void didUpdateWidget(LoginPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final email = widget.emailInicial;
+    if (email != null && email != oldWidget.emailInicial && _emailController.text.isEmpty) {
+      _emailController.text = email;
+      _focarSenha();
+    }
+  }
+
+  @override
   void dispose() {
     _emailController.dispose();
     _senhaController.dispose();
     _confirmacaoController.dispose();
+    _senhaFoco.dispose();
     super.dispose();
   }
 
@@ -188,6 +215,7 @@ class _LoginPageState extends State<LoginPage> {
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: _senhaController,
+                      focusNode: _senhaFoco,
                       onChanged: (_) => widget.aviso?.value = null,
                       decoration: _decoracao(
                         'Senha',

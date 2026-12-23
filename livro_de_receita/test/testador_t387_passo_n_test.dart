@@ -112,7 +112,7 @@ void main() {
     ]) {
       test('"${caso.$1}" responde o passo ${caso.$2}', () {
         expect(_i(passo: 0).interpret(caso.$1).responseText, startsWith('O passo ${caso.$2} '));
-      }, skip: caso.$3 ? 'BUG-L79: ordinal/"último" antes de "passo N" na mesma fala responde o segundo citado' : false);
+      });
     }
   });
 
@@ -122,7 +122,7 @@ void main() {
       expect(r.responseText, 'Essa receita tem só 4 passos. Quer que eu leia o passo atual?');
       expect(r.pendingAction, 'current_step');
       expect(r.stepIndex, anyOf(isNull, 0));
-    }, skip: 'BUG-L78: "passo zero" cai no "não entendi"');
+    });
 
     test('"passo 0" oferece ler o atual', () {
       expect(_i(passo: 0).interpret('quais os ingredientes do passo 0?').responseText,
@@ -149,14 +149,41 @@ void main() {
     });
   });
 
-  group('T-387 bordas: "próximo passo" (REGRAS, recomendação do analista)', () {
+  group('T-387 bordas: "próximo passo" (DONO 2026-12-20)', () {
     test('"ingredientes do próximo passo" no passo 1 → passo 2', () {
       expect(_i(passo: 0).interpret('quais os ingredientes do próximo passo?').responseText, _passo2);
-    }, skip: 'BUG-L77: "ingredientes do próximo passo" avança (next_step) em vez de listar');
+    });
     test('"ingredientes do próximo passo" no último → não há próximo', () {
       expect(_i(passo: 3).interpret('quais os ingredientes do próximo passo?').responseText,
-          startsWith('Este é o último passo, não há próximo.'));
-    }, skip: 'BUG-L77: no último passo responde "Esse já é o último passo. Passo 4: ..." (next_step)');
+          startsWith('Você está no último passo, não tem passo depois dele.'));
+    });
+    for (final fala in ['o que vai no próximo passo?', 'quais os ingredientes da próxima etapa?', 'ingredientes do passo seguinte']) {
+      test('"$fala" no passo 1 → lista o passo 2, sem mover', () {
+        final r = _i(passo: 0).interpret(fala);
+        expect(r.responseText, _passo2);
+        expect(r.stepIndex, anyOf(isNull, 0));
+      });
+    }
+    test('fora do preparo (P16): nada concluído → passo 1', () {
+      expect(_i(passo: 0, modo: RecipeAssistantModes.ingredientes).interpret('quais os ingredientes do próximo passo?').responseText,
+          'O passo 1 usa 3 ovos.');
+    });
+    test('"lê o próximo passo" (sem ingrediente) segue lendo o passo', () {
+      expect(_i(passo: 0).interpret('lê o próximo passo').responseText, contains('Junte o açúcar'));
+    });
+  });
+
+  group('T-387: "mostra/abre os ingredientes do passo N" só lista (DONO 2026-12-20)', () {
+    for (final fala in ['mostra os ingredientes do passo 2', 'abre os ingredientes do passo 2', 'me mostre os ingredientes da etapa 2']) {
+      test('"$fala" lista sem mover', () {
+        final r = _i(passo: 0).interpret(fala);
+        expect(r.responseText, _passo2);
+        expect(r.stepIndex, anyOf(isNull, 0));
+      });
+    }
+    test('"mostra o passo 2" sem ingrediente segue como antes (não vira lista)', () {
+      expect(_i(passo: 0).interpret('mostra o passo 2').responseText, isNot(_passo2));
+    });
   });
 
   group('T-387 bordas: o que NÃO pode virar lista', () {

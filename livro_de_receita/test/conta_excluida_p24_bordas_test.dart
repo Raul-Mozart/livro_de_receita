@@ -58,7 +58,7 @@ void main() {
   group('RN-025/P24 FirebaseAuthService.contaExcluida', () {
     Future<bool> verifica(Future<void> Function() reload, {String uidConectado = 'u1', String uid = 'u1'}) =>
         FirebaseAuthService(_FirebaseAuth(_User(uidConectado, reload)), timeout: const Duration(milliseconds: 50))
-            .contaExcluida(uid);
+            .verificarConta(uid).then((e) => e == EstadoDaConta.excluida);
 
     test('user-not-found → true (conta não existe mais)', () async {
       expect(await verifica(() async => throw FirebaseAuthException(code: 'user-not-found')), isTrue);
@@ -74,6 +74,22 @@ void main() {
       });
     }
 
+    // T-409: token recusado → sessaoInvalida (não apaga nada; só leva ao login)
+    Future<EstadoDaConta> estado(Object erro) =>
+        FirebaseAuthService(_FirebaseAuth(_User('u1', () async => throw erro)), timeout: const Duration(milliseconds: 50))
+            .verificarConta('u1');
+    test('T-409: user-token-expired, invalid-user-token e unknown com INVALID_REFRESH_TOKEN → sessaoInvalida', () async {
+      expect(await estado(FirebaseAuthException(code: 'user-token-expired')), EstadoDaConta.sessaoInvalida);
+      expect(await estado(FirebaseAuthException(code: 'invalid-user-token')), EstadoDaConta.sessaoInvalida);
+      expect(await estado(FirebaseAuthException(code: 'unknown', message: '[ INVALID_REFRESH_TOKEN ]')),
+          EstadoDaConta.sessaoInvalida);
+    });
+    test('T-409: unknown genérico, user-disabled e sem internet → ativa (nada muda)', () async {
+      expect(await estado(FirebaseAuthException(code: 'unknown')), EstadoDaConta.ativa);
+      expect(await estado(FirebaseAuthException(code: 'user-disabled')), EstadoDaConta.ativa);
+      expect(await estado(FirebaseAuthException(code: 'network-request-failed')), EstadoDaConta.ativa);
+    });
+
     test('tempo esgotado (sem resposta) → false', () async {
       expect(await verifica(() => Completer<void>().future), isFalse);
     });
@@ -85,13 +101,13 @@ void main() {
 
     test('SEC-P24-03: uid diferente do conectado → false, sem consultar o servidor', () async {
       final user = _User('u2', () async => throw FirebaseAuthException(code: 'user-not-found'));
-      final r = await FirebaseAuthService(_FirebaseAuth(user)).contaExcluida('u1');
+      final r = await FirebaseAuthService(_FirebaseAuth(user)).verificarConta('u1').then((e) => e == EstadoDaConta.excluida);
       expect(r, isFalse);
       expect(user.recargas, 0);
     });
 
     test('sem usuário conectado → false', () async {
-      expect(await FirebaseAuthService(_FirebaseAuth(null)).contaExcluida('u1'), isFalse);
+      expect(await FirebaseAuthService(_FirebaseAuth(null)).verificarConta('u1').then((e) => e == EstadoDaConta.excluida), isFalse);
     });
   });
 

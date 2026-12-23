@@ -99,12 +99,22 @@ abstract class AuthService {
   // Exclui a conta conectada; só depois de apagar as receitas (RN-025)
   Future<void> deleteAccount();
 
-  // RN-025 / P24: true só quando o servidor responde que a conta conectada não existe
-  // mais (excluída em outro aparelho ou por pedido de e-mail). Sem internet, tempo
-  // esgotado ou qualquer outra falha: false (o app não tem como saber; nada é apagado).
-  // SEC-P24-03: false se a conta conectada não for a do uid informado.
-  Future<bool> contaExcluida(String uid);
+  // RN-025 / P24: excluida só quando o servidor responde que a conta conectada não existe
+  // mais (excluída em outro aparelho ou por pedido de e-mail). T-409 (Q-P24-01, DONO
+  // 2026-12-20, opção b): sessaoInvalida quando o servidor recusa o token da sessão.
+  // Sem internet, tempo esgotado ou qualquer outra falha: ativa (nada muda).
+  // SEC-P24-03: ativa se a conta conectada não for a do uid informado.
+  Future<EstadoDaConta> verificarConta(String uid);
 }
+
+enum EstadoDaConta { ativa, excluida, sessaoInvalida }
+
+// T-409: códigos do Firebase para token recusado; no Android o refresh token inválido
+// chega como "unknown" com o motivo só na mensagem
+bool tokenDaSessaoInvalido(String code, String? message) =>
+    code == 'user-token-expired' ||
+    code == 'invalid-user-token' ||
+    (code == 'unknown' && RegExp('INVALID_REFRESH_TOKEN|TOKEN_EXPIRED').hasMatch(message ?? ''));
 
 class FirebaseAuthService implements AuthService {
   FirebaseAuthService(this._auth, {this.timeout = const Duration(seconds: 20)});
@@ -159,20 +169,26 @@ class FirebaseAuthService implements AuthService {
   }
 
   @override
-  Future<bool> contaExcluida(String uid) async {
+  Future<EstadoDaConta> verificarConta(String uid) async {
     final user = _auth.currentUser;
-    if (user == null || user.uid != uid) return false;
+    if (user == null || user.uid != uid) return EstadoDaConta.ativa;
     try {
       await user.reload().timeout(timeout);
-      return false;
+      return EstadoDaConta.ativa;
     } on FirebaseAuthException catch (e) {
       debugPrint('Firebase Auth: verificação da conta (${e.code})');
-      return e.code == 'user-not-found';
+      if (e.code == 'user-not-found') return EstadoDaConta.excluida;
+      if (tokenDaSessaoInvalido(e.code, e.message)) {
+        // SEC-LB-08: diz qual sinal casou, sem a mensagem
+        debugPrint('Firebase Auth: sessão recusada (${e.code}, sinal=${e.code == 'unknown' ? 'mensagem' : 'codigo'})');
+        return EstadoDaConta.sessaoInvalida;
+      }
+      return EstadoDaConta.ativa;
     } on TimeoutException {
-      return false;
+      return EstadoDaConta.ativa;
     } catch (e) {
       debugPrint('Firebase Auth: verificação da conta (${e.runtimeType})');
-      return false;
+      return EstadoDaConta.ativa;
     }
   }
 

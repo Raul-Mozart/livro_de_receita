@@ -76,12 +76,16 @@ class FakeAuthService implements AuthService {
   // T-372: resposta do servidor por conta, quando o teste quer controlar a demora
   Future<bool> Function(String uid)? respostaDaConta;
 
+  // T-409: resposta do servidor "token da sessão recusado"
+  bool sessaoFoiInvalidada = false;
+
   @override
-  Future<bool> contaExcluida(String uid) async {
+  Future<EstadoDaConta> verificarConta(String uid) async {
     verificacoesDaConta++;
     final resposta = respostaDaConta;
-    if (resposta != null) return resposta(uid);
-    return contaFoiExcluida;
+    final excluida = resposta != null ? await resposta(uid) : contaFoiExcluida;
+    if (excluida) return EstadoDaConta.excluida;
+    return sessaoFoiInvalidada ? EstadoDaConta.sessaoInvalida : EstadoDaConta.ativa;
   }
 }
 

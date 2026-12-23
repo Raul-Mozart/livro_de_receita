@@ -203,6 +203,45 @@ void main() {
       });
     }
 
+    for (final caso in [('o que vai pro passo 1?', 2), ('o que vai pra etapa 1?', 2), ('o que vai pro próximo passo?', 0)]) {
+      test('T-387 (DONO): "${caso.$1}" lista sem mover', () {
+        final r = cozinhando(caso.$2).interpret(caso.$1);
+        expect(r.responseText, 'O passo ${caso.$2 == 0 ? 2 : 1} usa ${caso.$2 == 0 ? '2 xícaras de farinha' : '3 ovos e 1 xícara de leite'}.');
+        expect(r.stepIndex, anyOf(isNull, caso.$2));
+      });
+    }
+
+    test('T-387: "vai pro passo 2" (ordem) ainda move', () {
+      final r = cozinhando(0).interpret('vai pro passo 2');
+      expect(r.action, 'go_to_step');
+    });
+
+    test('T-387 próximo passo: fora do preparo com todos concluídos → não há próximo', () {
+      final r = LocalRecipeInterpreter(RecipeAssistantService.buildContext(
+        title: 'Bolo',
+        ingredients: const ['3 ovos', '1 xícara de leite', '2 xícaras de farinha'],
+        instructions: const ['Bata os ovos com o leite.', 'Acrescente a farinha.', 'Leve ao forno por 30 minutos.'],
+        currentStepIndex: 2,
+        instructionChecked: const [true, true, true],
+        mode: RecipeAssistantModes.ingredientes,
+      )).interpret('quais os ingredientes do próximo passo?');
+      expect(r.responseText, startsWith('Você está no último passo, não tem passo depois dele.'));
+      expect(r.responseText, contains('repita o passo 3'));
+    });
+
+    test('designer: todos marcados à mão com o marcador no passo 1 não oferece o passo errado', () {
+      final r = LocalRecipeInterpreter(RecipeAssistantService.buildContext(
+        title: 'Bolo',
+        ingredients: const ['3 ovos', '1 xícara de leite', '2 xícaras de farinha'],
+        instructions: const ['Bata os ovos com o leite.', 'Acrescente a farinha.', 'Leve ao forno por 30 minutos.'],
+        currentStepIndex: 0,
+        instructionChecked: const [true, true, true],
+        mode: RecipeAssistantModes.ingredientes,
+      )).interpret('quais os ingredientes do próximo passo?');
+      expect(r.responseText, 'Todos os passos já foram concluídos, não tem passo depois do último.');
+      expect(r.pendingAction, isNull);
+    });
+
     test('T-387 passo N: último passo sem ingrediente da lista lê o passo', () {
       expect(cozinhando(0).interpret('quais os ingredientes do último passo?').responseText,
           'O passo 3 não usa ingrediente da lista. Ele diz: Leve ao forno por 30 minutos.');

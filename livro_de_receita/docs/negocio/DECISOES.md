@@ -89,6 +89,12 @@ analista ou pelo designer-ux); T-359: "não haverá troca de token (só o dono t
 | 2026-12-20 | **(T-387)** RN-005: opção A confirmada: "ingrediente(s) do passo anterior" lista os ingredientes do passo antes do atual, sem mover ("O passo N usa X e Y."; sem ingrediente: "O passo N não usa ingrediente da lista. Ele diz: ..."; no 1º passo, fala da P17). Vale também para o passo N ("quais os ingredientes do passo 3?", "repete os ingredientes do passo 3", "o que vai no passo 3?"); "vai para o passo 3" continua movendo | Pergunta sobre ingrediente de um passo é informação (RN-005) | (B) ler o ingrediente anterior da lista (T-378); (C) voltar ao passo anterior e lê-lo |
 | 2026-12-20 | **(T-388)** Backup automático do Android desligado (`allowBackup="false"` + regras de extração do Android 12+ excluindo nuvem e transferência entre aparelhos). Trocar de celular ou reinstalar não traz fotos, rascunho, unidades nem progresso; as receitas voltam pela nuvem ao entrar na conta | Dado de conta excluída não pode voltar por backup (RN-025, LGPD) e a Política fica exata ("só no seu celular") | Manter o backup ligado e explicar na Política (juridico, PARECERES 2026-12-20 (c)); backup só do rascunho/unidades |
 | 2026-12-20 | **(T-359)** Sem troca do `ASSISTANT_APP_TOKEN` agora: nenhum APK anterior a `4359c5a` circulou fora do aparelho do dono | Só o dono tem o app | Trocar o token já (sem ganho) |
+| 2026-12-20 | **(Q-P24-01, T-409)** RN-025: sessão inválida/vencida (`user-token-expired`, `invalid-user-token` ou `unknown` com `INVALID_REFRESH_TOKEN`/`TOKEN_EXPIRED` na mensagem) → sai e vai ao login com aviso de sessão expirada, **sem limpar nada** do aparelho; `unknown` genérico, sem internet e tempo esgotado → nada muda; outra conta conectada → ignora (T-372) | A pessoa não fica numa home vazia achando que perdeu as receitas, e nenhum dado é apagado por engano | (a) manter a home vazia sem aviso; (c) tratar como exclusão e limpar (falso positivo apaga dados) |
+| 2026-12-20 | **(T-387 / BUG-L77)** RN-005: "ingredientes do próximo passo" / "o que vai no próximo passo" listam o passo atual + 1 sem mover; no último passo, "Este é o último passo, não há próximo." | Pergunta de informação não move (RN-005); mesmo formato do passo anterior/passo N | Avançar ao passo seguinte e lê-lo (comportamento anterior, confunde com a P16) |
+| 2026-12-20 | **(T-387)** RN-005: "mostra/abre os ingredientes do passo N" lista sem mover; "mostra o passo N" sem "ingrediente" continua indo ao passo | "Ingrediente" marca pedido de informação | Manter movendo (comportamento anterior) |
+| 2026-12-20 | **(T-410, MÉDIO da conferência)** RN-005: "o que vai/leva pro passo N / pro próximo passo" é pergunta: lista os ingredientes sem mover ("o que" antes do verbo anula a ordem de mover). DONO, na recomendação do analista; implementado (`whatQuestion`) | Pergunta "o que ..." não é ordem | Ir ao passo (comportamento anterior) |
+| 2026-12-20 | **(P17, texto)** RN-005: fala do último passo passa a "Você está no último passo, não tem passo depois dele. Quer que eu repita o passo N?" em "explica/repete/lê o próximo" e "ingredientes do próximo passo" | Mesmo padrão da fala do 1º passo (designer-ux) | Manter "Este é o último passo, não há próximo." |
+| 2026-12-20 | **(SEC-LB-07)** RN-025: conta excluída que chega como token recusado (não `user-not-found`) pode não ser limpa. DONO: confirmar no celular real junto com o T-411 antes de decidir mudança de regra. **PENDENTE** | Não mudar regra sem saber o código real do Firebase | Decidir já sem o teste |
 
 ## Perguntas abertas (para o dono)
 Nenhuma aberta em 2026-12-13. As perguntas 1 a 27 foram respondidas (tabela acima: P1 a P27, todas na recomendação
@@ -105,11 +111,14 @@ T-225); "o que faço em seguida?" = "depois?" (RN-005); "o que faço agora?" sep
 aberta (RN-005, P18: manter o 1º, corrigir o 2º); "meia xícara" e arredondamento da fala em 2 casas (RN-013);
 "2 ovos" sem " de " e categoria sem acento na importação (RN-016); PP-08 (RN-027).
 
-Aberta em 2026-12-20 (achado do teste T-371 no emulador): **Q-P24-01**, sessão com refresh token inválido chega como
-`unknown`, a P24 não dispara e o app abre a home vazia sem aviso. Opções (a) manter, (b) ir ao login com "Sua sessão
-expirou." sem limpar nada, só para o código de token inválido, (c) tratar como exclusão (descartada). Recomendação do
-analista: (b). Detalhe em `REGRAS.md`, RN-025 (P24). Também seguem PENDENTES da T-387: "mostra/abre os ingredientes do
-passo N" (recomendação: lista sem mover) e "ingredientes do próximo passo" (recomendação: passo atual + 1).
+**Q-P24-01** (aberta em 2026-12-20, achado do teste T-371): **DECIDIDA pelo DONO em 2026-12-20**, opção (b) (tabela
+acima; regra em `REGRAS.md`, RN-025, "Sessão expirada"). As duas pendências da T-387 ("mostra/abre os ingredientes do
+passo N" e "ingredientes do próximo passo", BUG-L77) também foram **DECIDIDAS pelo DONO em 2026-12-20**, nas
+recomendações do analista (tabela acima; RN-005).
+
+**SEC-LB-07** (aberta em 2026-12-20, revisor-seguranca): conta excluída que chega como token recusado pode não ser
+limpa no aparelho. Aguarda o teste no celular real (T-411); opções e recomendação em `REGRAS.md`, RN-025, borda
+"conta excluída". "O que vai pro passo N" (MÉDIO de 2026-12-20): **DECIDIDA** (tabela acima).
 
 ### Plano pago com IA (módulo futuro; abertas em 2026-12-14, T-333)
 Exige descoberta própria antes de qualquer código (analista → arquiteto-solucoes → juridico). Não bloqueiam o

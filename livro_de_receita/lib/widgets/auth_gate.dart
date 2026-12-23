@@ -15,6 +15,10 @@ final ValueNotifier<String?> avisoDoLogin = ValueNotifier<String?>(null);
 const String msgContaExcluidaFora =
     'Esta conta foi excluída. As receitas guardadas neste celular também foram apagadas.';
 
+// T-409: sessão recusada pelo servidor; nada foi apagado (designer, TEXTOS.md)
+const String msgSessaoInvalida =
+    'Por segurança, entre de novo na sua conta. Nada foi apagado: suas receitas voltam assim que você entrar.';
+
 // Mostra a tela de login sem usuário conectado e a tela inicial com usuário conectado.
 // A sessão fica salva no aparelho: depois do 1º login o app abre direto, mesmo sem internet.
 class AuthGate extends StatefulWidget {
@@ -51,6 +55,10 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   // Preparo da conta em andamento (adoção de arquivos antigos): a limpeza espera por ele,
   // senão arquivos adotados depois cairiam na pasta da conta excluída (analista, risco 2)
   Future<void>? _conectando;
+  // T-409: conta os logins para ignorar a resposta de uma conferência anterior a um login novo
+  int _logins = 0;
+  // T-409: e-mail preenchido no login depois da sessão recusada (só em memória)
+  String? _emailDoLogin;
 
   @override
   void initState() {
@@ -78,12 +86,26 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
     final limpar = widget.aoContaExcluida;
     if (uid == null || limpar == null || _verificandoConta == uid) return;
     _verificandoConta = uid;
+    final loginNoInicio = _logins;
     try {
-      if (!await widget.auth.contaExcluida(uid)) return;
+      final estado = await widget.auth.verificarConta(uid);
+      if (estado == EstadoDaConta.ativa) return;
       // T-372: outra conta entrou enquanto o servidor respondia. Limpar agora desconectaria
       // essa conta e apagaria o banco local dela; o aviso também ficaria na tela errada.
       if (_uid != null && _uid != uid) {
         debugPrint('Conta excluída: outra conta já conectada, limpeza ignorada');
+        return;
+      }
+      // T-409 (DONO 2026-12-20, opção b): token recusado → login com aviso, SEM limpar nada.
+      // As gravações pendentes ficam na fila do Firestore desta conta e seguem ao entrar de novo.
+      if (estado == EstadoDaConta.sessaoInvalida) {
+        // Ninguém conectado (já saiu) ou novo login durante a conferência: resposta velha, ignora
+        if (_uid != uid || _logins != loginNoInicio) return;
+        debugPrint('Conta: sessão recusada pelo servidor, indo ao login sem limpar');
+        avisoDoLogin.value = msgSessaoInvalida;
+        _emailDoLogin = widget.auth.currentEmail;
+        await widget.auth.signOut();
+        if (mounted) SemanticsService.sendAnnouncement(View.of(context), msgSessaoInvalida, TextDirection.ltr);
         return;
       }
       avisoDoLogin.value = msgContaExcluidaFora;
@@ -118,6 +140,8 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
       return;
     }
     if (uid == _uid) return;
+    _logins++;
+    _emailDoLogin = null;
     setState(() {
       _aguardandoSessao = false;
       _uid = uid;
@@ -144,7 +168,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
         ),
       );
     }
-    if (uid == null) return LoginPage(auth: widget.auth, aviso: avisoDoLogin);
+    if (uid == null) return LoginPage(auth: widget.auth, aviso: avisoDoLogin, emailInicial: _emailDoLogin);
     // Chave por usuário: trocar de conta recria a tela inicial com os dados do novo usuário
     return KeyedSubtree(key: ValueKey(uid), child: widget.home);
   }

@@ -81,6 +81,14 @@ Formato: data · regra · antes → depois · motivo · fonte.
 | 2026-12-20 | RN-013 (T-368 / BUG-L66) | "leite \| 2" (sem unidade) não era lido como quantidade | Unidade opcional no formato com "\|"; qtd inválida preenchida conta no aviso; vazia = a gosto | P7 (nunca 0 em silêncio) e P23 (sem unidade) | Analista (esclarecimento). Bordas BAIXO (nome vazio; 4+ partes) com recomendação PENDENTE |
 | 2026-12-20 | RN-025 (P24, T-372) | Sem regra para a resposta "A excluída" chegar com B já conectada | Não limpa nem avisa; cópia de A fica no aparelho (lacuna aceita BAIXO) | Limpar sairia de B e apagaria o banco local dela (P21) | Analista (lacuna aceita). Recomendação PENDENTE: limpar os arquivos por conta de A ou concluir a limpeza no próximo "Sair"; juridico confere a Política |
 | 2026-12-20 | RN-005 (T-387 / BUG-L72) | "Ingrediente(s) do passo anterior": opção A PENDENTE; "passo N" fora do escopo | Opção A confirmada (código em d54110b); estendida ao passo N (formas (a) "ingrediente(s)" + passo N e (b) "o que vai/entra/usa/leva/precisa no passo N"), sem mover; bordas: fora do intervalo usa "Essa receita tem só N passos. Quer que eu leia o passo atual?"; ordem de ir ao passo continua movendo | Pergunta de informação não move (RN-005) | DONO; formas e bordas: analista. PENDENTE: "mostra/abre os ingredientes do passo N" e "ingredientes do próximo passo" (recomendações) |
+| 2026-12-20 | RN-025 (Q-P24-01, T-409) | Sessão inválida chegava como `unknown` = "outro erro" = nada muda: home vazia sem aviso (PENDENTE) | `user-token-expired`, `invalid-user-token` e `unknown` com `INVALID_REFRESH_TOKEN`/`TOKEN_EXPIRED` na mensagem → sai e vai ao login com aviso de sessão expirada (texto: TEXTOS.md), sem limpar nada e sem o diálogo da RN-010; demais códigos, sem internet e tempo esgotado → nada muda; outra conta conectada, ninguém conectado ou novo login depois da conferência → ignora (T-372); mesma conta volta com tudo; outra conta segue RN-010 + P21 | Não deixar a pessoa numa home vazia; não apagar dados por falso positivo | DONO (opção b); sinais definidos pelo dono; bordas: analista |
+| 2026-12-20 | RN-005 (T-387 / BUG-L77) | "Ingredientes do próximo passo": recomendação PENDENTE; código avançava ao passo seguinte e o lia | Passo atual + 1, sem mover ("O passo N usa X e Y." / "não usa ingrediente da lista. Ele diz: ..."); no último passo, "Este é o último passo, não há próximo."; vale também para "o que vai no próximo passo"; "qual o próximo passo?" sem "ingrediente" segue a P16 | Pergunta de informação não move | DONO |
+| 2026-12-20 | RN-005 (T-387) | "Mostra/abre os ingredientes do passo N": recomendação PENDENTE; código movia ao passo | Lista sem mover; "mostra o passo N" sem "ingrediente" continua indo ao passo | "Ingrediente" marca pedido de informação | DONO |
+| 2026-12-20 | RN-005 (T-410) | "O que vai/leva pro passo N" ia ao passo (PENDENTE) | Lista os ingredientes sem mover (também "pro próximo passo") | "O que ..." é pergunta | DONO (recomendação do analista) |
+| 2026-12-20 | RN-005 (P17, texto) | "Este é o último passo, não há próximo." | "Você está no último passo, não tem passo depois dele. Quer que eu repita o passo N?" (explica/repete/lê o próximo; ingredientes do próximo passo; todos concluídos fora do preparo) | Padrão da fala do 1º passo | designer-ux; regra inalterada |
+| 2026-12-20 | RN-005 (T-410 BUG-L78/L79/L81) | "Passo zero" não reconhecido; duas referências → valia a de certa forma; "o que leva a próxima etapa" não listava | "Passo zero" = fora do intervalo; vale a primeira citada (lacuna BAIXO da RN-005 cumprida); "o que leva/usa a próxima etapa" lista | Bordas já previstas na regra | Implementação, sem decisão nova |
+| 2026-12-20 | RN-025 (SEC-LB-07) | Sem registro | Risco: conta excluída como token recusado não limpa; PENDENTE, decidir após T-411 | Revisor-seguranca | DONO (adiar até o teste real) |
+| 2026-12-20 | RN-025 (T-409) / T-388 | E-mail vazio no login após sessão recusada; `device_*` fora das regras de backup | E-mail preenchido (`emailInicial`, só memória); `device_*` excluídos | designer-ux; BAIXO do analista | Implementação |
 | 2026-12-20 | RN-018, RN-025, "Arquivos do aparelho por conta" (T-388) | Sem regra; manifesto sem `allowBackup` (backup do Android ligado por padrão) | Backup e transferência entre aparelhos desligados; troca de celular/reinstalação não traz fotos, rascunho, unidades, progresso; receitas voltam pela nuvem | Dado de conta excluída não pode voltar (LGPD); Política exata | DONO |
 
 ### Impacto — T-387 (passo N) e T-388 (2026-12-20)
@@ -108,6 +116,22 @@ Formato: data · regra · antes → depois · motivo · fonte.
   "passo três"/"terceiro passo", N = passo atual, "passo zero", 1 passo (singular) e "vai para o passo 3 e lê os
   ingredientes"; comentário "PENDENTE DE CONFIRMAÇÃO" desatualizado na l. 650 do interpretador e l. 143 do teste.
 - Registrada a questão Q-P24-01 (RN-025/P24, sessão inválida = `unknown`), PENDENTE do dono.
+
+### Impacto — Q-P24-01 (T-409) e T-387 "próximo passo"/"mostra" (2026-12-20, decisões do dono)
+- T-409: `lib/data/auth_service.dart` `contaExcluida` (l. 162-177) devolve só bool (`user-not-found`); passar a
+  devolver 3 resultados (existe / excluída / sessão inválida) pelos sinais da RN-025 "Sessão expirada"; log só do
+  código. `lib/widgets/auth_gate.dart` `_verificarConta` (l. 77-106): ramo novo que sai sem `aoContaExcluida`, sem
+  limpar e sem o diálogo da RN-010, com o aviso no login (`avisoDoLogin`) e anúncio ao TalkBack; guarda da T-372
+  (l. 85) também para `_uid == null` e para novo login depois do início da conferência. `FakeAuthService`
+  (`test/fakes.dart`) e testes do auth_gate: os 3 sinais, `unknown` sem o texto, sem internet, timeout, outra conta,
+  nova entrada na mesma conta (arquivos e progresso intactos). Texto: `docs/design/TEXTOS.md` (designer-ux).
+  Juridico: sem dado novo; Política sem mudança (nada é apagado nem retido além do já descrito).
+- T-387: `lib/assistant/local_recipe_interpreter.dart` `_findStepReference` (l. 501; tratar "próximo/seguinte" +
+  passo/etapa como atual + 1, ou P16 fora do preparo) e `_asksStepIngredients`/`_previousStepIngredientsIntent`
+  (l. 669-700; tirar "mostra/abre" do bloqueio quando há "ingrediente"; l. 625 mantém "mostra" sem "ingrediente"
+  movendo); conferir a ordem com a P16 (`next_step`) e a T-367. Testes: tirar o skip do teste do BUG-L77 (testador; o ID não
+  aparece em `test/`, procurar "próximo passo" nos testes do lote) e incluir em `test/assistente_lote_2026_12_20_test.dart` os casos "mostra os ingredientes do passo 3" (não move), "mostra o passo
+  3" (move), "qual o próximo passo?" no preparo (avança, P16), último passo.
 
 ## Análise de impacto — 2026-12-20 (lote do dono: T-357, T-283, T-284, T-307, T-322, T-237, T-239)
 Base: código lido em 2026-12-20 (`main` do Livro). Detalhe de cada item na lista de implementação devolvida ao agente

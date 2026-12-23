@@ -56,11 +56,15 @@ void main() {
     messenger.setMockMethodCallHandler(pathProvider, (call) async => dir.path);
     await tester.binding.setSurfaceSize(const Size(800, 1600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
+    // BUG-L84: com rascunho no disco, espera o "Continuar o rascunho?" aparecer (até 5 s de tempo real);
+    // os 300 ms fixos falhavam com a máquina carregada (suíte inteira)
+    final temRascunho = _arquivoDaConta(dir, 'rascunho_receita.json').existsSync();
     await tester.runAsync(() async {
       await tester.pumpWidget(MaterialApp(home: tela));
-      for (var i = 0; i < 30; i++) {
+      for (var i = 0; i < (temRascunho ? 500 : 30); i++) {
         await Future<void>.delayed(const Duration(milliseconds: 10));
         await tester.pump();
+        if (i >= 30 && find.text('Continuar o rascunho?').evaluate().isNotEmpty) break;
       }
     });
     await tester.pumpAndSettle();

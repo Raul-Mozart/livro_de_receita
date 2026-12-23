@@ -420,20 +420,49 @@ Bordas:
 - N = passo atual → a mesma fala ("O passo 3 usa ..."), sem texto especial;
 - receita sem passos → "Essa receita ainda não tem passos de preparo cadastrados.";
 - ordem de mover vence: com "vai/vamos/ir/volta/pula/avança/segue/leva (para/pro/ao) passo N" ("vai para o passo 3 e
-  lê os ingredientes") → vai ao passo 3 (`go_to_step`), como hoje. "Mostra/abre os ingredientes do passo 3": lista sem
-  mover (recomendação do analista, PENDENTE DE CONFIRMAÇÃO; o "mostra" sem "ingrediente" continua movendo);
-- "ingredientes do próximo passo" → passo atual + 1; no último passo, "Este é o último passo, não há próximo."
-  (espelho da P17; recomendação do analista, PENDENTE DE CONFIRMAÇÃO); fora do preparo, "próximo" segue a P16
-  (passo 1 se nenhum concluído);
-- dois passos na mesma fala ("ingredientes dos passos 2 e 3") → responde só o primeiro citado (lacuna aceita BAIXO).
+  lê os ingredientes") → vai ao passo 3 (`go_to_step`), como hoje;
+- **"mostra/abre os ingredientes do passo N"** (DONO, 2026-12-20, T-387): com a palavra "ingrediente(s)" + passo N,
+  "mostra/mostre/abre/abra" **lista sem mover** (forma (a)), como "quais os ingredientes do passo N" (antes movia).
+  "Mostra/abre o passo N" **sem** a palavra "ingrediente" continua como hoje (vai ao passo). "Mostra os ingredientes"
+  sem passo continua lendo a lista geral. Com verbo de ir junto ("vai para o passo 3 e mostra os ingredientes"), a
+  ordem de mover vence (borda anterior). Ex.: cozinhando no passo 1, "mostra os ingredientes do passo 3" → "O passo 3
+  usa 1 xícara de açúcar e 100 gramas de manteiga." e continua no 1; "mostra o passo 3" → vai ao passo 3;
+- **"ingredientes do próximo passo"** (DONO, 2026-12-20, T-387 / BUG-L77): "próximo/seguinte" + "passo/etapa" com a
+  forma (a) ("quais os ingredientes do próximo passo?", "ingredientes da próxima etapa", "do passo seguinte") ou a
+  forma (b) ("o que vai/entra/usa/leva/precisa no próximo passo?") → lista os ingredientes do **passo atual + 1**,
+  **sem mover**, na mesma fala: "O passo <N> usa <X e Y>." ou "O passo <N> não usa ingrediente da lista. Ele diz:
+  <texto do passo>.". No **último passo** → "Você está no último passo, não tem passo depois dele. Quer que eu repita o
+  passo <N>?" (texto do designer-ux, 2026-12-20; antes "Este é o último passo, não há próximo."; ver `docs/design/TEXTOS.md`).
+  Também entram "o que leva/usa/precisa a próxima etapa?" (BUG-L81, implementado 2026-12-20).
+  Fora do preparo (separando ingredientes ou receita só aberta), "próximo passo" segue a P16 (passo 1 se nenhum
+  concluído; senão, o passo atual, o próximo a fazer); com todos os passos concluídos, a fala do último passo
+  (analista, BAIXO; implementado 2026-12-20); se o indicador não estiver no último passo (passos marcados à mão),
+  "Todos os passos já foram concluídos, não tem passo depois do último." sem oferecer repetir (designer-ux). Não confundir com a P16 no preparo: "qual o próximo (passo)?" e "o que faço depois?" **sem**
+  "ingrediente" e sem "vai/entra/usa/leva/precisa" continuam avançando; "lê o próximo ingrediente" (sem "passo")
+  segue a T-367. Ex.: receita de 4 passos; cozinhando no passo 1, "quais os ingredientes do próximo passo?" → "O passo
+  2 usa 3 ovos e 1 xícara de leite." e continua no 1; no passo 4, a mesma fala → "Você está no último passo, não tem
+  passo depois dele. Quer que eu repita o passo 4?" e continua no 4; no passo 1, "qual o próximo passo?" → avança ao 2 (P16);
+- dois passos na mesma fala ("ingredientes dos passos 2 e 3", "do segundo passo e do passo 3") → responde só o
+  **primeiro citado** (BUG-L79, implementado 2026-12-20 em `_findStepReference`: vale a referência que aparece
+  primeiro na fala, qualquer que seja a forma: algarismo, extenso, ordinal ou "último passo").
+- "passo zero" / "passo 0" → fora do intervalo (borda acima; BUG-L78, implementado 2026-12-20).
 Ex.: receita de 4 passos, passo 3 "junte o açúcar e a manteiga"; cozinhando no passo 1, "o que vai no passo três?" →
 "O passo 3 usa 1 xícara de açúcar e 100 gramas de manteiga." e continua no 1; "ingredientes do passo 9" → "Essa receita
 tem só 4 passos. Quer que eu leia o passo atual?"; "vai para o passo 3" → vai ao 3.
 Implementação: "passo anterior" feita (`d54110b`); "passo N" **implementada** (2026-12-20, diff sobre `d54110b`:
 `_asksStepIngredients`, `_whatGoesInStep`, `_whatStepUses`, `_previousStepIngredientsIntent` com `_findStepReference`;
-testes "T-387 passo N" em `test/assistente_lote_2026_12_20_test.dart`). Os dois itens PENDENTES acima ("mostra/abre os
-ingredientes do passo N" e "ingredientes do próximo passo") **não** foram implementados: "mostra/abre" seguem movendo
-e "próximo passo" segue o fluxo de hoje até o dono decidir. Conferência 2026-12-20: "lê os ingredientes do começo/do
+testes "T-387 passo N" em `test/assistente_lote_2026_12_20_test.dart`). "Mostra/abre os ingredientes do passo N" e
+"ingredientes do próximo passo" (BUG-L77): **decididos pelo dono em 2026-12-20**, **implementados** no mesmo dia (diff
+sobre `c0ef466`: `_asksNextStepIngredients` e `_previousStepIngredientsIntent`; testes em
+`test/testador_t387_passo_n_test.dart`). **"O que vai/leva pro passo N"** (DECIDIDA pelo DONO em 2026-12-20, na
+recomendação do analista; **implementada**, `_previousStepIngredientsIntent`, variável `whatQuestion`): "o que
+vai/leva **pro/pra/para o** passo N" (e "pro próximo passo") é pergunta (forma (b)), não ordem de mover: "o que" antes
+do verbo anula a ordem de mover e a fala lista sem mover. Ex.: cozinhando no passo 1, "o que vai pro passo 3?" → "O
+passo 3 usa ..." e continua no 1; "vai pro passo 3" → vai ao 3. A anulação vale só para o trecho da pergunta: outra
+ordem de ir a um passo na mesma fala ainda move ("vai pro passo 3 e me diz o que vai no passo 3" → vai ao 3; BAIXO 1
+da conferência, feito em 2026-12-22); o destino é o da ordem, não o da pergunta ("o que vai no passo 3? volta pro
+anterior" no passo 2 → vai ao 1; BUG-L82); "leva pro forno" não é ordem de passo, e "o que leva pro forno no passo 4"
+é pergunta (lista o passo 4; BUG-L83). Conferência 2026-12-20: "lê os ingredientes do começo/do
 início", "começar de novo/recomeçar ... ingredientes" não são "passo N" (não entram na forma (a); devem seguir como
 antes), e "repete/lê o segundo ingrediente" cozinhando é o 2º ingrediente da lista, não o passo 2 (correção pedida
 ao código).
@@ -448,8 +477,12 @@ próximo passo?", "o que faço depois/em seguida?" e "o que vem/tem depois?" lee
 na IA, o `SYSTEM_PROMPT` (`prompt.js` l. 24) manda usar `explain_step` fora do preparo. Aceito sem trava no serviço:
 por voz o serviço não distingue pergunta de ordem, e as falas da regra já são resolvidas no modo local com confiança
 alta (não chegam à IA); risco residual BAIXO (variação não prevista que vá à IA e a IA devolva `next_step`).
-Falta (MÉDIO, reconferência de 2026-12-13): com a receita só aberta (sem modo), "qual o próximo?" sem a palavra
-"passo" e "e depois?" ainda vão ao passo 2 e mudam para o modo passos, pulando o passo 1.
+Feito (MÉDIO da reconferência de 2026-12-13, conferido em 2026-12-22): com a receita só aberta (sem modo), "qual o
+próximo?" sem a palavra "passo" e "e depois?" leem o passo 1 sem mover nem mudar o modo
+(`test/assistente_conferencia_2026_12_22_test.dart`).
+Feito em 2026-12-22 (BAIXO 2 da conferência): "repete/lê o próximo" e "explica o próximo" seguem a mesma regra fora
+do preparo (passo 1 sem nada concluído; senão o passo atual; todos concluídos = sem próximo), como "ingredientes do
+próximo passo".
 **"O que faço agora?" não avança** (DONO, P18, 2026-12-13): lê o passo atual (`current_step`), sem mover, dentro e
 fora do preparo. Avançar com o "agora" faria pular um passo ainda não feito.
 Código (conferência de 2026-12-13; PENDENTE DE CONFIRMAÇÃO, recomendação: manter o 1º e corrigir o 2º): separando
@@ -458,8 +491,11 @@ aberta, lê o passo 1 mas muda para o modo passos.
 Ex.: cozinhando no passo 3 de 6, "qual o próximo?" → vai ao passo 4 e o lê. Na lista de ingredientes, "qual o
 próximo passo?" → "O passo 1 é: ..." e a tela continua na lista. No passo 3, "o que faço agora?" → lê o passo 3 e
 continua no 3.
-**Limites do "explica o próximo/anterior"** (DONO, P17, 2026-12-13). No último passo, "explica o próximo" responde
-"Este é o último passo, não há próximo." e oferece repetir o atual; no 1º passo, "explica o anterior" responde "Você
+**Limites do "explica o próximo/anterior"** (DONO, P17, 2026-12-13). No último passo, "explica o próximo" (e
+"repete/lê o próximo" e "ingredientes do próximo passo"; a ordem "próximo"/"avança" no último passo segue com "Esse
+já é o último passo. ...") responde "Você está no
+último passo, não tem passo depois dele. Quer que eu repita o passo <N>?" (texto do designer-ux, 2026-12-20, em
+todos esses pontos; antes "Este é o último passo, não há próximo."); no 1º passo, "explica o anterior" responde "Você
 está no primeiro passo, não tem passo antes dele." e oferece repetir o passo 1 (texto do designer-ux, `TEXTOS.md`;
 antes: "Este é o primeiro passo, não há anterior."). Ação `explain_step`, sem mover. Implementação: feita (833744d;
 texto novo em ce0b74c).
@@ -587,20 +623,54 @@ Casos de borda:
   delas voltam da nuvem no próximo login). Lacuna aceita (BAIXO, analista, 2026-12-20): se o próprio Firebase
   desconectar a conta antes da conferência, o app vai ao login sem o aviso e sem limpar, pois não há como distinguir
   conta excluída de sessão encerrada por troca de senha; a cópia fica na área privada do app até a desinstalação.
-  **Questão aberta Q-P24-01 (2026-12-20, achado do teste T-371 no emulador; PENDENTE DE DECISÃO do dono).** A
-  conferência (`lib/widgets/auth_gate.dart`, `_verificarConta`) só age com `user-not-found`. Sessão antiga com refresh
-  token inválido (`INVALID_REFRESH_TOKEN`; o Auth emulator devolve isso também ao renovar o token de conta excluída)
-  chega como código `unknown`: o P24 não dispara e o app abre a **home vazia, sem aviso** (as receitas não carregam).
-  Hoje `unknown` = "outro erro" = nada muda, e **não** deve virar exclusão sem decisão (apagaria dados de quem só teve
-  a sessão vencida). Opções: (a) manter (home vazia; risco de a pessoa achar que perdeu as receitas); (b) tratar
-  sessão inválida como "sessão encerrada": sair para o login com o aviso "Sua sessão expirou. Entre de novo." **sem
-  limpar nada** (se a conta foi excluída, o login seguinte é recusado; a confirmar no código se essa recusa dispara a
-  limpeza da P24 para o uid antigo, senão a cópia fica como na lacuna aceita acima); (c) tratar como exclusão e
-  limpar (descartada: falso positivo apaga dados). **Recomendação do analista: (b)**, só para o código específico de
-  token inválido/expirado (não para `unknown` genérico nem falta de internet, que seguem "nada muda"); exige confirmar
-  no Firebase real qual código chega (o emulador pode diferir) e texto com o designer-ux. Ex.: conta excluída no
-  tablet; celular com sessão antiga abre → (b) vai ao login com "Sua sessão expirou."; ao tentar entrar, o login é
-  recusado (conta não encontrada).
+  **Sessão expirada (Q-P24-01, DECIDIDA pelo DONO em 2026-12-20: opção (b); T-409).** Origem: teste T-371 no emulador
+  (sessão com refresh token inválido chegava como `unknown`, a P24 não disparava e o app abria a home vazia, sem aviso).
+  Regra: na **mesma conferência da P24** (`_verificarConta`, ao entrar no app e ao voltar a ele), se o servidor
+  responder que a **sessão é inválida ou venceu**, o app **sai da conta e vai ao login com o aviso de sessão expirada**
+  (texto: ver `docs/design/TEXTOS.md`, designer-ux; anunciado ao TalkBack como o aviso da P24), **sem limpar nada** do
+  aparelho: a cópia local das receitas (banco local do Firestore), as fotos, o rascunho, as unidades salvas e o
+  progresso do preparo ficam. Sem o diálogo "Alterações ainda não enviadas" da RN-010 (sem sessão válida nada pode ser
+  enviado); as alterações não enviadas ficam guardadas no aparelho.
+  Sinais que contam como "sessão inválida" (`FirebaseAuthException.code`), **somente estes**:
+  1. `user-token-expired`;
+  2. `invalid-user-token`;
+  3. `unknown` **cuja mensagem contém** `INVALID_REFRESH_TOKEN` ou `TOKEN_EXPIRED` (forma em que chega no Android).
+  Ordem: `user-not-found` → exclusão da P24 (limpa, como acima); sinal 1, 2 ou 3 → sessão expirada (não limpa);
+  qualquer outro código (inclusive `unknown` sem um desses textos na mensagem), sem internet
+  (`network-request-failed`), tempo esgotado ou outro erro → **nada muda** (a pessoa continua na conta). O log registra
+  só o código (e qual sinal casou), nunca a mensagem inteira nem o e-mail.
+  Bordas:
+  - **outra conta já conectada** quando a resposta chega (T-372): ignora, sem sair nem avisar (a mesma regra da
+    exclusão). Também ignora se ninguém estiver conectado (a pessoa já saiu) ou se houve um **novo login** depois que
+    a conferência começou, mesmo na mesma conta (a resposta é da sessão antiga; analista, extensão da T-372, BAIXO);
+  - **entrar de novo na mesma conta**: tudo volta como estava (receitas do banco local e da nuvem, fotos, rascunho,
+    unidades, progresso; alterações não enviadas seguem para a nuvem, a confirmar em teste);
+  - **entrar com outra conta**: vale a troca de conta de sempre, RN-010 ("Trocar de conta recarrega a tela inicial
+    com os dados da nova conta") com "Arquivos do aparelho por conta" (P21, após a RN-023) e a RN-009: a nova conta vê
+    só o que é dela; os arquivos da conta anterior ficam em `contas/<uid anterior>/` e a cópia dela no banco local fica
+    invisível, tudo de volta se ela entrar de novo;
+  - **conta excluída** em outro aparelho e o sinal chega como sessão inválida (não `user-not-found`): vai ao login com
+    o aviso de sessão expirada, sem limpar; ao tentar entrar, "E-mail ou senha incorretos." (RN-008). A cópia fica no
+    aparelho como na lacuna aceita acima (até desinstalar). **Risco em aberto (SEC-LB-07, PENDENTE DO DONO,
+    2026-12-20):** se no Firebase real a conta excluída chegar sempre como token recusado (e não `user-not-found`),
+    a limpeza da P24 nunca roda nesse aparelho. Decisão do dono: confirmar no celular real junto com o **T-411**
+    antes de decidir mudança de regra. Se confirmar, opções: (a) aceitar a lacuna e citá-la na Política (T-373);
+    (b) ao receber sessão inválida, conferir de novo após o login falhar com "conta não existe"; (c) tratar como
+    exclusão (descartada antes: falso positivo apaga dados). Recomendação do analista: (b) se o SDK permitir, senão (a);
+  - o que estava digitado na tela de cadastro e ainda não está no rascunho (RN-017) se perde ao ir para o login, como
+    já acontece na P24 (lacuna aceita BAIXO, analista: sessão expirada é rara, ex.: senha trocada em outro aparelho).
+  Ex.: senha trocada no tablet; o celular volta ao app com internet → o servidor responde `user-token-expired` → login
+  com o aviso de sessão expirada; rascunho "Pudim" e as 11 receitas continuam no aparelho; entra com a senha nova →
+  tela inicial com as 11 receitas e o rascunho "Pudim". Celular sem internet → nada muda, abre a home normalmente.
+  Alternativas descartadas: (a) manter a home vazia sem aviso; (c) tratar como exclusão e limpar (falso positivo
+  apagaria dados de quem só teve a sessão vencida). Confirmar no Firebase real qual código chega (o emulador pode
+  diferir). Implementação: **feita** (T-409, 2026-12-20, diff sobre `c0ef466`: `tokenDaSessaoInvalido` e
+  `EstadoDaConta.sessaoInvalida` em `lib/data/auth_service.dart`; `_verificarConta` e `_logins` em
+  `lib/widgets/auth_gate.dart`; testes em `test/sessao_invalida_t409_test.dart`). Conferência 2026-12-20: sinais, ordem,
+  "sem limpar", texto (`docs/design/TEXTOS.md`), anúncio ao TalkBack e bordas (outra conta, ninguém conectado, novo
+  login) conferem. Pendente só a confirmação no Firebase real do código que chega. Complemento (designer-ux,
+  2026-12-20, implementado): o e-mail da conta recusada vem preenchido no login (`LoginPage.emailInicial`, guardado
+  só em memória no `AuthGate`, zerado no próximo login; não vale para a conta excluída da P24).
   **Resposta atrasada com outra conta já conectada** (T-372, 2026-12-20; lacuna aceita BAIXO, analista, na mesma
   linha da anterior): se a resposta "conta A excluída" chega quando outra conta B já entrou no aparelho, o app **não**
   limpa nem mostra o aviso. Limpar faria sair da conta B e apagaria o banco local, com alterações de B ainda não
@@ -955,7 +1025,8 @@ com o ícone da categoria; rascunho "Pudim" não aparece. Motivo: dado de conta 
 a Política fica exata ("só no seu celular"). Implementação: **feita** (2026-12-20, diff sobre `d54110b`):
 `android/app/src/main/AndroidManifest.xml` com `allowBackup="false"`, `fullBackupContent="@xml/backup_rules"` (Android
 11 e anteriores) e `dataExtractionRules="@xml/data_extraction_rules"` (Android 12+, exclui tudo em `cloud-backup` e
-`device-transfer`). Conferido pelo analista em 2026-12-20. Falta a frase da Política (juridico, PARECERES 2026-12-20 (c)).
+`device-transfer`; inclusive os domínios `device_*`, armazenamento protegido do aparelho, desde 2026-12-20). Conferido
+pelo analista em 2026-12-20. Falta a frase da Política (juridico, PARECERES 2026-12-20 (c)).
 
 ## Limites de uso do assistente
 

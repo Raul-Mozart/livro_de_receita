@@ -91,6 +91,12 @@ class LocalRecipeInterpreter {
       }
     }
 
+    // RN-005 "ordem de mover vence" (BUG-L82): pergunta "o que vai ... passo N" e ordem de ir a um passo na mesma
+    // fala → tira a pergunta e segue só a ordem, com o destino dela
+    return _intentChain(_orderBesideQuestion(u) ?? u);
+  }
+
+  RecipeAssistantIntent _intentChain(_Utterance u) {
     return _greetingIntent(u) ??
         _otherDishIntent(u) ??
         _foodSafetyIntent(u) ??
@@ -501,20 +507,27 @@ class LocalRecipeInterpreter {
   _StepRef? _findStepReference(_Utterance u) {
     final t = u.text;
     // "passo" também é verbo ("passo um pouco de óleo na forma")
+    // BUG-L78: "passo zero" fica fora do intervalo (oferece ler o passo atual)
     final explicitAfter = RecipeLanguage.re(
-      '\\b(?:passo|etapa)s?\\s+(?:o\\s+|a\\s+)?(?:numero\\s+|n\\s+)?(\\d+|$_numberAlternatives)\\b(?!\\s+(?:pouco|pouquinho|fio|camada|pitada|vez|bocado|colher|xicara|de (?!novo)))',
+      '\\b(?:passo|etapa)s?\\s+(?:o\\s+|a\\s+)?(?:numero\\s+|n\\s+)?(\\d+|zero|$_numberAlternatives)\\b(?!\\s+(?:pouco|pouquinho|fio|camada|pitada|vez|bocado|colher|xicara|de (?!novo)))',
     ).firstMatch(t);
-    if (explicitAfter != null) {
-      final n = RecipeLanguage.parseNumberToken(explicitAfter.group(1)!);
-      if (n != null) return _StepRef(n - 1, _stepCount);
-    }
-
     final explicitBefore = RecipeLanguage.re(
       '\\b(\\d+|${RecipeLanguage.ordinalWords.join('|')})\\s+(?:passo|etapa)\\b',
     ).firstMatch(t);
-    if (explicitBefore != null) {
-      final n = RecipeLanguage.parseNumberToken(explicitBefore.group(1)!);
-      if (n != null) return _StepRef(n - 1, _stepCount);
+    final lastStep = RecipeLanguage.re(r'\b(ultimo|ultima) (passo|etapa)\b|\b(passo|etapa) final\b').firstMatch(t);
+
+    // BUG-L79: com duas referências na mesma fala, vale a primeira citada
+    final candidates = <(int, _StepRef)>[];
+    for (final m in [explicitAfter, explicitBefore]) {
+      if (m == null) continue;
+      final token = m.group(1)!;
+      final n = token == 'zero' ? 0 : RecipeLanguage.parseNumberToken(token);
+      if (n != null) candidates.add((m.start, _StepRef(n - 1, _stepCount)));
+    }
+    if (lastStep != null) candidates.add((lastStep.start, _StepRef(_stepCount - 1, _stepCount)));
+    if (candidates.isNotEmpty) {
+      candidates.sort((a, b) => a.$1.compareTo(b.$1));
+      return candidates.first.$2;
     }
 
     if (u.has(r'(ultimo|ultima) (passo|etapa)|(passo|etapa) final|(vai|ir|pula|pule|vamos|bora|volta|leia|le|fala) para o (ultimo|final)( logo| ai| entao| ja| por favor)*$')) {
@@ -655,14 +668,72 @@ class LocalRecipeInterpreter {
   // T-387 passo N (RN-005, DONO 2026-12-20, opção A): "quais os ingredientes do passo 3?",
   // "o que vai no passo 3?", "o que o passo 3 usa?" listam sem mover
   static final RegExp _whatGoesInStep = RecipeLanguage.re(
-    r'\bo que (e que )?(eu )?(vai|vao|entra|entram|usa|uso|usam|leva|levam|precisa|preciso)( de)? (no|na|pro|pra|para o|para a) ((o|a) )?(passo|etapa|ultimo|ultima|primeiro|primeira|[a-z]+ (passo|etapa))\b',
+    r'\bo que (e que )?(eu )?(vai|vao|entra|entram|usa|uso|usam|leva|levam|precisa|preciso)( de)?( (para o|para a|pro|pra|ao|a|no|na) (forno|fogo|panela|forma|assadeira|tigela|frigideira|liquidificador|batedeira|geladeira))? (no|na|pro|pra|para o|para a|para) ((o|a) )?(passo|etapa|ultimo|ultima|primeiro|primeira|[a-z]+ (passo|etapa))\b',
   );
   static final RegExp _whatStepUses = RecipeLanguage.re(
-    r'\bo que (e que )?(o|a) (passo|etapa) \S+ (usa|leva|precisa)\b|\bo que (o|a) \S+ (passo|etapa) (usa|leva|precisa)\b',
+    r'\bo que (e que )?(o|a) (passo|etapa) \S+ (usa|leva|precisa)\b|\bo que (o|a) \S+ (passo|etapa) (usa|leva|precisa)\b|\bo que (usa|leva|precisa) (o|a) (\S+ )?(passo|etapa)\b',
   );
 
+  // RN-005 "ordem de mover vence": numa fala com a pergunta "o que vai/leva ...", só uma ordem de ir a um passo
+  // ("vai pro passo 3", "volta pro anterior") move; "leva pro forno" não é ordem de passo (conferência 2026-12-22, BAIXO 1)
+  static final RegExp _moveToStepOrder = RecipeLanguage.re(
+    r'\b(vai|vamos|va|ir|volta|voltar|volte|pula|pular|pule|avanca|avancar|avance|segue|seguir|siga) (para|pra|pro|ao)( (o|a))? (\S+ )?(passo|etapa|proxim[oa]|anterior|ultim[oa]|primeir[oa])\b',
+  );
+
+  // O que sobra depois da pergunta "o que vai/leva ... passo N" (com o número ou a palavra do passo citado)
+  static final RegExp _questionTail = RecipeLanguage.re(
+    '( (passo|etapa)\\b)?( (\\d+|final|seguinte|anterior|atual|que vem|$_numberAlternatives)\\b)?',
+  );
+
+  static String _withoutStepQuestion(String text) {
+    var rest = text;
+    for (final re in [_whatGoesInStep, _whatStepUses]) {
+      for (var m = re.firstMatch(rest); m != null; m = re.firstMatch(rest)) {
+        final end = _questionTail.matchAsPrefix(rest, m.end)?.end ?? m.end;
+        rest = '${rest.substring(0, m.start)} ${rest.substring(end)}';
+      }
+    }
+    return rest.replaceAll(RegExp(r'\s+'), ' ').trim();
+  }
+
+  _Utterance? _orderBesideQuestion(_Utterance u) {
+    if (_stepCount == 0 || !(_whatGoesInStep.hasMatch(u.text) || _whatStepUses.hasMatch(u.text))) return null;
+    final rest = _withoutStepQuestion(u.text);
+    if (!_moveToStepOrder.hasMatch(rest)) return null;
+    return _Utterance.parse(rest, alreadyNormalized: true);
+  }
+
+  // P16/P17: o "próximo passo" de uma pergunta (lê sem mover). Fora do preparo: o passo 1 enquanto nenhum foi
+  // concluído, senão o passo atual; com todos concluídos não há próximo. No preparo: o atual + 1.
+  // Usado por "ingredientes do próximo passo", "repete/lê o próximo" e "explica o próximo" (conferência 2026-12-22, BAIXO 2)
+  ({int? step, RecipeAssistantIntent? limit}) _askedNextStep() {
+    if (!_cooking) {
+      final checked = ctx.instructionChecked;
+      if (checked.length >= _stepCount && checked.take(_stepCount).every((c) => c)) {
+        // Designer: com os passos marcados à mão o marcador pode não estar no último; não oferecer o passo errado
+        if (_currentStep >= _stepCount - 1) {
+          return (step: null, limit: _noOtherStep('Você está no último passo, não tem passo depois dele.'));
+        }
+        return (
+          step: null,
+          limit: _result('explain_step', 'Todos os passos já foram concluídos, não tem passo depois do último.', confidence: high),
+        );
+      }
+      return (step: checked.contains(true) ? _currentStep : 0, limit: null);
+    }
+    if (_currentStep >= _stepCount - 1) {
+      return (step: null, limit: _noOtherStep('Você está no último passo, não tem passo depois dele.'));
+    }
+    return (step: _currentStep + 1, limit: null);
+  }
+
+  // BUG-L77 (DONO 2026-12-20): "ingredientes do próximo passo" / "o que vai no próximo passo" listam sem mover
+  bool _asksNextStepIngredients(_Utterance u) =>
+      u.has(r'\b(proximo|proxima) (passo|etapa)\b|\b(passo|etapa) (seguinte|que vem)\b') &&
+      (u.has(r'\bingredientes?\b') || _whatGoesInStep.hasMatch(u.text) || _whatStepUses.hasMatch(u.text));
+
   bool _asksStepIngredients(_Utterance u) {
-    if (_asksPreviousStepIngredients(u)) return true;
+    if (_asksPreviousStepIngredients(u) || _asksNextStepIngredients(u)) return true;
     // MÉDIO 1 (conferência 2026-12-20): com "ingrediente", só referência com "passo"/"etapa" ("do começo" não é passo)
     if (u.has(r'\bingredientes?\b')) return u.has(r'\b(passos?|etapas?)\b') && _findStepReference(u) != null;
     return (_whatGoesInStep.hasMatch(u.text) || _whatStepUses.hasMatch(u.text)) && _findStepReference(u) != null;
@@ -672,8 +743,16 @@ class LocalRecipeInterpreter {
   // senão "qual o ingrediente do passo anterior?" voltava o passo (BUG-L75)
   RecipeAssistantIntent? _previousStepIngredientsIntent(_Utterance u) {
     if (_stepCount == 0 || !_asksStepIngredients(u) || _wantsExplanation(u)) return null;
-    // Quem pede para ir ao passo vai (go_to_step); marcar/desmarcar, tempo e temperatura seguem como antes
-    if (u.has(r'(vai|vamos|va|ir|volta|voltar|volte|pula|pular|pule|avanca|avancar|avance|segue|seguir|siga|leva|levar) (para|pra|pro|ao)\b|\b(mostra|mostre|abre|abra)\b')) return null;
+    // Quem pede para ir ao passo vai (go_to_step); marcar/desmarcar, tempo e temperatura seguem como antes.
+    // "mostra/abre os ingredientes do passo N" só lista (DONO 2026-12-20)
+    // "o que vai pro passo 3?" é pergunta, não ordem de ir (DONO 2026-12-20, recomendação do analista)
+    final whatQuestion = _whatGoesInStep.hasMatch(u.text) || _whatStepUses.hasMatch(u.text);
+    if (whatQuestion) {
+      // "vai pro passo 3 e me diz o que vai no passo 3": tira a pergunta e procura a ordem no resto
+      if (_moveToStepOrder.hasMatch(_withoutStepQuestion(u.text))) return null;
+    } else if (u.has(r'(vai|vamos|va|ir|volta|voltar|volte|pula|pular|pule|avanca|avancar|avance|segue|seguir|siga|leva|levar) (para|pra|pro|ao)\b')) {
+      return null;
+    }
     if (_wantsUncheckStep(u) || u.has(r'\b(marca|marque|desmarca\w*|check|peguei|separei|terminei)\b')) return null;
     if (u.has(r'quanto tempo|quantos minutos?|quantas horas?|demora|temperatura|graus?|qual (o )?fogo|que fogo')) return null;
     if (_mentions(u.words).isNotEmpty && _isQuantityQuestion(u)) return null;
@@ -681,6 +760,11 @@ class LocalRecipeInterpreter {
     if (_asksPreviousStepIngredients(u)) {
       if (_currentStep == 0) return _noOtherStep('Você está no primeiro passo, não tem passo antes dele.');
       step = _currentStep - 1;
+    } else if (_asksNextStepIngredients(u)) {
+      // P16 fora do preparo; todos concluídos = não há próximo (analista, conferência 2026-12-20)
+      final next = _askedNextStep();
+      if (next.limit != null) return next.limit;
+      step = next.step!;
     } else {
       final ref = _findStepReference(u)!;
       if (ref.outOfRange) {
@@ -742,9 +826,8 @@ class LocalRecipeInterpreter {
       return _result('ingredient_info', 'O próximo ingrediente é ${_ingredients[next].spoken}.', confidence: high);
     }
     if (_stepCount > 0 && u.has(r'proximo|proxima|seguinte|que vem depois')) {
-      if (!_cooking && _currentStep == 0 && !ctx.instructionChecked.contains(true)) return _readStep(0);
-      if (_currentStep >= _stepCount - 1) return _noOtherStep('Este é o último passo, não há próximo.');
-      return _readStep(_currentStep + 1);
+      final next = _askedNextStep();
+      return next.limit ?? _readStep(next.step!);
     }
     if (u.has(r'ingredientes?|o que (precisa|vai)') || _wantsIngredientList(u)) {
       return _listIngredients();
@@ -787,8 +870,8 @@ class LocalRecipeInterpreter {
       return _explainStep(_currentStep - 1);
     }
     if (u.has(r'proximo|proxima|seguinte|que vem depois')) {
-      if (_currentStep >= _stepCount - 1) return _noOtherStep('Este é o último passo, não há próximo.');
-      return _explainStep(_currentStep + 1);
+      final next = _askedNextStep();
+      return next.limit ?? _explainStep(next.step!);
     }
     if (_gathering && !u.has(r'passo|etapa|preparo')) {
       final last = ctx.lastResponse.trim();
