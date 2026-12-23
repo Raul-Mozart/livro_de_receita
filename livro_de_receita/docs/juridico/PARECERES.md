@@ -4,6 +4,66 @@ Não sou advogado; estes pareceres orientam a conformidade e não substituem um 
 
 ---
 
+## 2026-12-22 · Política de Privacidade: versão final para publicar
+
+**Pergunta.** Com as decisões do dono de 2026-12-22 (aplicar os textos do T-391 e do T-388, T-389 a implementar,
+T-409 feito, desenvolvedor "Mozart Labs", lançamento sem IA, exclusão por e-mail atendida à mão), a Política fica
+pronta para publicar? O que ainda bloqueia a Play?
+
+**Evidência.** `POLITICA-PRIVACIDADE.md` (reescrita nesta data); RN-025 em `docs/negocio/REGRAS.md` l. 611-685 (P24,
+T-409, SEC-LB-07; o T-389 ainda aparece como recomendação PENDENTE em l. 680-683); ADR-004 (seção "Como excluir sua
+conta"); `lib/util/links.dart` l. 8 (`kUrlPoliticaPrivacidade = ''`) e os links em `login_page.dart`,
+`appbar_customizado.dart` e `excluir_conta_page.dart`. Fontes novas (consulta de 2026-12-22): LGPD art. 33 no
+Planalto; Termos de Tratamento de Dados do Firebase (modificados em 21/08/2024).
+
+**Resposta curta.**
+- **A Política está APTA para publicar.** Mudanças: data 2026-12-22; marcas [SEM P24]/[COM P24] e colchetes
+  removidos; título da seção de exclusão como no ADR-004 ("Como excluir sua conta do Livro de Receitas", âncora
+  `#como-excluir-sua-conta`) e "Mozart Labs" no topo, na seção e no item 1; textos (a) e (b) do T-391 aplicados com
+  duas correções; frase do backup (texto c, opção "Desligar", parecer T-388) no item 2; "o mesmo e-mail pode criar
+  conta nova, vazia" (ADR-004); item 9 (idade) com o texto sugerido, provisório até o J-25.
+- **Correção 1 (T-389).** O 1º caso do texto (a) deixou de ser "não apaga nada": com outra conta conectada, o app
+  apaga as fotos, o rascunho, as unidades e o progresso da conta excluída, e só a cópia das receitas fica. Condição:
+  **o AAB enviado à Play precisa ter o T-389**. Sem ele, o texto promete mais do que o app faz (art. 6º, VI).
+- **Correção 2 (T-409 e SEC-LB-07).** O 2º caso ("login encerrado antes de o app conferir") agora explica que o app
+  volta à tela de entrar com aviso e não apaga nada. Tirei a palavra "raros": se o T-411 mostrar que, no Firebase
+  real, a conta excluída sempre chega como login recusado, esse caso vira o comum. O texto atual continua verdadeiro
+  nas duas hipóteses. Se a regra mudar (opção b do SEC-LB-07), a Política muda junto.
+- **Correção 3 (item 5, transferência).** O rascunho dizia que o Google adota as cláusulas-padrão da ANPD. Os termos
+  de tratamento de dados do Firebase não citam LGPD, ANPD nem cláusulas brasileiras, então a frase saiu. A base
+  citada agora é o art. 33, IX, com o art. 7º, V (transferência necessária ao serviço pedido pelo titular).
+- **Página na Cloudflare (pergunta do ADR-004).** Uma frase no item 4: a Cloudflare registra dados técnicos da
+  visita; não usamos cookies nem analytics. Não é preciso aviso de cookies (sem cookies nem rastreadores nossos). Nova
+  linha D14 em DADOS-PESSOAIS.
+- **IA.** A Política não promete IA. Só diz que o app não envia a fala nem a receita a serviços de IA, o que é
+  verdade no build sem `ASSISTANT_AI_ENABLED` (J-24).
+- **Exclusão por e-mail sem Cloud Function (T-281, ADR-004).** O texto já descreve atendimento em até 15 dias após a
+  confirmação. Feito à mão, isso cumpre o art. 18 desde que o dono cumpra o prazo. O risco de esquecer é operacional,
+  não de texto. Ter o roteiro pronto antes do 1º pedido (J-27).
+- **J-05 deixa de bloquear.** "Mozart Labs" + e-mail atendem à Play se o nome for idêntico ao da ficha. Se o app for
+  de um MEI, acrescentar o CNPJ é recomendado.
+
+### O que fazer agora
+1. Agente principal: gerar o HTML a partir de "# Política de Privacidade" (as notas do topo não vão), com
+   `id="como-excluir-sua-conta"` no h2 da seção.
+2. Dono: confirmar que o nome do desenvolvedor na ficha da Play é exatamente "Mozart Labs"; publicar (ADR-004).
+3. Código: implementar o T-389; preencher `kUrlPoliticaPrivacidade` com a URL publicada.
+4. Analista-negocio: registrar na RN-025 a decisão do T-389 (hoje PENDENTE em REGRAS.md).
+
+### O que fazer antes de lançar
+1. Dono: URL da Política e `URL#como-excluir-sua-conta` na Play Console; preencher o formulário de Segurança dos
+   dados (J-15) pelo quadro do CHECKLIST; testar o link com âncora fora do app.
+2. AAB com T-389, T-409, URL preenchida e sem IA (J-24, J-26).
+3. Revisão completa pré-Play (passo 8): J-01, J-03 (backup/PITR do Firestore), J-25 (idade e ECA Digital; o item 9
+   pode mudar), licenças e imagens.
+
+### O que monitorar
+Resultado do T-411 (SEC-LB-07): se a regra mudar, revisar "O que pode ficar" e o item 6. Termos do Firebase (se
+surgirem cláusulas da ANPD); regulamento de direitos dos titulares da ANPD (prazos); cumprimento dos 15 dias nos
+pedidos por e-mail.
+
+---
+
 ## 2026-12-20 · T-388: backup do Android desligado, o que muda na Política
 
 **Pergunta.** Com o backup do Android desligado (decisão do dono, T-388), o que muda para a Política de Privacidade

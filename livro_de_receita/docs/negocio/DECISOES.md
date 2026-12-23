@@ -96,7 +96,31 @@ analista ou pelo designer-ux); T-359: "não haverá troca de token (só o dono t
 | 2026-12-20 | **(P17, texto)** RN-005: fala do último passo passa a "Você está no último passo, não tem passo depois dele. Quer que eu repita o passo N?" em "explica/repete/lê o próximo" e "ingredientes do próximo passo" | Mesmo padrão da fala do 1º passo (designer-ux) | Manter "Este é o último passo, não há próximo." |
 | 2026-12-20 | **(SEC-LB-07)** RN-025: conta excluída que chega como token recusado (não `user-not-found`) pode não ser limpa. DONO: confirmar no celular real junto com o T-411 antes de decidir mudança de regra. **PENDENTE** | Não mudar regra sem saber o código real do Firebase | Decidir já sem o teste |
 
+Fonte das linhas abaixo: dono, 2026-12-22, repassado pelo agente principal. Palavras do dono: "pode seguir com todas
+as recomendações". O dono também informou que **apresentou o TCC e foi aprovado**: a restrição "Firebase intocável até
+o TCC" acabou. Mudança no projeto real, plano pago (Blaze), deploy e App Check com bloqueio ligado seguem só com o OK dele.
+
+| Data | Decisão | Motivo | Alternativas descartadas |
+|---|---|---|---|
+| 2026-12-22 | **(Política, T-391/T-373, ADR-004)** Aplicar os textos sugeridos pelo juridico (itens (a), (b) e (c) do parecer T-391 e o T-373) e publicar a página da Política conforme o ADR-004; o juridico confere o texto final antes | Link web de exclusão (T-307) e Política exigidos pela Play | Publicar sem os textos novos |
+| 2026-12-22 | **(T-281 / S-02)** Lançar **sem** a Cloud Function `onDelete` (exige Blaze): risco aceito; conta apagada fora do app (console, pedido por e-mail) tem as receitas apagadas à mão pelo dono. Rever depois do lançamento junto com o T-041 | Sem gasto antes do lançamento; exclusão pelo app já apaga tudo (RN-025) | Migrar ao Blaze agora |
+| 2026-12-22 | **Nome do desenvolvedor na Play: "Mozart Labs"** (o mesmo do e-mail de contato único) | Marca única dos apps | Nome pessoal |
+| 2026-12-22 | **(T-411)** Teste da P24 com token vencido no celular real **antes de publicar**, depois de copiar as fotos do aparelho. SEC-LB-07 (escolha entre as opções a/b/c da RN-025) continua **PENDENTE** até o resultado | Saber o código real que o Firebase devolve | Publicar sem o teste |
+| 2026-12-22 | **(SEC-LB-10)** Aceito: e-mail da conta recusada preenchido no login também em aparelho compartilhado | Só memória, zera no próximo login; ganho de uso maior que o risco | Não preencher |
+| 2026-12-22 | **(SEC-LB-09)** Aceito: conta desativada (`user-disabled`) sem aviso próprio | Caso raro (só o dono desativa contas) | Texto próprio para conta desativada |
+| 2026-12-22 | **(T-389)** RN-025: resposta "A excluída" com B conectada → apaga só `contas/<uid A>/` e as fotos de A (antigas da pasta comum lidas do banco local); não toca no banco local, não sai de B, sem aviso | Elimina o que é de A sem ferir a P21 | Nada apagar (lacuna T-372); marcar "pendente de limpeza" até o próximo "Sair" |
+| 2026-12-22 | **(T-390)** RN-013: linha só com "\|" ignorada; nome vazio → nome = linha inteira, 0, sem aviso; da 4ª parte em diante, partes não vazias vão ao **nome** com ", " (unidade = só a 3ª) | Não perder texto; nome vazio não é problema de quantidade | Juntar à unidade ("2 xícara morno de leite"); descartar (anterior) |
+| 2026-12-22 | **(P18)** RN-005: "o que faço agora?" com a receita só aberta lê o passo atual (passo 1 sem nada concluído) **sem mudar o modo**; separando ingredientes mantém "Agora é separar os ingredientes. Ainda falta: ..." | Pergunta não começa o preparo (P16) | Manter a troca para o modo passos |
+| 2026-12-22 | **Confirmações, como no código:** T-225 empate (responde o passo com tempo); "o que faço em seguida?" = "depois?"; T-367 "lê o próximo ingrediente" só lê; RN-013 "meia xícara" e fala com até 2 casas; RN-016 "2 ovos" sem " de " e categoria sem acento; RN-027 nenhuma fala sobre plano pago | Recomendações do analista | — |
+| 2026-12-22 | **(T-041)** Fotos na nuvem depois do lançamento (Blaze = gasto, só com o OK do dono) | Sem gasto no lançamento | Antes do lançamento |
+| 2026-12-22 | **(T-333)** Descoberta do plano pago com IA começa depois de lançar a versão sem IA (PP-01 a PP-11 seguem abertas) | Foco no lançamento | Descobrir em paralelo |
+| 2026-12-22 | **Publicação na Play**: antes, revisão completa (revisor-seguranca, designer-ux e juridico com effort high) e suíte inteira de testes; data a definir pelo dono | Passo 8 do fluxo | — |
+
 ## Perguntas abertas (para o dono)
+**Atualização 2026-12-22:** as pendências de baixo risco listadas abaixo (T-225, "em seguida", P18, RN-013, RN-016,
+PP-08 no lançamento) foram **fechadas** (tabela acima). Segue aberta só a SEC-LB-07 (depende do T-411) e as PP-01 a
+PP-11 do plano pago (descoberta depois do lançamento).
+
 Nenhuma aberta em 2026-12-13. As perguntas 1 a 27 foram respondidas (tabela acima: P1 a P27, todas na recomendação
 do analista). Pendências que não dependem do dono: P6/P27 (arquiteto-solucoes), P14 (arquiteto-solucoes,
 revisor-seguranca), página web da P1 e P24 (arquiteto-solucoes, juridico).

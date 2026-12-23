@@ -78,6 +78,7 @@ class ExclusaoDeConta {
       apagarFotosDaConta(fotos, uid: repositorio.uid, pastaDoApp: _pastaDoApp);
 
   Future<void> _apagarDadosLocais(List<String> fotos) async {
+    ArquivosDaConta.marcarExcluida(repositorio.uid);
     await _apagarFotos(fotos);
     // P21: só os arquivos desta conta; os de outras contas do aparelho ficam
     // M-02: gravação de progresso pendente termina antes, senão recriaria a pasta
@@ -94,6 +95,8 @@ Future<void> apagarFotosDaConta(
   required String uid,
   required Future<Directory> Function() pastaDoApp,
 }) async {
+  // SEC-T389-03: uid vazio ou com ".." faria a pasta permitida ser "contas/" inteira
+  if (!ArquivosDaConta.uidValido(uid)) return;
   try {
     final app = (await pastaDoApp()).path;
     final permitidas = [
@@ -140,6 +143,7 @@ class LimpezaDeContaExcluida {
     final uid = repositorio.uid;
     // Antes de apagar o banco: as fotos citadas pelas receitas desta conta
     final fotos = await repositorio.fotosNoAparelho();
+    ArquivosDaConta.marcarExcluida(uid);
     // Sair primeiro: as telas da conta fecham e param de gravar
     try {
       await auth.signOut();
@@ -154,5 +158,41 @@ class LimpezaDeContaExcluida {
     } catch (e) {
       debugPrint('Conta excluída: banco local não apagado (${e.runtimeType})');
     }
+  }
+}
+
+// T-389 (DONO 2026-12-22) · A conta excluída já não está conectada e outra entrou no
+// aparelho: apaga só o que é da excluída (pasta da conta, com as fotos novas, e as fotos
+// antigas citadas pelas receitas dela no banco local). Não sai da conta conectada, não
+// apaga o banco local nem os arquivos antigos da raiz, que podem ser da outra conta.
+Future<void> limparPastaDeContaExcluida(
+  ReceitaRepository repositorio, {
+  ReceitaRepository? contaConectada,
+  Future<Directory> Function()? pastaDoApp,
+}) async {
+  final pasta = pastaDoApp ?? getApplicationDocumentsDirectory;
+  ArquivosDaConta.marcarExcluida(repositorio.uid);
+  // Só o banco local (sem servidor); falhou → lista vazia e segue (BUG-L85: a pasta sai mesmo assim)
+  final fotos = await _fotosOuNada(repositorio);
+  // SEC-T389-01: a pasta comum de fotos antigas não é separada por conta; foto que a
+  // conta conectada também cita fica
+  final conectada = contaConectada ?? ReceitaRepository.conectado;
+  final emUso = conectada == null ? const <String>{} : (await _fotosOuNada(conectada)).map(p.canonicalize).toSet();
+  // Espera o progresso já na fila (gravação de A em andamento não recria a pasta)
+  await ProgressoPreparoStore.esvaziarFila();
+  await apagarFotosDaConta(
+    [for (final foto in fotos) if (!emUso.contains(p.canonicalize(foto))) foto],
+    uid: repositorio.uid,
+    pastaDoApp: pasta,
+  );
+  await ArquivosDaConta.apagarPastaDaConta(repositorio.uid, pastaDoApp: pasta);
+}
+
+Future<List<String>> _fotosOuNada(ReceitaRepository repositorio) async {
+  try {
+    return await repositorio.fotosNoAparelho();
+  } catch (e) {
+    debugPrint('Conta excluída: fotos do banco local não lidas (${e.runtimeType})');
+    return const [];
   }
 }

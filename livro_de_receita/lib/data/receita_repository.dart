@@ -129,6 +129,9 @@ class ReceitaRepository {
 
   static String? get uidConectado => _atual?.uid;
 
+  // Sem exceção quando ninguém está conectado (limpezas best-effort, SEC-T389-01)
+  static ReceitaRepository? get conectado => _atual;
+
   static void conectar(ReceitaRepository repo) => _atual = repo;
 
   static void desconectar() => _atual = null;

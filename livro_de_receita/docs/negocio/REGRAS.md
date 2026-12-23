@@ -14,6 +14,11 @@ Status: ativa, salvo indicação. "Implementação" indica se o código já cump
 > **2026-12-20 (DONO):** recomendações adotadas em T-283, T-284, T-307, T-322, T-357 e T-237/T-239 (RN-028, nova).
 > Também em 2026-12-20: P28 miúdos confirmados ("ok") e P24 implementada antes da Play (T-280, opção a).
 > Seguem pendentes os itens não listados nesses lotes.
+> **2026-12-22 (DONO, "pode seguir com todas as recomendações"; TCC apresentado e aprovado):** confirmadas as
+> pendências de baixo risco (T-225, "em seguida", P18, RN-013 fala, RN-016, RN-027/PP-08); decididos T-389 (RN-025),
+> T-390 (RN-013) e P18 com a receita só aberta (RN-005). A restrição "Firebase intocável até o TCC" acabou; mudança no
+> projeto real, plano pago (Blaze), deploy e App Check com bloqueio ligado seguem só com o OK do dono. Detalhe em
+> `DECISOES.md` (2026-12-22).
 
 ## Assistente de voz
 
@@ -111,7 +116,7 @@ Casos de borda:
     Ex.: "quanto tempo o feijão leva?" com "Lave o feijão." e "Cozinhe na pressão por 30 minutos." → o passo com 30
     minutos. "quanto tempo a cebola leva?" com "Refogue a cebola." e "Cozinhe o macarrão por 10 minutos." → "A
     receita não informa um tempo para o passo 1...". Nunca o tempo do macarrão;
-  - **empate** (T-225, PENDENTE DE CONFIRMAÇÃO, recomendação: manter): a pergunta combina igualmente com dois passos
+  - **empate** (T-225, CONFIRMADO PELO DONO em 2026-12-22, como no código): a pergunta combina igualmente com dois passos
     (ex.: "a massa descansa quanto tempo?" com "Sove a massa." e "Deixe a massa crescer por 1 hora.") → responde o que
     tem tempo; sinônimos de processo contam (fermentar = crescer, gelar = geladeira);
   - **preaquecer** (BUG-M4-09): receita sem passo que mande preaquecer, só "forno preaquecido ... por 40 minutos" →
@@ -469,7 +474,7 @@ ao código).
 **Exceção: "qual o próximo?" no preparo** (DONO, P16, 2026-12-13). Durante o preparo (modo passos), "qual o próximo
 (passo)?" e "o que faço depois?" são pedido de avançar: vão ao passo seguinte e o leem (`next_step`). Fora do preparo
 (lista de ingredientes ou receita só aberta), a mesma fala só lê o próximo passo, sem mover nem mudar o modo.
-"O que faço em seguida?" vale como "o que faço depois?" (implementado em a9ab196; PENDENTE DE CONFIRMAÇÃO).
+"O que faço em seguida?" vale como "o que faço depois?" (implementado em a9ab196; CONFIRMADO PELO DONO em 2026-12-22).
 Fora do preparo, "o próximo passo" é o passo 1 se nenhum passo foi concluído; senão, o passo atual (o próximo a
 fazer). A ordem ("próximo passo", "avança") continua movendo e começa o preparo.
 Implementação: parcial (a9ab196; fora do preparo em ce0b74c). Feito: no modo local, fora do preparo, "qual o
@@ -485,9 +490,22 @@ do preparo (passo 1 sem nada concluído; senão o passo atual; todos concluídos
 próximo passo".
 **"O que faço agora?" não avança** (DONO, P18, 2026-12-13): lê o passo atual (`current_step`), sem mover, dentro e
 fora do preparo. Avançar com o "agora" faria pular um passo ainda não feito.
-Código (conferência de 2026-12-13; PENDENTE DE CONFIRMAÇÃO, recomendação: manter o 1º e corrigir o 2º): separando
-ingredientes, responde "Agora é separar os ingredientes. Ainda falta: ..." em vez de ler o passo; com a receita só
-aberta, lê o passo 1 mas muda para o modo passos.
+**"O que faço agora?" fora do preparo** (DONO, 2026-12-22, P18, na recomendação do analista):
+- **separando ingredientes**: mantém a fala atual, "Agora é separar os ingredientes. Ainda falta: ...", sem mover o
+  indicador nem mudar o modo (comportamento do código, confirmado);
+- **receita só aberta** (sem modo): lê o passo atual, que é o **passo 1** se nenhum passo foi concluído, senão o passo
+  atual guardado (mesma escolha de passo da P16 fora do preparo), com a mesma fala que o código já usa para esse
+  pedido, **sem mover e sem mudar o modo** (a tela continua na receita; o preparo não começa). Muda só o modo:
+  antes o código entrava no modo passos.
+Ex.: receita "Bolo" aberta, nenhum passo concluído, "o que faço agora?" → lê o passo 1 e a tela segue na receita, sem
+modo passos; em seguida "próximo passo" (ordem) → vai ao passo 1 e começa o preparo (P16). Separando ingredientes,
+faltam farinha e ovos: "o que faço agora?" → "Agora é separar os ingredientes. Ainda falta: farinha, ovos." e o
+indicador não sai do lugar. Cozinhando no passo 3: "o que faço agora?" → lê o passo 3 e continua no 3 (sem mudança).
+Implementação: **feita em 2026-12-23** (conferida; `local_recipe_interpreter.dart` `_navigationIntent`, bloco
+`wantsCurrent`: com a receita só aberta devolve `explain_step` com a fala "Passo N: ...", sem passo nem modo).
+Vale para **todas as perguntas de passo atual** (analista, 2026-12-23, mesmo princípio da P16: pergunta não move nem
+começa o preparo): "o que faço agora?", "qual o passo atual?", "onde eu parei?", "me perdi", "me lembra". Ex.: receita
+aberta, passo 2 concluído antes (passo atual guardado = 3), "onde eu parei?" → lê o passo 3 e a tela segue na receita.
 Ex.: cozinhando no passo 3 de 6, "qual o próximo?" → vai ao passo 4 e o lê. Na lista de ingredientes, "qual o
 próximo passo?" → "O passo 1 é: ..." e a tela continua na lista. No passo 3, "o que faço agora?" → lê o passo 3 e
 continua no 3.
@@ -540,8 +558,8 @@ Implementação: pendente (hoje qualquer build com `ASSISTANT_BACKEND_URL` chama
   da assinatura, idade, jurídico): acrescenta a IA (Gemini, via backend) para a referência geral (RN-003 parte 3) e
   para falas que o modo local não entende (RN-006), com os limites da RN-024 e as salvaguardas da RN-004.
 - Enquanto o plano pago não existir: o app **não** anuncia, oferece nem cita IA ou plano pago (fala, tela, ficha da
-  Play); nenhuma resposta do assistente diz "no plano pago eu responderia" (PENDENTE DE CONFIRMAÇÃO, recomendação do
-  analista; ver pergunta PP-08 em `DECISOES.md`).
+  Play); nenhuma resposta do assistente diz "no plano pago eu responderia" (CONFIRMADO PELO DONO em 2026-12-22; a PP-08,
+  divulgação depois que o plano existir, volta na descoberta do plano pago, em `DECISOES.md`).
 Ex.: usuário do lançamento, receita "Frango assado" sem tempo, "quanto tempo deixo no forno?" → "A receita não informa
 um tempo específico." (sem IA, sem referência).
 Caso de borda: o assistente gratuito não depende do backend; se o reconhecimento de voz do aparelho precisa de
@@ -654,7 +672,8 @@ Casos de borda:
     aparelho como na lacuna aceita acima (até desinstalar). **Risco em aberto (SEC-LB-07, PENDENTE DO DONO,
     2026-12-20):** se no Firebase real a conta excluída chegar sempre como token recusado (e não `user-not-found`),
     a limpeza da P24 nunca roda nesse aparelho. Decisão do dono: confirmar no celular real junto com o **T-411**
-    antes de decidir mudança de regra. Se confirmar, opções: (a) aceitar a lacuna e citá-la na Política (T-373);
+    antes de decidir mudança de regra (DONO, 2026-12-22: o T-411 é feito **antes de publicar**, depois de copiar as
+    fotos do aparelho; a escolha entre as opções abaixo continua pendente até o resultado). Se confirmar, opções: (a) aceitar a lacuna e citá-la na Política (T-373);
     (b) ao receber sessão inválida, conferir de novo após o login falhar com "conta não existe"; (c) tratar como
     exclusão (descartada antes: falso positivo apaga dados). Recomendação do analista: (b) se o SDK permitir, senão (a);
   - o que estava digitado na tela de cadastro e ainda não está no rascunho (RN-017) se perde ao ir para o login, como
@@ -671,17 +690,44 @@ Casos de borda:
   login) conferem. Pendente só a confirmação no Firebase real do código que chega. Complemento (designer-ux,
   2026-12-20, implementado): o e-mail da conta recusada vem preenchido no login (`LoginPage.emailInicial`, guardado
   só em memória no `AuthGate`, zerado no próximo login; não vale para a conta excluída da P24).
+  Riscos aceitos (DONO, 2026-12-22): **SEC-LB-10**, em aparelho compartilhado o próximo a abrir o login vê o e-mail
+  da conta recusada preenchido (só até o próximo login ou o app ser fechado); **SEC-LB-09**, conta desativada no
+  Firebase (`user-disabled`) não tem aviso próprio e segue o caminho genérico de hoje (sem regra nova).
   **Resposta atrasada com outra conta já conectada** (T-372, 2026-12-20; lacuna aceita BAIXO, analista, na mesma
   linha da anterior): se a resposta "conta A excluída" chega quando outra conta B já entrou no aparelho, o app **não**
   limpa nem mostra o aviso. Limpar faria sair da conta B e apagaria o banco local, com alterações de B ainda não
   enviadas, ferindo a P21 (dados de outras contas não são tocados). A cópia local de A fica no
   aparelho (área privada do app) até a desinstalação; a conta A não entra mais (o servidor recusa o login), então a
   conferência não se repete. Ex.: A excluída no tablet; no celular, A sai e B entra antes de o servidor responder →
-  B continua conectada, sem aviso; as receitas de A ficam no banco local. Recomendação do analista (PENDENTE DE
-  CONFIRMAÇÃO do dono): nesse caso, apagar ao menos os arquivos por conta de A (pasta `contas/<uid A>/`; fotos de A
-  só se o app souber quais são, a confirmar no código), que não afetam B, e deixar só o banco local compartilhado; ou marcar A como "pendente de limpeza" e concluir a
-  limpeza completa no próximo "Sair" (sem conta conectada). Juridico confere se a Política cita essa retenção.
-  Implementação: feita em 2026-12-20 (T-280; `auth_service.dart` `contaExcluida`, `exclusao_conta.dart`
+  B continua conectada, sem aviso; as receitas de A ficam no banco local.
+  **Limpeza parcial de A (T-389, DONO, 2026-12-22, na recomendação do analista).** Quando a resposta "conta A não
+  existe" (`user-not-found`) chega com **outra conta B conectada**, o app, sem nada visível para B:
+  1. apaga as **fotos de A**: (a) tudo em `contas/<uid A>/fotos/` (vai junto com o item 2); (b) fotos antigas da
+     pasta comum `receitas_images/` citadas pelas receitas de A, lidas **só do banco local** (sem ir ao servidor), com
+     o mesmo filtro de hoje (só `receitas_images/` ou `contas/<uid A>/`, nunca a pasta de outra conta). Se a leitura
+     do banco local falhar, pula o (b) e segue (lacuna BAIXO: essas fotos antigas ficam até desinstalar);
+  2. apaga a pasta `contas/<uid A>/` inteira (rascunho, unidades, progresso, fotos novas de A);
+  3. **não** toca no banco local do Firestore (nem `clearPersistence`), **não** sai da conta B, **não** mexe na fila
+     de envio do progresso nem em nada de B, e **não** mostra aviso (B não fica sabendo de A).
+  A cópia das receitas de A no banco local continua como lacuna aceita (invisível para B; some ao desinstalar ou numa
+  futura limpeza completa). Falha num arquivo não interrompe os outros; log só com o tipo do erro.
+  Ex.: A tem `contas/A/rascunho_receita.json`, `contas/A/fotos/bolo.jpg` e a receita "Pudim" com foto antiga
+  `receitas_images/pudim.jpg`; B tem `contas/B/fotos/torta.jpg`. A é excluída no tablet; no celular, B já entrou
+  quando chega a resposta → somem `contas/A/` e `receitas_images/pudim.jpg`; `contas/B/` e as receitas de B (inclusive
+  alterações não enviadas) ficam; B continua na home, sem aviso.
+  "Não mexe na fila" (item 3) = não descarta nem altera gravação pendente de ninguém. **Esperar** a fila local de
+  gravação do progresso terminar antes de apagar a pasta (para uma gravação de A em curso não recriar a pasta) é
+  permitido e não fere a regra; depois de apagada, a pasta de A não é mais recriada nesta execução do app.
+  Implementação: **feita em 2026-12-23** (conferida pelo analista; `auth_gate.dart` `_verificarConta`,
+  `exclusao_conta.dart` `limparPastaDeContaExcluida`, `arquivos_da_conta.dart` `apagarPastaDaConta`, `main.dart`;
+  testes "T-389" em `test/conta_excluida_outro_aparelho_p24_test.dart`). Sessão recusada (T-409) de A com B conectada
+  não apaga nada (só `user-not-found` dispara a limpeza parcial).
+  **Ninguém conectado** (A já saiu e ninguém entrou quando chega a resposta "conta A não existe"; analista,
+  2026-12-23, corrige a recomendação de 2026-12-22): mantém o comportamento da T-372, **limpeza completa** (fotos,
+  pasta da conta, arquivos antigos sem conta e banco local) **com o aviso** de conta excluída no login. Não há conta
+  a proteger, e a Política de Privacidade ("O que pode ficar") só admite a limpeza parcial quando outra conta já
+  entrou. Teste "T-372 controle: A sai e ninguém entra: limpa e avisa".
+  Implementação (P24 base): feita em 2026-12-20 (T-280; `auth_service.dart` `contaExcluida`, `exclusao_conta.dart`
   `LimpezaDeContaExcluida`, `auth_gate.dart`, `main.dart`);
 - **página web** (DONO, 2026-12-13): **não haverá página web que exclui a conta** (substitui a opção A do ADR-001).
   A Google Play continua exigindo um **link na web** para pedir a exclusão (formulário "Segurança dos dados"); e-mail
@@ -702,8 +748,13 @@ Casos de borda:
   conta → o pedido é atendido no prazo da Política e ela recebe a confirmação;
 - **e-mail de contato** (DONO, 2026-12-13): um único e-mail para todos os apps, a criar pelo dono; até existir, Política
   de Privacidade e ficha da Play ficam incompletas (bloqueia a publicação, não o desenvolvimento);
-- conta do dono usada na apresentação do TCC: excluir uma conta não remove o login nem a configuração do Firebase do
-  app; testes da exclusão só nos emuladores ou em conta de teste, nunca na conta real do dono.
+- conta real do dono (usada na apresentação do TCC, concluída e aprovada em 2026-12-22): excluir uma conta não remove
+  o login nem a configuração do Firebase do app; testes da exclusão só nos emuladores ou em conta de teste, nunca na
+  conta real do dono. A restrição "Firebase intocável até o TCC" acabou; mudanças no projeto real continuam só com o
+  OK do dono;
+- **sem Cloud Function de limpeza** (T-281/S-02, DONO, 2026-12-22, risco aceito): o lançamento sai no plano Spark,
+  sem função que apague as receitas quando a conta é apagada fora do app (ex.: pelo console no pedido por e-mail).
+  Nesse caso o dono apaga as receitas da conta junto com a conta, à mão. Rever depois do lançamento junto com o T-041.
 Implementação (conferência de 2026-12-13, commit 1e63086; `lib/data/exclusao_conta.dart`,
 `lib/data/receita_repository.dart` `excluirTodasNoServidor`, `lib/data/auth_service.dart`,
 `lib/pages/excluir_conta_page.dart`):
@@ -729,7 +780,8 @@ Implementação (conferência de 2026-12-13, commit 1e63086; `lib/data/exclusao_
   Foto órfã continua ocupando espaço enquanto a conta existe (sem efeito na LGPD: é da própria conta).
 - "Outro aparelho" (P24): implementado em 2026-12-20 (T-280), ver o caso de borda acima.
 - Fora do escopo do commit (pendentes): o link web (sem código no app: seção da Política
-  já redigida; faltam o e-mail, T-282, o aceite do ADR-004 e a publicação da página).
+  já redigida; e-mail criado, T-282). DONO, 2026-12-22: aplicar os textos do juridico (itens (a), (b) e (c) do parecer
+  T-391 e o T-373) e publicar a página conforme o ADR-004; o juridico confere o texto final antes de publicar.
 
 ## Receitas: cadastro e edição
 
@@ -776,10 +828,30 @@ Vale na digitação (adicionar e editar) e no formato "nome | quantidade | unida
 Nesse formato a unidade pode faltar (T-368 / BUG-L66, 2026-12-20; esclarecimento do analista pela P7 "nunca vira 0
 em silêncio" e pela P23 "ingrediente sem unidade"): "leite | 2" → 2 de leite, sem unidade, sem aviso; "leite | abc"
 → entra inteira como nome, com 0, e conta no aviso de quantidade inválida; "sal | |" → "sal a gosto", sem aviso.
-Bordas sem regra (BAIXO, conferência 2026-12-20): nome vazio ("| 2 | xícara") entra como nome inteiro e conta como
-"quantidade inválida", embora o problema seja o nome; mais de 3 partes ("leite | 2 | xícara | morno") usa a 3ª como
-unidade e descarta o resto em silêncio. Recomendação (PENDENTE DE CONFIRMAÇÃO): nome vazio entra como nome inteiro
-sem contar no aviso de quantidade; a partir da 4ª parte, juntar ao nome ou à unidade em vez de descartar.
+**Nome vazio e partes extras no formato com "|"** (T-390, DONO, 2026-12-22, na recomendação do analista). A linha
+(já sem o marcador "*", "-" ou "•") é dividida em partes por "|"; cada parte é aparada (espaços nas pontas). Ordem:
+1. **Todas as partes vazias** ("|", "| |", "|  |  |") → linha ignorada, como linha vazia (sem ingrediente, sem aviso).
+2. **Nome (1ª parte) vazio** e alguma outra parte preenchida → o ingrediente entra com **nome = a linha inteira
+   aparada, como foi colada** (com os "|"), quantidade 0, sem unidade; **não** conta no aviso de quantidade inválida
+   (nem se a quantidade for inválida). Ex.: "| 2 | xícara" → nome "| 2 | xícara", tela "| 2 | xícara a gosto", sem
+   aviso; "| abc | g" → nome "| abc | g", 0, sem aviso. A pessoa vê o texto e corrige na edição.
+3. **Nome preenchido**: quantidade = 2ª parte e unidade = 3ª parte, como hoje (P7, T-368, ponto de milhar). A partir
+   da **4ª parte**, as partes **não vazias** são juntadas **ao nome**, cada uma precedida de ", " (vírgula e espaço),
+   na ordem em que vieram; partes extras vazias são ignoradas. A unidade é sempre só a 3ª parte.
+   Ex.: "leite | 2 | xícara | morno" → nome "leite, morno", 2, "xícara" → tela "2 xícara de leite, morno".
+   "manteiga | 100 | g | sem sal | em temperatura ambiente" → nome "manteiga, sem sal, em temperatura ambiente", 100, "g".
+   "ovos | 3 | | grandes" → nome "ovos, grandes", 3, sem unidade → "3 ovos, grandes".
+   "leite | 2 | xícara | | " → nome "leite" (extras vazias), sem mudança.
+4. **Nome preenchido e quantidade inválida** com 4+ partes ("leite | abc | xícara | morno") → vale a regra já
+   decidida: a linha inteira entra como nome ("leite | abc | xícara | morno"), com 0, e conta 1 no aviso.
+Motivo: a 4ª parte costuma ser observação do ingrediente ("morno", "sem sal", "picado"), que lida junto do nome soa
+natural e fica disponível para o assistente (RN-003, T-366); na unidade ficaria "2 xícara morno de leite".
+Combinação com "a gosto" na 2ª parte (BUG-L74): "sal | a gosto | | fino" → nome "sal, fino", 0, sem unidade → tela
+"sal, fino a gosto", sem aviso. Nome vazio vence o "a gosto" (item 2 antes de tudo): "| a gosto" → nome "| a gosto",
+0, sem aviso.
+Implementação: **feita em 2026-12-23** (conferida; `cadastro_page.dart` `parseIngredienteLinha`; testes em
+`test/cadastro_importacao_t390_test.dart`). Antes: nome vazio contava no aviso; da 4ª parte em diante era descartado
+em silêncio.
 **Ponto de milhar** (T-369, 2026-12-20; recomendação do analista, implementada por autorização "fazer tudo";
 **CONFIRMADA PELO DONO em 2026-12-20**). Na quantidade (digitação e importação, nos dois formatos; mesma leitura):
 (1) vírgula é sempre decimal; (2) ponto é **milhar** quando a parte antes dele tem 1 a 3 dígitos sem começar por 0 e
@@ -799,8 +871,8 @@ Ex.: quantidade "abc" → erro (texto final com o designer-ux; sugestão: "Use s
 unidade aparece sem o "de" ("2 ovos", não "2 de ovos"); quantidade negativa é recusada como texto inválido (erro no
 campo, não salva; na importação "nome | -1 | xícara", o mesmo tratamento da P7). Sugestão de texto: "A quantidade não
 pode ser negativa." (final com o designer-ux). O assistente usa as mesmas strings (ler "1,5" como "um vírgula cinco"
-é aceitável; o código fala "meia xícara" para 0,5 e arredonda a fala em 2 casas, o que o analista recomenda aceitar,
-PENDENTE DE CONFIRMAÇÃO). Ex.: 0,5 xícara de açúcar → "0,5 xícara de açúcar"; 3 sem unidade, "ovos" → "3 ovos"; 0 sem unidade,
+é aceitável; o código fala "meia xícara" para 0,5 e arredonda a fala em 2 casas: CONFIRMADO PELO DONO em
+2026-12-22). Ex.: 0,5 xícara de açúcar → "0,5 xícara de açúcar"; 3 sem unidade, "ovos" → "3 ovos"; 0 sem unidade,
 "sal" → "sal a gosto"; "-2" → erro.
 **Quantidade inválida na importação** (DONO, 2026-12-20, T-284 "MÉDIO 6", proposta do analista; descartada: não
 importar essas linhas e listar quais ficaram de fora). A linha com quantidade inválida entra inteira como nome, com
@@ -860,7 +932,7 @@ Ex.: "2 colheres de sopa de açúcar" → unidade "colheres de sopa", nome "aç�
 Casos de borda: abreviações fora da lista ("2 c. de sopa de açúcar", "1 colher (sopa) de óleo") não são reconhecidas
 e seguem o primeiro " de " (a pessoa corrige na edição). "1/2 xícara de açúcar" → não reconhece a fração: nome =
 linha inteira, quantidade 0 (sem mudança).
-Comportamentos do código sem regra anterior (833744d; PENDENTE DE CONFIRMAÇÃO, recomendação: manter):
+Comportamentos do código sem regra anterior (833744d; CONFIRMADOS PELO DONO em 2026-12-22, como no código):
 "<quantidade> <nome>" sem " de " ("2 ovos") → quantidade 2, sem unidade, nome "ovos" (não a linha inteira com 0);
 o nome da categoria é comparado também sem acentos ("Salgados" = "salgados" = "SALGADOS").
 Implementação de P9 ii, P9 iii e P19: feita (833744d).

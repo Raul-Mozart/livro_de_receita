@@ -24,10 +24,10 @@ class ArquivosDaConta {
 
   // O uid do Firebase só tem letras e números; qualquer outra coisa poderia
   // apontar para fora da pasta (ex.: "..")
-  static bool _uidValido(String uid) => RegExp(r'^[A-Za-z0-9_-]{1,128}$').hasMatch(uid);
+  static bool uidValido(String uid) => RegExp(r'^[A-Za-z0-9_-]{1,128}$').hasMatch(uid);
 
   static Future<Directory> _pastaDaConta(String uid, [Future<Directory> Function()? pasta]) async {
-    if (!_uidValido(uid)) throw ArgumentError('uid inválido');
+    if (!uidValido(uid)) throw ArgumentError('uid inválido');
     final base = await (pasta ?? pastaDoApp)();
     return Directory(p.join(base.path, 'contas', uid));
   }
@@ -37,6 +37,13 @@ class ArquivosDaConta {
 
   @visibleForTesting
   static void reiniciarExcluidas() => _excluidas.clear();
+
+  /// SEC-T389-02: marca a conta como excluída ANTES de esperar a fila e apagar; um
+  /// pedido de gravação dela que chegue no meio não recria a pasta.
+  static void marcarExcluida(String uid) => _excluidas.add(uid);
+
+  @visibleForTesting
+  static bool estaExcluida(String uid) => _excluidas.contains(uid);
 
   /// Arquivo [nome] da conta [uid] (padrão: a logada); null sem conta ou com a
   /// conta excluída (o chamador ignora, como faz com falha de disco: esses
@@ -85,9 +92,10 @@ class ArquivosDaConta {
     }
   }
 
-  /// RN-025: apaga os arquivos da conta [uid] (só dela; outras contas do
-  /// aparelho não são tocadas) e os arquivos antigos sem conta.
-  static Future<void> apagarDaConta(String uid, {Future<Directory> Function()? pastaDoApp}) async {
+  /// T-389 (DONO 2026-12-22): apaga só a pasta da conta [uid] (rascunho, unidades,
+  /// progresso e fotos dela). Usado quando outra conta já está conectada: os arquivos
+  /// antigos sem conta e o banco local podem ser da conta conectada e ficam.
+  static Future<void> apagarPastaDaConta(String uid, {Future<Directory> Function()? pastaDoApp}) async {
     _excluidas.add(uid);
     try {
       final pasta = await _pastaDaConta(uid, pastaDoApp);
@@ -95,6 +103,12 @@ class ArquivosDaConta {
     } catch (e) {
       debugPrint('Arquivos da conta não apagados (${e.runtimeType})');
     }
+  }
+
+  /// RN-025: apaga os arquivos da conta [uid] (só dela; outras contas do
+  /// aparelho não são tocadas) e os arquivos antigos sem conta.
+  static Future<void> apagarDaConta(String uid, {Future<Directory> Function()? pastaDoApp}) async {
+    await apagarPastaDaConta(uid, pastaDoApp: pastaDoApp);
     try {
       final base = await (pastaDoApp ?? ArquivosDaConta.pastaDoApp)();
       for (final nome in arquivosLocaisDaConta) {

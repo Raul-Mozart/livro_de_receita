@@ -2,6 +2,17 @@
 
 > Rodadas mais antigas: `RELATORIO-HISTORICO.md` (rotate-report.js).
 
+## 2026-12-23 · Testador · Bordas T-389 (RN-025) + T-390 (RN-013) + P18 (RN-005) (não commitado sobre 4574793)
+
+**Escopo:** T-389 limpeza parcial de A com B conectada (`limparPastaDeContaExcluida`, `apagarPastaDaConta`, `apagarFotosDaConta`, `AuthGate._verificarConta`), já com as correções SEC-T389-01/02/03 que o agente principal aplicou durante a rodada (foto em uso por B fica; A marcada como excluída no início; uid inválido em `apagarFotosDaConta`); T-390 `parseIngredienteLinha` (nome vazio, partes extras); P18 "o que faço agora?" e grupo wantsCurrent com receita só aberta. Exclusões: testes `device_*`, Firebase real, emulador.
+**Arquivo:** `test/testador_2026_12_23_t389_t390_p18_test.dart` (64 testes). T-389: foto de A em `contas/<B>/`, com "../" saindo de `receitas_images`, fora do app, na raiz, prefixo parecido (`receitas_images_falsa`), subpasta, nome com acento/emoji, URL/asset, foto inexistente; uid "..", "../contas", "a/../b", "." e uid ""/".." em `apagarFotosDaConta`; resposta de A 2x (em sequência e em paralelo); nada recriado para A depois (M-02) e B segue gravando; foto citada por A e B (fica), com caminho escrito diferente; leitura das fotos de B que falha; AuthGate com limpeza que lança, resposta "ativa", erro de rede, callback nulo, voltar ao app. T-390: marcadores "-", "*", "•", "| a gosto", "A GOSTO", extras vazias no meio e no fim, "leite | | | morno", "| | | morno", "|||||", emoji/aspas/HTML, milhar "1.000" e "1.000,5" com 4-5 partes, inválidas ("1,000.5", "-1", "1/2") com 4 partes, mistura de linhas contando o aviso, nome de 6001 caracteres, 250 linhas "| |". P18: "qual o passo atual?", "onde eu parei?", "em que passo estou?", "estou perdida", "me lembra o que fazer", maiúsculas, todos concluídos, índice 99 e -5, receita sem passos, passo com carne moída (aviso RN-004), "o que faço com os ovos?" (não confunde), no preparo segue `current_step` no modo passos, separando ingredientes mantém a fala.
+**Comandos:** `flutter test test/testador_2026_12_23_t389_t390_p18_test.dart` → 64 ok. `flutter test --concurrency=4` (suíte inteira) → **1374 ok / 0 skip / 0 falha**. `flutter analyze` do arquivo novo → sem problemas. Cobertura não medida.
+**Bugs:** nenhum CRÍTICO/ALTO/MÉDIO.
+- **BUG-L85 (BAIXO, robustez):** `limparPastaDeContaExcluida` (`lib/data/exclusao_conta.dart`) não protege as chamadas `repositorio.fotosNoAparelho()` e `contaConectada.fotosNoAparelho()`. Se a implementação lançar (teste com repositório que lança), a função sai antes de `apagarPastaDaConta` e a pasta de A fica. Hoje o `fotosNoAparelho` real captura tudo e o AuthGate captura a exceção, então não acontece em produção. Sugestão: `try/catch` local → lista vazia e segue (a regra diz "se a leitura falhar, pula o (b) e segue"). **Corrigido em 2026-12-23** (`_fotosOuNada`; teste do testador passou a exigir a pasta apagada + teste BUG-L85 em `conta_excluida_outro_aparelho_p24_test.dart`).
+- Observação (não é bug): duas limpezas de A em paralelo registram `PathAccessException` no log de uma delas; o estado final está certo.
+**Retestes:** SEC-T389-01, 02, 03 (achados do revisor, corrigidos durante a rodada) cobertos e passando.
+**Riscos sem cobertura:** cópia das receitas de A no banco local (lacuna aceita pela regra); comportamento em aparelho real (Firestore de verdade, `Source.cache` com banco grande); `device_*`.
+
 ## 2026-12-22 · Testador · T-409 sessão recusada + RN-005 ordem/pergunta (não commitado sobre c0ef466)
 
 **Escopo:** T-409/RN-025 (sessão recusada pelo servidor → login sem limpar; `emailInicial` e foco da senha no `LoginPage`, `didUpdateWidget`); RN-005 `_askedNextStep`, `_moveToStepOrder`, `_orderBesideQuestion`/`_withoutStepQuestion`/`_questionTail`, `_whatGoesInStep` com "pro/ao/no forno|fogo|panela... no passo N"; BUG-L78/L79/L81/L82/L83. Exclusões: testes `device_*` (sem aparelho/emulador), Firebase real.
@@ -46,17 +57,3 @@
 | BUG-L76 | BAIXO | `BUG-L76: "repete o ingrediente do passo de antes"...` | Deveria falar do passo 1; obtido "O ingrediente anterior é 3 ovos." (lista, ramo T-378). | Regex só cobre `(passo\|etapa) anterior`; incluir `(passo\|etapa) (de antes\|passado)`. |
 
 **Riscos sem cobertura:** sinônimos não previstos ("ingrediente que usei antes", "da parte anterior"); qualidade de `_stepsUsingIngredient` (casamento por palavra) define a lista falada.
-
-## 2026-12-20 · Testador · Reteste aeeadea (BUG-L69..L71, L73, L74)
-
-**Comandos:** `flutter test test/testador_lote_2026_12_20_baixos_test.dart test/cadastro_importacao_t368_bordas_test.dart` → 46 ok / 1 skip (BUG-L72, aguarda regra) · `cd backend; npm test` → 162/162, 0 skip.
-**Evidência do commit (rodada pelo agente principal):** suíte completa 959 ok / 1 skip, `flutter analyze` limpo, backend 162/162.
-
-| Bug | Status |
-|---|---|
-| BUG-L69 (DOURADO_FISH) | Corrigido, reteste OK (sem skip em `food-safety-dourado-bordas.test.js`) |
-| BUG-L70 (DOURADO_FISH bordas) | Corrigido, reteste OK |
-| BUG-L71 (`_temperatureAnswer` "sem") | Corrigido, reteste OK |
-| BUG-L73 (`_repeatIntent` ingrediente anterior) | Corrigido, reteste OK |
-| BUG-L74 ("sal \| a gosto") | Corrigido, reteste OK |
-| BUG-L72 | Aberto (skip, aguarda regra) |

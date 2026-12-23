@@ -2943,6 +2943,12 @@ class LocalRecipeInterpreter {
           confidence: high,
         );
       }
+      // P18 (DONO 2026-12-22): receita só aberta → lê o passo (o 1º enquanto nenhum foi
+      // concluído), com a mesma fala, sem mover nem começar o preparo (RN-005)
+      if (ctx.mode == null) {
+        final step = ctx.instructionChecked.contains(true) ? _currentStep : 0;
+        return _result('explain_step', _stepSentence(step), confidence: high);
+      }
       return _goToStep(_currentStep, 'current_step');
     }
     return null;

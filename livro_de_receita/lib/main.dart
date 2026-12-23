@@ -49,6 +49,12 @@ Future<void> _limparContaExcluidaFirebase(AuthService auth, String uid) {
   ).limpar();
 }
 
+// T-389 (DONO 2026-12-22): conta excluída com outra já conectada → só o que é da excluída
+// (pasta da conta e fotos dela); o banco local e os arquivos antigos da raiz ficam
+Future<void> _apagarPastaDaContaExcluida(String uid) => limparPastaDeContaExcluida(
+  ReceitaRepository(firestore: FirebaseFirestore.instance, uid: uid),
+);
+
 class MainApp extends StatelessWidget {
   const MainApp({
     super.key,
@@ -75,6 +81,7 @@ class MainApp extends StatelessWidget {
               onSignedIn: conectarUsuario,
               onSignedOut: ReceitaRepository.desconectar,
               aoContaExcluida: (uid) => limparContaExcluida(auth, uid),
+              aoContaExcluidaComOutraConectada: _apagarPastaDaContaExcluida,
               home: LivroDeReceitas(auth: auth),
             ),
         '/cadastro': (context) => const Cadastro(),

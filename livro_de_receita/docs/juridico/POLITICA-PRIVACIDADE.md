@@ -1,30 +1,29 @@
-RASCUNHO · 2026-12-20 (versão de lançamento, sem IA na nuvem: RN-027; seção de exclusão: T-307) · base legal consultada em 2026-12-13, 2026-12-14 e 2026-12-20
+RASCUNHO FINAL (versão para publicar) · 2026-12-22 · base legal consultada em 2026-12-13, 2026-12-14, 2026-12-20 e 2026-12-22
 
-> Notas para o dono (apagar antes de publicar): preencher tudo entre [colchetes]; publicar numa URL pública e colocar
-> o link na Play Console e dentro do app (tela de login/cadastro e menu). Coerente com `DADOS-PESSOAIS.md` (D1-D8, D12;
-> D9-D11 e D13 inativos no lançamento). Se o app passar a coletar outro dado, a Política muda junto **antes** da
-> versão que coleta. As partes do assistente com IA (Gemini, relatos, limite de uso no servidor) estão guardadas em
-> `POLITICA-PRIVACIDADE-PLANO-PAGO-IA.md` (NÃO VIGENTE) e só entram quando o plano pago existir.
-> Trecho [SE ...] depende de decisão aberta (item 9: CHECKLIST J-25). Não substitui revisão de um advogado.
-> **Link de exclusão da Play (T-307, CHECKLIST J-02):** a seção "Como excluir sua conta" fica logo no início, com
-> âncora própria (ex.: `[URL da Política]#como-excluir-sua-conta`); esse endereço com âncora é o que vai no campo de
-> exclusão de conta da Play Console. O nome do desenvolvedor deve ser **idêntico** ao da ficha da Play.
-> **Outros aparelhos (P24, CHECKLIST J-26):** usar o texto [SEM P24] enquanto o build publicado não fizer a limpeza
-> automática; trocar pelo [COM P24] na mesma versão que a implementar (seção de exclusão e item 6).
+> Notas para o dono (NÃO vão para a página: o HTML começa em "# Política de Privacidade"). Coerente com
+> `DADOS-PESSOAIS.md` (D1-D8, D12; D9-D11 e D13 inativos no lançamento, sem IA: RN-027). Fonte da verdade do texto
+> (ADR-004): mudou aqui, muda o HTML no mesmo dia, com a data nova. Publicar em
+> `https://<projeto>.pages.dev/livro-de-receitas/privacidade/`, com `id="como-excluir-sua-conta"` no título da seção de
+> exclusão; esse endereço com `#como-excluir-sua-conta` vai no campo de exclusão da Play Console.
+> Condições (CHECKLIST, parecer de 2026-12-22): o nome "Mozart Labs" tem de ser idêntico ao da ficha da Play; o AAB
+> enviado à Play precisa ter o T-389 e o T-409 e não pode ligar a IA (J-24); se o app passar a coletar outro dado, a
+> Política muda **antes** da versão que coleta. O item 9 (idade) pode mudar na revisão completa pré-Play (J-25).
+> As partes da IA (plano pago) estão em `POLITICA-PRIVACIDADE-PLANO-PAGO-IA.md` (NÃO VIGENTE). Não substitui revisão
+> de um advogado.
 
 # Política de Privacidade — Livro de Receitas
 
-Última atualização: [data da publicação]
+Última atualização: 2026-12-22
 
-Esta política explica quais dados o app **Livro de Receitas** usa, para quê, com quem, por quanto tempo e como você
-pode pedir uma cópia ou a exclusão deles.
+Esta política explica quais dados o app **Livro de Receitas**, da **Mozart Labs**, usa, para quê, com quem, por quanto
+tempo e como você pode pedir uma cópia ou a exclusão deles.
 
-> **Quer excluir sua conta?** Veja [Como excluir sua conta e seus dados](#como-excluir-sua-conta) logo abaixo.
+> **Quer excluir sua conta?** Veja [Como excluir sua conta do Livro de Receitas](#como-excluir-sua-conta) logo abaixo.
 
 <a id="como-excluir-sua-conta"></a>
-## Como excluir sua conta e seus dados
+## Como excluir sua conta do Livro de Receitas
 
-**App: Livro de Receitas · Desenvolvedor: [nome do desenvolvedor exatamente como na ficha da Google Play]**
+**App: Livro de Receitas · Desenvolvedor: Mozart Labs**
 
 Você pode excluir a sua conta e as suas receitas a qualquer momento, sem custo, de dois jeitos.
 
@@ -58,16 +57,23 @@ Esqueceu a senha? Na tela de entrar do app, toque em **Esqueci minha senha** e s
   tocadas.
 - Alterações que ainda não tinham sido enviadas à nuvem se perdem.
 
-A exclusão não pode ser desfeita. Se quiser uma cópia das suas receitas antes, peça para mozartlabs.suporte@gmail.com
-(item 7).
+A exclusão não pode ser desfeita. Depois dela, o mesmo e-mail pode criar uma conta nova, que começa vazia. Se quiser
+uma cópia das suas receitas antes, peça para mozartlabs.suporte@gmail.com (item 7).
 
 ### O que pode ficar, e por quanto tempo
-- **Em outros celulares com o app** (no Jeito 2, inclusive o seu):
-  [SEM P24:] a cópia das receitas e os dados que ficam só no celular (fotos, rascunho, unidades salvas e progresso)
-  continuam guardados nesse celular até você desinstalar o app ou apagar os dados dele nas configurações do Android.
-  [COM P24:] na primeira vez que o app abrir com internet, ele sai da conta e apaga a cópia das receitas, as fotos,
-  o rascunho, as unidades salvas e o progresso daquela conta. Sem internet, o app não tem como saber da exclusão, e
-  esses dados ficam até a próxima conexão.
+- **Em outros celulares em que a conta estava aberta** (no Jeito 2, inclusive o seu): quando o app abre com internet
+  e o servidor informa que a conta foi excluída, ele sai da conta e apaga a cópia das receitas, as fotos, o rascunho,
+  as unidades salvas e o progresso daquela conta. Sem internet, o app não tem como saber da exclusão, e esses dados
+  ficam até a próxima conexão. Em dois casos o app não apaga tudo sozinho:
+  - **outra conta já tinha entrado naquele celular** antes de o app saber da exclusão: o app apaga as fotos, o
+    rascunho, as unidades salvas e o progresso da conta excluída, mas a cópia das receitas fica, porque está guardada
+    junto com os dados da outra conta;
+  - **o login foi encerrado antes de o app conferir** (por exemplo, quando o login já tinha vencido): o app volta à
+    tela de entrar com um aviso e não apaga nada, porque não consegue saber se a conta foi excluída ou se o login só
+    venceu (como depois de uma troca de senha).
+
+  Nesses casos, o que sobra fica na área do app naquele celular, não aparece para outra conta no app e nós não temos
+  acesso a isso. Sai quando você desinstala o app ou apaga os dados dele nas configurações do Android.
 - **Cópias de segurança do Google (Firebase)**, que guarda a conta e as receitas para nós: apagadas pelo Google em
   até 180 dias.
 - **Registros de segurança do login** (endereço de internet e tipo de aparelho): guardados pelo Google por algumas
@@ -78,7 +84,7 @@ A exclusão não pode ser desfeita. Se quiser uma cópia das suas receitas antes
 Desinstalar o app **não** exclui a conta: use um dos dois jeitos acima.
 
 ## 1. Quem é o responsável
-[Nome completo do desenvolvedor] [SE MEI: , CNPJ [número]], responsável pelo app (controlador dos dados, pela Lei
+**Mozart Labs**, desenvolvedor do app Livro de Receitas, é o responsável pelos seus dados (controlador, pela Lei
 Geral de Proteção de Dados, LGPD).
 Contato para privacidade e para os seus direitos: **mozartlabs.suporte@gmail.com**.
 
@@ -93,7 +99,9 @@ internet (IP) e o tipo de aparelho no login, para segurança.
 o app funcionar sem internet.
 
 **Só no seu celular (não enviamos para a nuvem):** as fotos das receitas, o rascunho de receita nova, as unidades de
-medida que você salvou e o progresso do preparo.
+medida que você salvou e o progresso do preparo. O app não usa o backup automático do Android: esses dados não vão
+para o seu Google Drive e se perdem se você desinstalar o app, apagar os dados dele ou trocar de celular. As receitas
+voltam da nuvem quando você entra na conta, com a imagem padrão da categoria no lugar da foto.
 
 **Assistente de voz.** O assistente entende os seus comandos e responde **no próprio celular**: o app não envia a sua
 fala nem a receita para os nossos servidores nem para serviços de inteligência artificial.
@@ -123,17 +131,22 @@ vendemos dados.
 O serviço de reconhecimento de voz do seu celular (item 2) não é contratado por nós: ele faz parte do seu aparelho e
 segue as regras do fornecedor dele.
 
+Esta página é hospedada pela Cloudflare, que registra dados técnicos da visita (como o endereço de internet) para
+entregar a página e protegê-la. Não usamos cookies nem ferramentas de análise nesta página.
+
 ## 5. Dados fora do Brasil
 O login do Firebase funciona em servidores nos Estados Unidos. As receitas ficam em São Paulo, num serviço do Google
-que é global. O Google adota as cláusulas-padrão aprovadas pela Autoridade Nacional de Proteção de Dados (ANPD) para
-essas transferências. [conferir: CHECKLIST J-12]
+que é global. Essa transferência é necessária para prestar o serviço que você pede ao criar a conta e usar o app
+(LGPD, art. 33, IX, com o art. 7º, V).
 
 ## 6. Por quanto tempo guardamos
 - Conta e receitas: enquanto a conta existir. Receita excluída sai do app na hora e da nuvem quando houver internet.
 - Ao excluir a conta: apagamos as receitas da nuvem, a conta e, se a exclusão for pelo app, os dados do app no
-  celular usado. Outros celulares: [SEM P24:] os dados guardados neles ficam até o app ser desinstalado ou ter os
-  dados apagados nas configurações do Android. [COM P24:] saem da conta e apagam a cópia local quando se conectarem
-  à internet. Detalhes em "Como excluir sua conta", no início desta política.
+  celular usado. Outros celulares em que a conta estava aberta saem da conta e apagam os dados dela quando se conectam
+  à internet e o app fica sabendo da exclusão. Se outra conta já estiver conectada naquele celular, só a cópia das
+  receitas fica; se o login tiver sido encerrado antes da conferência, nada é apagado automaticamente. O que sobrar
+  fica até o app ser desinstalado ou ter os dados apagados nas configurações do Android. Detalhes em "Como excluir
+  sua conta", no início desta política.
 - O que ainda pode ficar por um tempo, fora do nosso controle direto: cópias de segurança do Google, apagadas em até
   180 dias; registros de IP do login, por algumas semanas.
 - Pedidos de direitos: guardamos só a data, o e-mail, o pedido e o que foi feito, por até 5 anos, para comprovar o
@@ -146,8 +159,9 @@ anonimização, bloqueio ou eliminação de dados desnecessários, informação 
 sobre a possibilidade de não consentir (LGPD, art. 18). O app não toma decisões automatizadas sobre você.
 - **Excluir a conta**: no app (ícone da conta > "Excluir conta") ou por e-mail; passo a passo em "Como excluir sua
   conta", no início desta política.
-- **Cópia das suas receitas**: envie um e-mail para mozartlabs.suporte@gmail.com **a partir do e-mail da sua conta**. Mandamos um
-  arquivo em formato aberto (JSON) e uma versão para leitura. As fotos não entram, porque ficam só no seu celular.
+- **Cópia das suas receitas**: envie um e-mail para mozartlabs.suporte@gmail.com **a partir do e-mail da sua conta**.
+  Mandamos um arquivo em formato aberto (JSON) e uma versão para leitura. As fotos não entram, porque ficam só no seu
+  celular.
 - **Corrigir**: você mesmo edita as receitas no app; para outros pedidos, escreva para mozartlabs.suporte@gmail.com.
 - **Prazo**: respondemos em até 15 dias. Por segurança, só atendemos pedidos vindos do e-mail da conta.
 - Se não ficar satisfeito, você pode reclamar à ANPD (www.gov.br/anpd).
@@ -157,9 +171,7 @@ Os dados viajam criptografados (HTTPS). Cada conta só acessa as próprias recei
 um incidente de segurança que possa trazer risco a você, avisaremos você e a ANPD, como manda a lei.
 
 ## 9. Idade
-[Texto a definir na revisão completa antes da Play, com a análise do ECA Digital e o público-alvo escolhido na Play
-Console (CHECKLIST J-25). Sugestão, se o público-alvo for 13+ e o app não for direcionado a crianças: "O app não é
-feito para crianças. Se você tem menos de 18 anos, use com o conhecimento dos seus pais ou responsáveis."]
+O app não é feito para crianças. Se você tem menos de 18 anos, use com o conhecimento dos seus pais ou responsáveis.
 
 ## 10. Mudanças
 Se esta política mudar, avisaremos no app antes de a mudança valer. A data da última versão fica no topo.

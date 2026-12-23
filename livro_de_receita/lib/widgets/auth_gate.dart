@@ -29,6 +29,7 @@ class AuthGate extends StatefulWidget {
     required this.onSignedOut,
     required this.home,
     this.aoContaExcluida,
+    this.aoContaExcluidaComOutraConectada,
   });
 
   final AuthService auth;
@@ -38,6 +39,8 @@ class AuthGate extends StatefulWidget {
   final Widget home;
   // RN-025 / P24: limpa o aparelho quando a conta conectada foi excluída em outro lugar
   final Future<void> Function(String uid)? aoContaExcluida;
+  // T-389: a conta excluída já não é a conectada (outra entrou): apaga só a pasta dela
+  final Future<void> Function(String uid)? aoContaExcluidaComOutraConectada;
 
   @override
   State<AuthGate> createState() => _AuthGateState();
@@ -93,7 +96,15 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
       // T-372: outra conta entrou enquanto o servidor respondia. Limpar agora desconectaria
       // essa conta e apagaria o banco local dela; o aviso também ficaria na tela errada.
       if (_uid != null && _uid != uid) {
-        debugPrint('Conta excluída: outra conta já conectada, limpeza ignorada');
+        // T-389 (DONO 2026-12-22): conta excluída → apaga só a pasta dela (rascunho, unidades,
+        // progresso e fotos), sem sair da conta conectada nem tocar no banco local nem no aviso
+        final apagarPasta = widget.aoContaExcluidaComOutraConectada;
+        if (estado == EstadoDaConta.excluida && apagarPasta != null) {
+          debugPrint('Conta excluída: outra conta já conectada, apagando só a pasta da excluída');
+          await apagarPasta(uid);
+        } else {
+          debugPrint('Conta: outra conta já conectada, resposta ignorada');
+        }
         return;
       }
       // T-409 (DONO 2026-12-20, opção b): token recusado → login com aviso, SEM limpar nada.

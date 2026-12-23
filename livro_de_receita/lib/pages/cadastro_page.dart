@@ -719,15 +719,22 @@ class _CadastroState extends State<Cadastro> {
       }
 
       final partes = textoItem.split('|').map((p) => p.trim()).toList();
+      // T-390 (DONO 2026-12-22): "| |" (todas as partes vazias) é linha vazia
+      if (partes.every((p) => p.isEmpty)) return null;
+      // T-390: nome vazio ("| 2 | xícara") → a linha inteira como nome, a gosto, sem aviso;
+      // a pessoa vê o texto e corrige na edição
+      if (partes[0].isEmpty) return Ingrediente(nome: textoItem, quantidade: 0, unidadeMedida: '');
       // BUG-L74: "sal | a gosto" é a gosto (quantidade 0), sem aviso
       if (partes.length >= 2 && RegExp(r'^a gosto$', caseSensitive: false).hasMatch(partes[1])) partes[1] = '';
       // Quantidade inválida ou negativa (P7, P23): não vira 0; a linha entra
       // inteira como nome, como os outros formatos não reconhecidos
       // T-368 / BUG-L66: "leite | 2" (sem unidade) também vale: 2 de leite, sem unidade
-      final quantidadeDaLinha = partes.length >= 2 && partes[0].isNotEmpty ? lerQuantidade(partes[1]) : null;
+      final quantidadeDaLinha = partes.length >= 2 ? lerQuantidade(partes[1]) : null;
       if (quantidadeDaLinha != null) {
+        // T-390: da 4ª parte em diante, as preenchidas entram no nome ("leite | 2 | xícara | morno"
+        // → "leite, morno"); a unidade é só a 3ª parte
         return Ingrediente(
-          nome: partes[0],
+          nome: [partes[0], ...partes.skip(3).where((p) => p.isNotEmpty)].join(', '),
           quantidade: quantidadeDaLinha,
           unidadeMedida: partes.length >= 3 ? partes[2] : '',
         );

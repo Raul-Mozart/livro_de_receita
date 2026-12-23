@@ -90,6 +90,31 @@ Formato: data · regra · antes → depois · motivo · fonte.
 | 2026-12-20 | RN-025 (SEC-LB-07) | Sem registro | Risco: conta excluída como token recusado não limpa; PENDENTE, decidir após T-411 | Revisor-seguranca | DONO (adiar até o teste real) |
 | 2026-12-20 | RN-025 (T-409) / T-388 | E-mail vazio no login após sessão recusada; `device_*` fora das regras de backup | E-mail preenchido (`emailInicial`, só memória); `device_*` excluídos | designer-ux; BAIXO do analista | Implementação |
 | 2026-12-20 | RN-018, RN-025, "Arquivos do aparelho por conta" (T-388) | Sem regra; manifesto sem `allowBackup` (backup do Android ligado por padrão) | Backup e transferência entre aparelhos desligados; troca de celular/reinstalação não traz fotos, rascunho, unidades, progresso; receitas voltam pela nuvem | Dado de conta excluída não pode voltar (LGPD); Política exata | DONO |
+| 2026-12-22 | RN-025 (T-389) | Resposta "A excluída" com B conectada: nada é apagado (lacuna T-372); recomendação PENDENTE | Apaga `contas/<uid A>/` e fotos de A (antigas da pasta comum lidas do banco local); banco local, sessão de B e fila intactos; sem aviso | Eliminar o que é de A sem ferir a P21 | DONO ("pode seguir com todas as recomendações") |
+| 2026-12-22 | RN-013 (T-390) | Nome vazio contava no aviso de quantidade; 4ª parte em diante descartada em silêncio | Linha só com "\|" ignorada; nome vazio = linha inteira, 0, sem aviso; partes 4+ não vazias vão ao nome com ", " | Não perder texto | DONO |
+| 2026-12-22 | RN-005 (P18) | Receita só aberta: "o que faço agora?" lia o passo 1 e mudava para o modo passos; separando ingredientes, PENDENTE | Receita só aberta: lê o passo atual (1 sem nada concluído) sem mudar o modo; separando ingredientes: fala atual mantida | Pergunta não começa o preparo | DONO |
+| 2026-12-22 | RN-003 (T-225), RN-005 ("em seguida", T-367), RN-013 (fala), RN-016, RN-027 (PP-08) | PENDENTE DE CONFIRMAÇÃO | Confirmados como no código | Recomendações do analista | DONO |
+| 2026-12-22 | RN-025 (T-281/S-02, SEC-LB-09, SEC-LB-10, T-411, TCC) | Restrição "Firebase intocável até o TCC"; S-02 adiado sem registro de risco; SEC-LB-09/10 sem decisão | TCC concluído (restrição acabou; projeto real só com OK do dono); sem Cloud Function no lançamento (risco aceito, rever com o T-041); SEC-LB-09/10 aceitos; T-411 antes de publicar | Decisões do dono | DONO |
+
+### Impacto — lote do dono de 2026-12-22 (base `4574793`)
+Código e testes (implementar agora):
+- **T-389** · `lib/widgets/auth_gate.dart` (~l. 96, ramo T-372: hoje ignora) → chamar uma limpeza parcial nova em
+  `lib/data/exclusao_conta.dart` (sem `signOut`, sem `esvaziarFila`, sem `apagarBancoLocal`): fotos citadas pelas
+  receitas de A lidas só do cache (`apagarFotosDaConta(uid: A)`) + `ArquivosDaConta.apagarDaConta(A)`. Testes: B
+  conectada mantém `contas/B/`, receitas e sessão; `contas/A/` e foto antiga de A somem; nenhum aviso. Borda "ninguém
+  conectado": recomendação do analista igual (sem decisão do dono).
+- **T-390** · `lib/pages/cadastro_page.dart` `_importarReceitaTexto` (~l. 721, `split('|')`): ordem dos itens 1 a 4 da
+  RN-013; testes com os exemplos da regra ("| 2 | xícara", "| abc | g", "|  |", "leite | 2 | xícara | morno",
+  "ovos | 3 | | grandes", "leite | abc | xícara | morno" conta 1 no aviso).
+- **P18** · `lib/assistant/local_recipe_interpreter.dart` (`current_step`, ~l. 467; fala de l. 2939 fica): com a
+  receita só aberta, ler o passo sem trocar o modo (como o `explain_step` da P16); conferir onde a página troca o modo
+  ao receber `current_step`. Teste: receita aberta, "o que faço agora?" → passo 1 lido, modo inalterado.
+Fora do código (dono/agentes): Política (juridico confere textos (a)/(b)/(c) do T-391 e T-373; publicação ADR-004);
+"Mozart Labs" na ficha da Play; T-411 no celular real antes de publicar (fecha a SEC-LB-07); pré-Play (passo 8).
+TCC concluído: deixam de valer o roteiro do dia do TCC (backend local, `adb reverse`, `scrcpy`) e o T-227 (e2e com IA
+para a demonstração; volta só na descoberta do plano pago); T-197 vira revogar a chave do Gemini no AI Studio
+(manual, dono; não é regra). Voltam para a fila: T-198 (restringir chaves do Firebase no GCP; mexe no projeto real →
+OK do dono) e T-042 (App Check; registrar em modo monitoramento pode ser preparado, bloqueio ligado só com OK do dono).
 
 ### Impacto — T-387 (passo N) e T-388 (2026-12-20)
 - T-387: `lib/assistant/local_recipe_interpreter.dart` `_asksPreviousStepIngredients`/`_previousStepIngredientsIntent`
